@@ -3,3 +3,8 @@ node_modules/
 .openai/*.tar.gz
 .openai/*.tgz
 artifacts/
+
+build/
+.env*
+!.env.example
+.vercel/

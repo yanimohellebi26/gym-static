@@ -1,3 +1,4 @@
+import {connectAccount,saveAccount} from './account.js';
 import {STORAGE_KEY,uid,today,emptyState,newSet,newSession,completedSets,numberValue,validSet,lastPerformance,progression,duplicateSession,startTimer,remainingSeconds,pauseTimer,resumeTimer,parseBackup,makeBackup,loadState} from './domain.js';
 
 const paths={
@@ -41,11 +42,8 @@ const media=(exercise,index=0)=>esc(exercise.images[index]);
 
 function toast(message){$('#toast').textContent=message;$('#toast').hidden=false;clearTimeout(toastTimeout);toastTimeout=setTimeout(()=>$('#toast').hidden=true,4500);}
 function showStorageError(message){const el=$('#storage-alert');el.hidden=false;el.innerHTML=`${esc(message)} <button data-action="export">Exporter mes données</button>${rawRecovery?' · <button data-action="recover-raw">Récupérer le fichier original</button>':''}`;$('#save-status').textContent='Non sauvegardé';}
-function persist(){
-  if(storageBlocked){showStorageError('La sauvegarde locale est illisible. Tes anciennes données sont conservées. Restaure une sauvegarde depuis les réglages.');return false;}
-  try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state));$('#storage-alert').hidden=true;$('#save-status').innerHTML=`<span class="status-dot"></span>Enregistré sur cet appareil`;return true;}
-  catch{showStorageError('Le navigateur ne peut pas enregistrer tes changements. Télécharge une sauvegarde avant de quitter.');return false;}
-}
+function persist(){ return saveAccount(state); }
+
 function changed(){if(editing){editingDirty=true;}else persist();updateSessionSummary();}
 function navMarkup(){return nav.map(([id,label,i])=>`<a href="#${id}" class="nav-link ${view===id?'active':''}" ${view===id?'aria-current="page"':''}>${icon(i)}<span>${label}</span></a>`).join('');}
 function heading(title,subtitle,extra=''){return `<div class="page-heading"><div><h1>${title}</h1><p>${subtitle}</p></div>${extra}</div>`;}
@@ -140,16 +138,16 @@ function progressPage(){
   return `${heading('Le progrès se voit.', 'Des repères concrets, séance après séance.')}<div class="progress-select"><label for="progress-exercise">Choisir un exercice</label><select id="progress-exercise">${practiced.map(ex=>`<option value="${ex.id}" ${ex.id===progressId?'selected':''}>${esc(ex.name)}</option>`).join('')}</select></div><div class="stats-row">${stat('Ton meilleur repère',fmt(record),useReps?'répétitions':weightLabel(ex),'trophy')}${stat('Dernière séance',useReps?last.reps:fmt(last.weight),useReps?'répétitions':`${weightLabel(ex)} × ${last.reps} reps`,'workout')}${stat('La régularité',points.length,'séances avec cet exercice','calendar')}</div><section class="chart-panel panel"><div class="chart-heading"><div><span class="eyebrow">MEILLEURE SÉRIE DE CHAQUE SÉANCE</span><h2>${esc(ex.name)}</h2></div><span class="chart-unit">${useReps?'Répétitions':weightLabel(ex)}</span></div>${chartMarkup(points,useReps)}<p class="muted" style="font-size:10px">${useReps?'Nombre maximal de répétitions à poids du corps.':'Charge la plus élevée ; à charge égale, série avec le plus de répétitions.'} Graphique limité aux 12 dernières séances.</p></section><div class="table-wrap"><table class="progress-table"><thead><tr><th>DATE</th><th>CHARGE (${weightLabel(ex).toUpperCase()})</th><th>RÉPÉTITIONS</th><th>SÉRIES RÉALISÉES</th></tr></thead><tbody>${[...points].reverse().map(p=>`<tr><td>${esc(formatDate(p.date,{day:'numeric',month:'short',year:'numeric'}))}</td><td class="${p.weight===maxWeight&&!useReps?'record':''}">${fmt(p.weight)}</td><td>${p.reps}</td><td>${p.sets}</td></tr>`).join('')}</tbody></table></div>`;
 }
 
-function settingsModal(){openModal('Ton carnet, bien gardé.',`<section class="settings-block"><h3>Tes données restent ici.</h3><p>Les séances sont enregistrées dans ce navigateur, sur cet appareil. Pour les conserver si tu changes de téléphone ou effaces les données du navigateur, télécharge régulièrement une sauvegarde.</p><div class="settings-buttons"><button class="button primary" data-action="export">${icon('download')}Exporter ma sauvegarde</button><button class="button secondary" data-action="import">${icon('upload')}Restaurer un fichier</button></div></section><section class="settings-block"><h3>Le temps de repos</h3><label class="settings-field">Durée par défaut <input type="number" id="settings-rest" min="15" max="600" step="1" value="${state.settings.restSeconds}"> secondes</label><label class="settings-field"><input type="checkbox" id="settings-auto" ${state.settings.autoRest?'checked':''}>Démarrer après chaque série réalisée</label></section><section class="settings-block"><h3>Les démonstrations</h3><p>Les images sont intégrées au site. Le bouton vidéo ouvre un guide externe et nécessite une connexion Internet.</p><button class="text-button" data-action="credits">Voir les sources et les licences ${icon('external')}</button></section>`,undefined,'SAUVEGARDES & RÉGLAGES','settings');}
+function settingsModal(){openModal('Ton carnet, bien gardé.',`<section class="settings-block"><h3>Tes séances suivent ton compte.</h3><p>Les séances sont sauvegardées dans ton compte. Garde aussi une copie JSON de ton carnet. En cas de conflit entre appareils, exporte tes changements avant de recharger.</p><div class="settings-buttons"><button class="button primary" data-action="export">${icon('download')}Exporter ma sauvegarde</button><button class="button secondary" data-action="import">${icon('upload')}Restaurer un fichier</button></div></section><section class="settings-block"><h3>Le temps de repos</h3><label class="settings-field">Durée par défaut <input type="number" id="settings-rest" min="15" max="600" step="1" value="${state.settings.restSeconds}"> secondes</label><label class="settings-field"><input type="checkbox" id="settings-auto" ${state.settings.autoRest?'checked':''}>Démarrer après chaque série réalisée</label></section><section class="settings-block"><h3>Les démonstrations</h3><p>Les images sont intégrées au site. Le bouton vidéo ouvre un guide externe et nécessite une connexion Internet.</p><button class="text-button" data-action="credits">Voir les sources et les licences ${icon('external')}</button></section>`,undefined,'SAUVEGARDES & RÉGLAGES','settings');}
 function creditsModal(){openModal('Derrière les mouvements.',`<section class="settings-block"><h3>Images et catalogue</h3><p>Photographies originales de <a href="https://github.com/yuhonas/free-exercise-db" target="_blank" rel="noopener noreferrer">Free Exercise DB</a>, qui publie sa collection sous The Unlicense. Les étapes en français sont adaptées pour ce carnet. Les légendes précisent les positions réellement représentées.</p><p><a href="./assets/media-credits.txt" target="_blank" rel="noopener">Sources détaillées et licence des images</a></p></section><section class="settings-block"><h3>Démonstrations vidéo</h3><p>Liens vers les guides de <a href="https://www.muscleandstrength.com/exercises" target="_blank" rel="noopener noreferrer">Muscle & Strength</a>. Les vidéos restent sur leur site et ne sont pas téléchargées par SÉRIE.</p></section><section class="settings-block"><h3>Typographie</h3><p>DM Sans et Barlow Condensed, intégrées localement sous SIL Open Font License. <a href="./assets/fonts/dm-sans-OFL.txt" target="_blank">Licence DM Sans</a> · <a href="./assets/fonts/barlow-condensed-OFL.txt" target="_blank">Licence Barlow Condensed</a>.</p></section>`,undefined,'LES SOURCES','credits');}
 function download(text,name){const url=URL.createObjectURL(new Blob([text],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);}
 function exportBackup(){download(makeBackup(state),`serie-sauvegarde-${today()}.json`);toast('Ta sauvegarde est prête à être conservée.');}
 function importPreview(incoming){
-  pendingImport=incoming;openModal('Restaurer ce carnet ?',`<p class="confirm-copy">Ce fichier remplacera toutes les séances actuellement enregistrées dans ce navigateur. Tu peux d’abord télécharger une copie de ton carnet actuel.</p><div class="backup-preview"><span><strong>${incoming.sessions.length}</strong> séances terminées</span><span>${incoming.draft?'1 séance en cours':'Aucune séance en cours'}</span></div>`,`<button class="button ghost" data-action="export">${icon('download')}Sauvegarder l’actuel</button><button class="button primary" data-action="confirm-import">Restaurer ce fichier</button>`,'RESTAURER UNE SAUVEGARDE','import');
+  pendingImport=incoming;openModal('Restaurer ce carnet ?',`<p class="confirm-copy">Ce fichier remplacera toutes les séances actuellement enregistrées dans ton compte. Tu peux d’abord télécharger une copie de ton carnet actuel.</p><div class="backup-preview"><span><strong>${incoming.sessions.length}</strong> séances terminées</span><span>${incoming.draft?'1 séance en cours':'Aucune séance en cours'}</span></div>`,`<button class="button ghost" data-action="export">${icon('download')}Sauvegarder l’actuel</button><button class="button primary" data-action="confirm-import">Restaurer ce fichier</button>`,'RESTAURER UNE SAUVEGARDE','import');
 }
 function restoreImport(){
   if(!pendingImport)return;const incoming=pendingImport;
-  try{localStorage.setItem(STORAGE_KEY,JSON.stringify(incoming));}catch{toast('La restauration n’a pas pu être enregistrée. Ton carnet actuel est conservé.');return;}
+  saveAccount(incoming);
   state=incoming;editing=null;editingDirty=false;storageBlocked=false;rawRecovery=null;$('#storage-alert').hidden=true;closeModal();go('session');render();toast('Ton carnet a été restauré.');
 }
 let timerAnnounced=null,timerDockSignature='';
@@ -256,17 +254,10 @@ window.addEventListener('hashchange',()=>{
 });
 window.addEventListener('beforeunload',event=>{if(editingDirty||!$('#storage-alert').hidden){event.preventDefault();event.returnValue='';}});
 window.addEventListener('resize',()=>updateTimer());
-window.addEventListener('storage',event=>{
-  if(event.key!==STORAGE_KEY)return;
-  if(editingDirty){showStorageError('Le carnet a été modifié dans un autre onglet. Exporte tes changements avant de recharger cette page.');return;}
-  const loaded=loadState(localStorage,catalog.map(ex=>ex.id));if(loaded.error){storageBlocked=true;rawRecovery=loaded.raw;showStorageError('La sauvegarde a changé et ne peut pas être lue. Recharge ou restaure une copie.');return;}
-  state=loaded.state;render();toast('Carnet actualisé depuis l’autre onglet.');
-});
 async function init(){
   try{const response=await fetch('./data/exercises.json');if(!response.ok)throw new Error('Catalogue indisponible');catalog=await response.json();if(catalog.length!==30)throw new Error('Catalogue incomplet');byId=new Map(catalog.map(ex=>[ex.id,ex]));
-    let loaded;try{loaded=loadState(localStorage,catalog.map(ex=>ex.id));}catch(error){loaded={state:emptyState(),error,raw:null};}
-    state=loaded.state;storageBlocked=!!loaded.error;rawRecovery=loaded.raw;
-    const route=location.hash.slice(1);view=nav.some(n=>n[0]===route)?route:'session';render();if(loaded.error)showStorageError('La sauvegarde locale ne peut pas être lue. Elle est conservée : restaure une sauvegarde ou récupère le fichier original.');
+    state=await connectAccount(catalog.map(ex=>ex.id));
+    const route=location.hash.slice(1);view=nav.some(n=>n[0]===route)?route:'session';render();
     setInterval(updateTimer,500);
   }catch(error){$('#main').innerHTML=`<section class="empty-large panel"><h1>Le carnet n’a pas pu s’ouvrir.</h1><p>Vérifie ta connexion puis actualise la page. Tes séances restent dans ce navigateur.</p><button class="button primary" onclick="location.reload()">Réessayer</button></section>`;console.error(error);}
 }

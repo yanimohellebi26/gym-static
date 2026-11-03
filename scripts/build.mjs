@@ -1,0 +1,10 @@
+import {build} from 'esbuild';
+import fs from 'node:fs/promises';
+const url=process.env.SUPABASE_URL, key=process.env.SUPABASE_PUBLISHABLE_KEY;
+if(!url||!key)throw new Error('Définir SUPABASE_URL et SUPABASE_PUBLISHABLE_KEY. Voir DEPLOYMENT.md.');
+if(!url.startsWith('https://'))throw new Error('SUPABASE_URL doit utiliser HTTPS.');
+if(!key.startsWith('sb_publishable_'))throw new Error('Utiliser la clé publique sb_publishable_, jamais une clé secrète.');
+await fs.rm('build',{recursive:true,force:true});
+await fs.cp('dist','build',{recursive:true});
+await build({entryPoints:['dist/app.js'],bundle:true,format:'esm',outfile:'build/app.js',minify:true,define:{'process.env.SUPABASE_URL':JSON.stringify(url),'process.env.SUPABASE_PUBLISHABLE_KEY':JSON.stringify(key)}});
+console.log('Build Vercel prêt dans build/');

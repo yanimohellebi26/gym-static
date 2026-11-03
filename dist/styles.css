@@ -1,3 +1,4 @@
+.account-gate{position:fixed;inset:0;z-index:100;background:#111310;display:grid;place-items:center;overflow:auto;padding:24px}.account-gate[hidden]{display:none}.account-form{width:min(440px,100%);padding:32px;display:grid;gap:16px}.account-form h1{font-size:28px}.account-form p{color:var(--muted);font-size:13px}.account-form label{display:grid;gap:6px}.account-form input{width:100%;font-size:16px}.topbar-right .settings-link{padding:0;width:auto}
 @font-face{font-family:DM;src:url('./assets/fonts/dm-sans.woff2') format('woff2');font-weight:100 900;font-display:swap}
 @font-face{font-family:Barlow;src:url('./assets/fonts/barlow-condensed.woff2') format('woff2');font-weight:700;font-display:swap}
 :root{color-scheme:dark;--bg:#111310;--panel:#1a1d18;--panel2:#21251e;--line:#30352b;--muted:#92998a;--text:#f1f3e9;--lime:#c8f36b;--ink:#1b2411;--danger:#ffa893;--radius:16px;font-family:DM,Arial,sans-serif;font-size:14px}

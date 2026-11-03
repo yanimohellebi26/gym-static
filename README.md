@@ -1,44 +1,23 @@
 # SÉRIE. — Ton carnet de salle
 
-Site statique en français pour enregistrer les séances de musculation sur un appareil. Interface sombre adaptée au téléphone, 30 exercices illustrés, séries et répétitions, poids, minuteur de repos, historique et progression.
+Application en français avec 30 exercices illustrés, suivi des séries, répétitions, charges, repos, historique et progression.
 
-## Démarrer
+## Comptes et hébergement
 
-Node.js 22 suffit, sans dépendance à installer.
+Cette version utilise Supabase Auth (email et mot de passe), PostgreSQL avec politiques RLS par utilisateur, et un build statique pour Vercel.
 
-```sh
-npm run dev
-```
+Consulter **[DEPLOYMENT.md](DEPLOYMENT.md)** pour créer la base, configurer les emails et déployer. Le schéma SQL est dans `supabase/schema.sql`.
 
-Ouvrir http://localhost:4173. Les fichiers publiables se trouvent dans `dist/` ; ils peuvent être servis par tout hébergement statique. Le site utilise des modules JavaScript et doit être servi en HTTP(S), plutôt qu’ouvert en `file://`.
+## Développement
 
-## Utilisation et données
+Installer les dépendances avec `npm install`, copier `.env.example` vers `.env.local`, puis renseigner l’URL Supabase et la clé publique. Lancer `npm run dev`. `npm run build` produit `build/` pour Vercel.
 
-- Commencer une séance, sélectionner les exercices, puis saisir la charge et les répétitions. Cocher une série l’ajoute aux résultats ; le repos démarre automatiquement si activé.
-- Les haltères sont notés en kg **par haltère**. Pour le poids du corps, noter 0 kg, ou la charge supplémentaire. Les virgules décimales sont acceptées.
-- Les séances terminées peuvent être consultées, modifiées et dupliquées. Une copie conserve les valeurs mais aucune série n’est cochée.
-- La progression utilise les séries réalisées, avec la charge maximale de chaque séance et ses répétitions. À charge égale, la série avec le plus de répétitions est retenue. Pour un exercice sans charge ajoutée, le graphique affiche les répétitions.
-- Les données sont conservées sous `serie.workouts.v1` dans le stockage local du navigateur. Elles sont propres à l’origine du site : la prévisualisation et le site publié ont des carnets séparés.
-- Dans « Sauvegardes & réglages », exporter régulièrement un JSON. L’import vérifie le format, montre un aperçu et demande confirmation avant de remplacer le carnet. Un stockage corrompu n’est jamais écrasé automatiquement.
-- Les vidéos sont des liens externes, ouverts à la demande. Les images et les polices sont locales. Le site n’inclut aucun service de synchronisation ni suivi analytique.
+`npm test` vérifie les règles du carnet ; `npm run check` vérifie le catalogue et les médias. Les tests d’authentification et des politiques RLS doivent être exécutés sur le projet Supabase configuré, selon la liste du guide de déploiement.
 
-## Vérifier
+## Données
 
-```sh
-npm test
-npm run check
-```
+Le carnet est sauvegardé dans le compte connecté. Les anciennes sauvegardes JSON sont importables après confirmation. Les écritures concurrentes sont détectées via une révision. En cas d’erreur de synchronisation, exporter les changements avant de recharger ou de quitter.
 
-Tests : calculs de progression, séries réalisées, duplication, minuteur après arrière-plan, sauvegardes et imports invalides. Le contrôle statique vérifie les 30 fiches, leurs 60 JPEG, les liens, les références locales et le manifeste Sites.
+Les charges des haltères sont saisies par haltère ; 0 kg représente le poids du corps pour les exercices concernés. Les statistiques utilisent uniquement les séries cochées.
 
-Pour revérifier les sources et reconstruire le catalogue (connexion requise) :
-
-```sh
-node scripts/prepare-catalog.mjs
-```
-
-Sources et licences dans `dist/assets/media-credits.txt`, licences des polices dans `dist/assets/fonts/`. Les 60 images ont été inspectées visuellement ; les 30 guides ont été vérifiés par statut HTTP, titre et présence d’un lecteur vidéo.
-
-## Publication
-
-Le manifeste `.openai/hosting.json` identifie le Site et le dossier `dist/`. La publication utilise le workflow Sites : source exacte commitée et poussée, archive statique, version sauvegardée puis déployée. Les sauvegardes personnelles et l’historique restent dans les navigateurs et ne sont pas publiés avec les fichiers.
+Images et licences : `dist/assets/media-credits.txt`. Les vidéos externes nécessitent Internet.
