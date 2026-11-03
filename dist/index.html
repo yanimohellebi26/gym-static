@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#111310">
+    <meta name="description" content="Ton carnet de salle personnel. Suis tes séries, tes répétitions et tes charges, et retrouve 30 exercices illustrés. Tes séances restent sur ton appareil.">
+    <title>SÉRIE. — Ton carnet de salle</title>
+    <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
+    <link rel="stylesheet" href="./styles.css">
+    <script type="module" src="./app.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Aller au contenu</a>
+    <aside class="sidebar" aria-label="Navigation principale">
+      <a href="#session" class="brand" aria-label="SÉRIE. Accueil"><span class="brand-icon" aria-hidden="true">Ⅱ</span>SÉRIE<span class="brand-dot">.</span></a>
+      <div class="brand-caption">TON CARNET DE SALLE</div>
+      <div class="nav-label">L'ENTRAÎNEMENT</div>
+      <nav id="desktop-nav"></nav>
+      <div class="sidebar-bottom"><div class="local-note"><span class="status-dot"></span>Ton espace, tes données.<small>Enregistrées sur cet appareil.</small></div><button class="settings-link" data-action="settings"><span data-icon="settings"></span>Sauvegardes & réglages<span class="shortcut-arrow">↗</span></button></div>
+    </aside>
+    <div class="mobile-header"><a href="#session" class="brand"><span class="brand-icon" aria-hidden="true">Ⅱ</span>SÉRIE<span class="brand-dot">.</span></a><button class="icon-button" data-action="settings" aria-label="Sauvegardes et réglages"><span data-icon="settings"></span></button></div>
+    <div class="app-shell">
+      <header class="topbar"><span class="breadcrumb">TON ESPACE <span>/</span> <strong id="breadcrumb-current">AUJOURD'HUI</strong></span><div class="topbar-right"><span class="save-status" id="save-status"><span class="status-dot"></span>Sur cet appareil</span><span class="avatar" aria-label="Espace personnel">Y</span></div></header>
+      <div id="storage-alert" class="storage-alert" role="alert" hidden></div>
+      <main id="main" tabindex="-1"><div class="loading-state">Ton carnet se prépare…</div></main>
+      <footer class="page-footer"><span>UNE SÉRIE À LA FOIS.</span><button data-action="credits">Sources des démonstrations ↗</button></footer>
+    </div>
+    <nav id="mobile-nav" class="mobile-nav" aria-label="Navigation mobile"></nav>
+    <div id="timer-dock"></div>
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+    <dialog id="modal" aria-labelledby="modal-title"><div id="modal-content"></div></dialog>
+    <input id="import-file" type="file" accept=".json,application/json" hidden>
+    <noscript><div class="storage-alert">Active JavaScript pour enregistrer tes séances dans ce navigateur.</div></noscript>
+  </body>
+</html>

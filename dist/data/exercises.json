@@ -1,0 +1,1026 @@
+[
+  {
+    "id": "developpe-couche-barre",
+    "name": "Développé couché barre",
+    "englishName": "Barbell Bench Press - Medium Grip",
+    "group": "Pectoraux",
+    "muscles": [
+      "Pectoraux",
+      "Triceps",
+      "Épaules"
+    ],
+    "equipment": "Barre",
+    "weightMode": "total",
+    "images": [
+      "./assets/exercises/developpe-couche-barre-start.jpg",
+      "./assets/exercises/developpe-couche-barre-end.jpg"
+    ],
+    "imageLabels": [
+      "Bras tendus",
+      "Barre vers la poitrine"
+    ],
+    "steps": [
+      "Allonge-toi sur le banc, pieds au sol, et tiens la barre au-dessus de la poitrine.",
+      "Descends la barre progressivement vers le milieu de la poitrine, en gardant les avant-bras sous la barre.",
+      "Repousse la barre pour revenir bras tendus, puis recommence avec contrôle."
+    ],
+    "tip": "Garde les épaules en appui sur le banc et les poignets dans le prolongement des avant-bras.",
+    "videoUrl": "https://www.muscleandstrength.com/exercises/barbell-bench-press.html",
+    "sourceUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/exercises/Barbell_Bench_Press_-_Medium_Grip.json",
+    "sourceName": "Free Exercise DB",
+    "sourceId": "Barbell_Bench_Press_-_Medium_Grip",
+    "sourceImages": [
+      "Barbell_Bench_Press_-_Medium_Grip/0.jpg",
+      "Barbell_Bench_Press_-_Medium_Grip/1.jpg"
+    ]
+  },
+  {
+    "id": "developpe-couche-halteres",
+    "name": "Développé couché haltères",
+    "englishName": "Dumbbell Bench Press",
+    "group": "Pectoraux",
+    "muscles": [
+      "Pectoraux",
+      "Triceps",
+      "Épaules"
+    ],
+    "equipment": "Haltères",
+    "weightMode": "per-dumbbell",
+    "images": [
+      "./assets/exercises/developpe-couche-halteres-start.jpg",
+      "./assets/exercises/developpe-couche-halteres-end.jpg"
+    ],
+    "imageLabels": [
+      "Position basse",
+      "Bras tendus"
+    ],
+    "steps": [
+      "Allonge-toi sur le banc avec un haltère de chaque côté de la poitrine, pieds au sol.",
+      "Pousse les deux haltères vers le haut, en gardant les poignets au-dessus des coudes.",
+      "Redescends lentement jusqu’à retrouver une amplitude confortable au niveau de la poitrine."
+    ],
+    "tip": "Saisis la charge d’un seul haltère ; conserve la même convention à chaque séance.",
+    "videoUrl": "https://www.muscleandstrength.com/exercises/dumbbell-bench-press.html",
+    "sourceUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/exercises/Dumbbell_Bench_Press.json",
+    "sourceName": "Free Exercise DB",
+    "sourceId": "Dumbbell_Bench_Press",
+    "sourceImages": [
+      "Dumbbell_Bench_Press/0.jpg",
+      "Dumbbell_Bench_Press/1.jpg"
+    ]
+  },
+  {
+    "id": "developpe-incline-halteres",
+    "name": "Développé incliné haltères",
+    "englishName": "Incline Dumbbell Press",
+    "group": "Pectoraux",
+    "muscles": [
+      "Pectoraux",
+      "Épaules",
+      "Triceps"
+    ],
+    "equipment": "Haltères",
+    "weightMode": "per-dumbbell",
+    "images": [
+      "./assets/exercises/developpe-incline-halteres-start.jpg",
+      "./assets/exercises/developpe-incline-halteres-end.jpg"
+    ],
+    "imageLabels": [
+      "Position basse",
+      "Bras tendus"
+    ],
+    "steps": [
+      "Installe-toi contre le dossier incliné, un haltère près de chaque épaule et les pieds au sol.",
+      "Pousse les haltères au-dessus du haut de la poitrine en gardant le dos en appui.",
+      "Reviens lentement à la position de départ, sans laisser tomber les coudes."
+    ],
+    "tip": "Garde l’inclinaison du banc identique pour comparer tes séances.",
+    "videoUrl": "https://www.muscleandstrength.com/exercises/incline-dumbbell-bench-press.html",
+    "sourceUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/exercises/Incline_Dumbbell_Press.json",
+    "sourceName": "Free Exercise DB",
+    "sourceId": "Incline_Dumbbell_Press",
+    "sourceImages": [
+      "Incline_Dumbbell_Press/0.jpg",
+      "Incline_Dumbbell_Press/1.jpg"
+    ]
+  },
+  {
+    "id": "ecarte-halteres",
+    "name": "Écarté haltères",
+    "englishName": "Dumbbell Flyes",
+    "group": "Pectoraux",
+    "muscles": [
+      "Pectoraux"
+    ],
+    "equipment": "Haltères",
+    "weightMode": "per-dumbbell",
+    "images": [
+      "./assets/exercises/ecarte-halteres-start.jpg",
+      "./assets/exercises/ecarte-halteres-end.jpg"
+    ],
+    "imageLabels": [
+      "Bras réunis",
+      "Bras écartés"
+    ],
+    "steps": [
+      "Allonge-toi sur un banc plat, haltères au-dessus de la poitrine, paumes face à face.",
+      "Ouvre les bras sur les côtés en conservant une légère flexion des coudes.",
+      "Ramène les haltères au-dessus de toi en suivant le même arc de cercle."
+    ],
+    "tip": "Garde l’angle des coudes presque constant et arrête la descente dans une amplitude confortable.",
+    "videoUrl": "https://www.muscleandstrength.com/exercises/dumbbell-flys.html",
+    "sourceUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/exercises/Dumbbell_Flyes.json",
+    "sourceName": "Free Exercise DB",
+    "sourceId": "Dumbbell_Flyes",
+    "sourceImages": [
+      "Dumbbell_Flyes/0.jpg",
+      "Dumbbell_Flyes/1.jpg"
+    ]
+  },
+  {
+    "id": "pompes",
+    "name": "Pompes",
+    "englishName": "Pushups",
+    "group": "Pectoraux",
+    "muscles": [
+      "Pectoraux",
+      "Triceps",
+      "Épaules"
+    ],
+    "equipment": "Poids du corps",
+    "weightMode": "bodyweight",
+    "images": [
+      "./assets/exercises/pompes-start.jpg",
+      "./assets/exercises/pompes-end.jpg"
+    ],
+    "imageLabels": [
+      "Bras tendus",
+      "Poitrine près du sol"
+    ],
+    "steps": [
+      "Prends appui sur les mains et les pointes de pieds, avec le corps aligné.",
+      "Fléchis les coudes pour approcher la poitrine du sol sans laisser le bassin s’affaisser.",
+      "Repousse le sol pour revenir à la position haute en gardant le corps gainé."
+    ],
+    "tip": "Fais monter et descendre le buste et le bassin ensemble.",
+    "videoUrl": "https://www.muscleandstrength.com/exercises/push-up.html",
+    "sourceUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/exercises/Pushups.json",
+    "sourceName": "Free Exercise DB",
+    "sourceId": "Pushups",
+    "sourceImages": [
+      "Pushups/0.jpg",
+      "Pushups/1.jpg"
+    ]
+  },
+  {
+    "id": "tirage-vertical",
+    "name": "Tirage vertical",
+    "englishName": "Wide-Grip Lat Pulldown",
+    "group": "Dos",
+    "muscles": [
+      "Grand dorsal",
+      "Biceps",
+      "Haut du dos"
+    ],
+    "equipment": "Poulie",
+    "weightMode": "total",
+    "images": [
+      "./assets/exercises/tirage-vertical-start.jpg",
+      "./assets/exercises/tirage-vertical-end.jpg"
+    ],
+    "imageLabels": [
+      "Bras allongés",
+      "Barre devant la poitrine"
+    ],
+    "steps": [
+      "Assieds-toi, cuisses maintenues sous les coussins, et prends la barre plus large que les épaules.",
+      "Tire la barre devant toi vers le haut de la poitrine en guidant les coudes vers le bas.",
+      "Laisse la barre remonter progressivement en gardant le buste stable."
+    ],
+    "tip": "La barre passe devant le visage ; évite de transformer le mouvement en balancement du buste.",
+    "videoUrl": "https://www.muscleandstrength.com/exercises/lat-pull-down.html",
+    "sourceUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/exercises/Wide-Grip_Lat_Pulldown.json",
+    "sourceName": "Free Exercise DB",
+    "sourceId": "Wide-Grip_Lat_Pulldown",
+    "sourceImages": [
+      "Wide-Grip_Lat_Pulldown/0.jpg",
+      "Wide-Grip_Lat_Pulldown/1.jpg"
+    ]
+  },
+  {
+    "id": "tirage-horizontal",
+    "name": "Tirage horizontal",
+    "englishName": "Seated Cable Rows",
+    "group": "Dos",
+    "muscles": [
+      "Haut du dos",
+      "Grand dorsal",
+      "Biceps"
+    ],
+    "equipment": "Poulie",
+    "weightMode": "total",
+    "images": [
+      "./assets/exercises/tirage-horizontal-start.jpg",
+      "./assets/exercises/tirage-horizontal-end.jpg"
+    ],
+    "imageLabels": [
+      "Bras allongés",
+      "Poignée vers le ventre"
+    ],
+    "steps": [
+      "Assieds-toi face à la poulie basse, pieds en appui et genoux légèrement fléchis.",
+      "Tire la poignée vers le ventre en ramenant les coudes près du corps.",
+      "Tends de nouveau les bras lentement tout en gardant le buste droit."
+    ],
+    "tip": "Garde les épaules loin des oreilles et limite les allers-retours du torse.",
+    "videoUrl": "https://www.muscleandstrength.com/exercises/seated-row.html",
+    "sourceUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/exercises/Seated_Cable_Rows.json",
+    "sourceName": "Free Exercise DB",
+    "sourceId": "Seated_Cable_Rows",
+    "sourceImages": [
+      "Seated_Cable_Rows/0.jpg",
+      "Seated_Cable_Rows/1.jpg"
+    ]
+  },
+  {
+    "id": "rowing-barre",
+    "name": "Rowing barre",
+    "englishName": "Bent Over Barbell Row",
+    "group": "Dos",
+    "muscles": [
+      "Haut du dos",
+      "Grand dorsal",
+      "Biceps"
+    ],
+    "equipment": "Barre",
+    "weightMode": "total",
+    "images": [
+      "./assets/exercises/rowing-barre-start.jpg",
+      "./assets/exercises/rowing-barre-end.jpg"
+    ],
+    "imageLabels": [
+      "Bras allongés",
+      "Barre vers le buste"
+    ],
+    "steps": [
+      "Tiens la barre paumes vers toi, fléchis légèrement les genoux et incline le buste depuis les hanches.",
+      "Garde le dos stable et tire la barre vers le bas du buste.",
+      "Redescends la barre sous contrôle jusqu’à tendre les bras."
+    ],
+    "tip": "Conserve la même inclinaison du buste pendant toute la série.",
+    "videoUrl": "https://www.muscleandstrength.com/exercises/bent-over-barbell-row.html",
+    "sourceUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/exercises/Bent_Over_Barbell_Row.json",
+    "sourceName": "Free Exercise DB",
+    "sourceId": "Bent_Over_Barbell_Row",
+    "sourceImages": [
+      "Bent_Over_Barbell_Row/0.jpg",
+      "Bent_Over_Barbell_Row/1.jpg"
+    ]
+  },
+  {
+    "id": "rowing-haltere",
+    "name": "Rowing haltère à un bras",
+    "englishName": "One-Arm Dumbbell Row",
+    "group": "Dos",
+    "muscles": [
+      "Haut du dos",
+      "Grand dorsal",
+      "Biceps"
+    ],
+    "equipment": "Haltères",
+    "weightMode": "per-dumbbell",
+    "images": [
+      "./assets/exercises/rowing-haltere-start.jpg",
+      "./assets/exercises/rowing-haltere-end.jpg"
+    ],
+    "imageLabels": [
+      "Bras allongé",
+      "Coude vers l’arrière"
+    ],
+    "steps": [
+      "Pose une main et le genou du même côté sur le banc ; l’autre main tient l’haltère.",
+      "Ramène l’haltère près de la hanche en faisant passer le coude le long du buste.",
+      "Redescends le bras avec contrôle, puis réalise le même mouvement de l’autre côté."
+    ],
+    "tip": "Note les répétitions par côté et garde le bassin face au sol.",
+    "videoUrl": "https://www.muscleandstrength.com/exercises/one-arm-dumbbell-row.html",
+    "sourceUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/exercises/One-Arm_Dumbbell_Row.json",
+    "sourceName": "Free Exercise DB",
+    "sourceId": "One-Arm_Dumbbell_Row",
+    "sourceImages": [
+      "One-Arm_Dumbbell_Row/0.jpg",
+      "One-Arm_Dumbbell_Row/1.jpg"
+    ]
+  },
+  {
+    "id": "tractions",
+    "name": "Tractions en pronation",
+    "englishName": "Pullups",
+    "group": "Dos",
+    "muscles": [
+      "Grand dorsal",
+      "Biceps",
+      "Haut du dos"
+    ],
+    "equipment": "Poids du corps",
+    "weightMode": "bodyweight",
+    "images": [
+      "./assets/exercises/tractions-start.jpg",
+      "./assets/exercises/tractions-end.jpg"
+    ],
+    "imageLabels": [
+      "Position suspendue",
+      "Position haute"
+    ],
+    "steps": [
+      "Suspends-toi à la barre, paumes dirigées vers l’avant et prise un peu plus large que les épaules.",
+      "Tire les coudes vers le bas pour faire monter le buste vers la barre.",
+      "Redescends lentement jusqu’à retrouver les bras allongés."
+    ],
+    "tip": "Évite de prendre de l’élan avec les jambes ; conserve une descente maîtrisée.",
+    "videoUrl": "https://www.muscleandstrength.com/exercises/pull-up",
+    "sourceUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/exercises/Pullups.json",
+    "sourceName": "Free Exercise DB",
+    "sourceId": "Pullups",
+    "sourceImages": [
+      "Pullups/0.jpg",
+      "Pullups/1.jpg"
+    ]
+  },
+  {
+    "id": "squat-barre",
+    "name": "Squat barre",
+    "englishName": "Barbell Squat",
+    "group": "Jambes",
+    "muscles": [
+      "Quadriceps",
+      "Fessiers",
+      "Ischio-jambiers"
+    ],
+    "equipment": "Barre",
+    "weightMode": "total",
+    "images": [
+      "./assets/exercises/squat-barre-start.jpg",
+      "./assets/exercises/squat-barre-end.jpg"
+    ],
+    "imageLabels": [
+      "Position debout",
+      "Position basse"
+    ],
+    "steps": [
+      "Place la barre sur le haut du dos, puis prends une position stable, pieds environ à largeur d’épaules.",
+      "Fléchis les hanches et les genoux en gardant les pieds en appui et le buste solide.",
+      "Pousse dans le sol pour te relever et retrouver la position debout."
+    ],
+    "tip": "Les genoux suivent la direction des pieds ; choisis une profondeur que tu contrôles.",
+    "videoUrl": "https://www.muscleandstrength.com/exercises/squat.html",
+    "sourceUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/exercises/Barbell_Squat.json",
+    "sourceName": "Free Exercise DB",
+    "sourceId": "Barbell_Squat",
+    "sourceImages": [
+      "Barbell_Squat/0.jpg",
+      "Barbell_Squat/1.jpg"
+    ]
+  },
+  {
+    "id": "presse-cuisses",
+    "name": "Presse à cuisses",
+    "englishName": "Leg Press",
+    "group": "Jambes",
+    "muscles": [
+      "Quadriceps",
+      "Fessiers",
+      "Ischio-jambiers"
+    ],
+    "equipment": "Machine",
+    "weightMode": "total",
+    "images": [
+      "./assets/exercises/presse-cuisses-start.jpg",
+      "./assets/exercises/presse-cuisses-end.jpg"
+    ],
+    "imageLabels": [
+      "Jambes allongées",
+      "Jambes fléchies"
+    ],
+    "steps": [
+      "Installe-toi dos et bassin en appui, pieds sur le plateau à largeur d’épaules.",
+      "Déverrouille la machine et fléchis les jambes en gardant le bassin contre le dossier.",
+      "Repousse le plateau sans claquer les genoux, puis replace les sécurités en fin de série."
+    ],
+    "tip": "Conserve toute la plante des pieds sur le plateau.",
+    "videoUrl": "https://www.muscleandstrength.com/exercises/45-degree-leg-press.html",
+    "sourceUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/exercises/Leg_Press.json",
+    "sourceName": "Free Exercise DB",
+    "sourceId": "Leg_Press",
+    "sourceImages": [
+      "Leg_Press/0.jpg",
+      "Leg_Press/1.jpg"
+    ]
+  },
+  {
+    "id": "fentes-halteres",
+    "name": "Fentes haltères",
+    "englishName": "Dumbbell Lunges",
+    "group": "Jambes",
+    "muscles": [
+      "Quadriceps",
+      "Fessiers",
+      "Ischio-jambiers"
+    ],
+    "equipment": "Haltères",
+    "weightMode": "per-dumbbell",
+    "images": [
+      "./assets/exercises/fentes-halteres-start.jpg",
+      "./assets/exercises/fentes-halteres-end.jpg"
+    ],
+    "imageLabels": [
+      "Pas vers l’avant",
+      "Jambes fléchies"
+    ],
+    "steps": [
+      "Tiens un haltère dans chaque main, bras le long du corps, et fais un pas vers l’avant.",
+      "Fléchis les deux jambes en descendant le genou arrière vers le sol.",
+      "Pousse dans le pied avant pour revenir debout, puis effectue l’autre côté."
+    ],
+    "tip": "Compte les répétitions par jambe et garde un écart latéral suffisant pour l’équilibre.",
+    "videoUrl": "https://www.muscleandstrength.com/exercises/dumbbell-lunge.html",
+    "sourceUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/exercises/Dumbbell_Lunges.json",
+    "sourceName": "Free Exercise DB",
+    "sourceId": "Dumbbell_Lunges",
+    "sourceImages": [
+      "Dumbbell_Lunges/0.jpg",
+      "Dumbbell_Lunges/1.jpg"
+    ]
+  },
+  {
+    "id": "leg-extension",
+    "name": "Leg extension",
+    "englishName": "Leg Extensions",
+    "group": "Jambes",
+    "muscles": [
+      "Quadriceps"
+    ],
+    "equipment": "Machine",
+    "weightMode": "total",
+    "images": [
+      "./assets/exercises/leg-extension-start.jpg",
+      "./assets/exercises/leg-extension-end.jpg"
+    ],
+    "imageLabels": [
+      "Genoux fléchis",
+      "Jambes allongées"
+    ],
+    "steps": [
+      "Assieds-toi contre le dossier, genoux au niveau de l’axe de la machine et rouleau au-dessus des chevilles.",
+      "Tends progressivement les jambes en gardant les cuisses et le bassin sur le siège.",
+      "Redescends la charge lentement jusqu’à la position de départ."
+    ],
+    "tip": "Utilise les poignées pour stabiliser le buste, sans soulever les hanches.",
+    "videoUrl": "https://www.muscleandstrength.com/exercises/leg-extension.html",
+    "sourceUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/exercises/Leg_Extensions.json",
+    "sourceName": "Free Exercise DB",
+    "sourceId": "Leg_Extensions",
+    "sourceImages": [
+      "Leg_Extensions/0.jpg",
+      "Leg_Extensions/1.jpg"
+    ]
+  },
+  {
+    "id": "leg-curl-couche",
+    "name": "Leg curl couché",
+    "englishName": "Lying Leg Curls",
+    "group": "Jambes",
+    "muscles": [
+      "Ischio-jambiers"
+    ],
+    "equipment": "Machine",
+    "weightMode": "total",
+    "images": [
+      "./assets/exercises/leg-curl-couche-start.jpg",
+      "./assets/exercises/leg-curl-couche-end.jpg"
+    ],
+    "imageLabels": [
+      "Jambes allongées",
+      "Genoux fléchis"
+    ],
+    "steps": [
+      "Allonge-toi sur la machine, ventre contre le banc et rouleau au-dessus de l’arrière des chevilles.",
+      "Ramène les talons vers les fessiers en fléchissant les genoux.",
+      "Redescends lentement les pieds tout en gardant les hanches en appui."
+    ],
+    "tip": "Garde le bassin sur le coussin pendant toute la répétition.",
+    "videoUrl": "https://www.muscleandstrength.com/exercises/leg-curl.html",
+    "sourceUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/exercises/Lying_Leg_Curls.json",
+    "sourceName": "Free Exercise DB",
+    "sourceId": "Lying_Leg_Curls",
+    "sourceImages": [
+      "Lying_Leg_Curls/0.jpg",
+      "Lying_Leg_Curls/1.jpg"
+    ]
+  },
+  {
+    "id": "developpe-epaules-halteres",
+    "name": "Développé épaules haltères",
+    "englishName": "Dumbbell Shoulder Press",
+    "group": "Épaules",
+    "muscles": [
+      "Épaules",
+      "Triceps"
+    ],
+    "equipment": "Haltères",
+    "weightMode": "per-dumbbell",
+    "images": [
+      "./assets/exercises/developpe-epaules-halteres-start.jpg",
+      "./assets/exercises/developpe-epaules-halteres-end.jpg"
+    ],
+    "imageLabels": [
+      "Haltères aux épaules",
+      "Bras tendus"
+    ],
+    "steps": [
+      "Assieds-toi contre un dossier, pieds au sol, avec les haltères au niveau des épaules.",
+      "Pousse les haltères au-dessus de la tête en gardant les poignets au-dessus des coudes.",
+      "Redescends de façon régulière jusqu’à la position initiale."
+    ],
+    "tip": "Garde le dos en appui et évite d’accentuer la cambrure pour finir la répétition.",
+    "videoUrl": "https://www.muscleandstrength.com/exercises/seated-dumbbell-press.html",
+    "sourceUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/exercises/Dumbbell_Shoulder_Press.json",
+    "sourceName": "Free Exercise DB",
+    "sourceId": "Dumbbell_Shoulder_Press",
+    "sourceImages": [
+      "Dumbbell_Shoulder_Press/0.jpg",
+      "Dumbbell_Shoulder_Press/1.jpg"
+    ]
+  },
+  {
+    "id": "developpe-militaire",
+    "name": "Développé militaire",
+    "englishName": "Standing Military Press",
+    "group": "Épaules",
+    "muscles": [
+      "Épaules",
+      "Triceps"
+    ],
+    "equipment": "Barre",
+    "weightMode": "total",
+    "images": [
+      "./assets/exercises/developpe-militaire-start.jpg",
+      "./assets/exercises/developpe-militaire-end.jpg"
+    ],
+    "imageLabels": [
+      "Barre aux épaules",
+      "Barre au-dessus de la tête"
+    ],
+    "steps": [
+      "Debout, tiens la barre devant le haut de la poitrine, mains légèrement plus larges que les épaules.",
+      "Pousse la barre au-dessus de la tête en gardant le tronc stable.",
+      "Ramène lentement la barre devant les épaules pour recommencer."
+    ],
+    "tip": "Garde les jambes stables et ne donne pas d’impulsion avec les genoux.",
+    "videoUrl": "https://www.muscleandstrength.com/exercises/military-press.html",
+    "sourceUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/exercises/Standing_Military_Press.json",
+    "sourceName": "Free Exercise DB",
+    "sourceId": "Standing_Military_Press",
+    "sourceImages": [
+      "Standing_Military_Press/0.jpg",
+      "Standing_Military_Press/1.jpg"
+    ]
+  },
+  {
+    "id": "elevations-laterales",
+    "name": "Élévations latérales",
+    "englishName": "Side Lateral Raise",
+    "group": "Épaules",
+    "muscles": [
+      "Épaules"
+    ],
+    "equipment": "Haltères",
+    "weightMode": "per-dumbbell",
+    "images": [
+      "./assets/exercises/elevations-laterales-start.jpg",
+      "./assets/exercises/elevations-laterales-end.jpg"
+    ],
+    "imageLabels": [
+      "Bras près du corps",
+      "Bras levés sur les côtés"
+    ],
+    "steps": [
+      "Debout, tiens les haltères de chaque côté du corps, coudes légèrement fléchis.",
+      "Lève les bras sur les côtés jusqu’à environ la hauteur des épaules.",
+      "Redescends doucement les haltères près des cuisses."
+    ],
+    "tip": "Garde le buste immobile et évite de hausser les épaules.",
+    "videoUrl": "https://www.muscleandstrength.com/exercises/dumbbell-lateral-raise.html",
+    "sourceUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/exercises/Side_Lateral_Raise.json",
+    "sourceName": "Free Exercise DB",
+    "sourceId": "Side_Lateral_Raise",
+    "sourceImages": [
+      "Side_Lateral_Raise/0.jpg",
+      "Side_Lateral_Raise/1.jpg"
+    ]
+  },
+  {
+    "id": "elevations-frontales",
+    "name": "Élévations frontales alternées",
+    "englishName": "Front Dumbbell Raise",
+    "group": "Épaules",
+    "muscles": [
+      "Épaules"
+    ],
+    "equipment": "Haltères",
+    "weightMode": "per-dumbbell",
+    "images": [
+      "./assets/exercises/elevations-frontales-start.jpg",
+      "./assets/exercises/elevations-frontales-end.jpg"
+    ],
+    "imageLabels": [
+      "Bras près des cuisses",
+      "Un bras levé devant soi"
+    ],
+    "steps": [
+      "Tiens les haltères devant les cuisses, paumes vers le corps et coudes légèrement fléchis.",
+      "Lève un bras devant toi jusqu’à environ la hauteur de l’épaule.",
+      "Redescends lentement, puis répète le mouvement avec l’autre bras."
+    ],
+    "tip": "Note les répétitions par bras et garde le bassin immobile.",
+    "videoUrl": "https://www.muscleandstrength.com/exercises/alternate-standing-dumbbell-front-raise.html",
+    "sourceUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/exercises/Front_Dumbbell_Raise.json",
+    "sourceName": "Free Exercise DB",
+    "sourceId": "Front_Dumbbell_Raise",
+    "sourceImages": [
+      "Front_Dumbbell_Raise/0.jpg",
+      "Front_Dumbbell_Raise/1.jpg"
+    ]
+  },
+  {
+    "id": "oiseau-halteres",
+    "name": "Oiseau assis",
+    "englishName": "Seated Bent-Over Rear Delt Raise",
+    "group": "Épaules",
+    "muscles": [
+      "Arrière des épaules",
+      "Haut du dos"
+    ],
+    "equipment": "Haltères",
+    "weightMode": "per-dumbbell",
+    "images": [
+      "./assets/exercises/oiseau-halteres-start.jpg",
+      "./assets/exercises/oiseau-halteres-end.jpg"
+    ],
+    "imageLabels": [
+      "Bras sous le buste",
+      "Bras ouverts sur les côtés"
+    ],
+    "steps": [
+      "Assieds-toi au bord d’un banc et incline le buste vers l’avant, haltères sous les jambes.",
+      "Écarte les bras sur les côtés en conservant une légère flexion des coudes.",
+      "Ramène lentement les haltères sous le buste sans te redresser."
+    ],
+    "tip": "Garde le cou dans le prolongement du dos et évite de balancer le torse.",
+    "videoUrl": "https://www.muscleandstrength.com/exercises/dumbbell-reverse-fly.html",
+    "sourceUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/exercises/Seated_Bent-Over_Rear_Delt_Raise.json",
+    "sourceName": "Free Exercise DB",
+    "sourceId": "Seated_Bent-Over_Rear_Delt_Raise",
+    "sourceImages": [
+      "Seated_Bent-Over_Rear_Delt_Raise/0.jpg",
+      "Seated_Bent-Over_Rear_Delt_Raise/1.jpg"
+    ]
+  },
+  {
+    "id": "curl-barre",
+    "name": "Curl barre",
+    "englishName": "Barbell Curl",
+    "group": "Bras",
+    "muscles": [
+      "Biceps",
+      "Avant-bras"
+    ],
+    "equipment": "Barre",
+    "weightMode": "total",
+    "images": [
+      "./assets/exercises/curl-barre-start.jpg",
+      "./assets/exercises/curl-barre-end.jpg"
+    ],
+    "imageLabels": [
+      "Bras allongés",
+      "Coudes fléchis"
+    ],
+    "steps": [
+      "Debout, tiens la barre paumes vers l’avant, bras près du corps.",
+      "Fléchis les coudes pour amener la barre vers les épaules.",
+      "Redescends lentement jusqu’à retrouver les bras allongés."
+    ],
+    "tip": "Garde les coudes près du buste sans donner d’élan avec le dos.",
+    "videoUrl": "https://www.muscleandstrength.com/exercises/standing-barbell-curl.html",
+    "sourceUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/exercises/Barbell_Curl.json",
+    "sourceName": "Free Exercise DB",
+    "sourceId": "Barbell_Curl",
+    "sourceImages": [
+      "Barbell_Curl/0.jpg",
+      "Barbell_Curl/1.jpg"
+    ]
+  },
+  {
+    "id": "curl-alterne",
+    "name": "Curl alterné haltères",
+    "englishName": "Dumbbell Alternate Bicep Curl",
+    "group": "Bras",
+    "muscles": [
+      "Biceps",
+      "Avant-bras"
+    ],
+    "equipment": "Haltères",
+    "weightMode": "per-dumbbell",
+    "images": [
+      "./assets/exercises/curl-alterne-start.jpg",
+      "./assets/exercises/curl-alterne-end.jpg"
+    ],
+    "imageLabels": [
+      "Bras droit fléchi",
+      "Bras gauche fléchi"
+    ],
+    "steps": [
+      "Debout, tiens les haltères près des cuisses, paumes face au corps.",
+      "Monte un haltère en tournant progressivement la paume vers le haut.",
+      "Redescends sous contrôle, puis recommence avec l’autre bras."
+    ],
+    "tip": "Compte les répétitions par bras et conserve les coudes près du buste.",
+    "videoUrl": "https://www.muscleandstrength.com/exercises/twisting-standing-dumbbell-curl.html",
+    "sourceUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/exercises/Dumbbell_Alternate_Bicep_Curl.json",
+    "sourceName": "Free Exercise DB",
+    "sourceId": "Dumbbell_Alternate_Bicep_Curl",
+    "sourceImages": [
+      "Dumbbell_Alternate_Bicep_Curl/0.jpg",
+      "Dumbbell_Alternate_Bicep_Curl/1.jpg"
+    ]
+  },
+  {
+    "id": "curl-marteau",
+    "name": "Curl marteau",
+    "englishName": "Hammer Curls",
+    "group": "Bras",
+    "muscles": [
+      "Biceps",
+      "Avant-bras"
+    ],
+    "equipment": "Haltères",
+    "weightMode": "per-dumbbell",
+    "images": [
+      "./assets/exercises/curl-marteau-start.jpg",
+      "./assets/exercises/curl-marteau-end.jpg"
+    ],
+    "imageLabels": [
+      "Bras allongés",
+      "Coudes fléchis"
+    ],
+    "steps": [
+      "Tiens les haltères le long du corps, paumes face à face.",
+      "Fléchis les coudes pour monter les haltères en conservant cette prise neutre.",
+      "Redescends les haltères lentement près des cuisses."
+    ],
+    "tip": "Les pouces restent dirigés vers le haut ; garde les poignets droits.",
+    "videoUrl": "https://www.muscleandstrength.com/exercises/standing-hammer-curl.html",
+    "sourceUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/exercises/Hammer_Curls.json",
+    "sourceName": "Free Exercise DB",
+    "sourceId": "Hammer_Curls",
+    "sourceImages": [
+      "Hammer_Curls/0.jpg",
+      "Hammer_Curls/1.jpg"
+    ]
+  },
+  {
+    "id": "triceps-corde",
+    "name": "Extension triceps corde",
+    "englishName": "Triceps Pushdown - Rope Attachment",
+    "group": "Bras",
+    "muscles": [
+      "Triceps"
+    ],
+    "equipment": "Poulie",
+    "weightMode": "total",
+    "images": [
+      "./assets/exercises/triceps-corde-start.jpg",
+      "./assets/exercises/triceps-corde-end.jpg"
+    ],
+    "imageLabels": [
+      "Coudes fléchis",
+      "Bras tendus"
+    ],
+    "steps": [
+      "Face à la poulie haute, saisis la corde et place les coudes près du buste.",
+      "Tends les avant-bras vers le bas en amenant les extrémités de la corde près des cuisses.",
+      "Laisse remonter la corde lentement sans déplacer les coudes."
+    ],
+    "tip": "Garde les épaules stables et évite de pousser avec tout le poids du corps.",
+    "videoUrl": "https://www.muscleandstrength.com/exercises/rope-tricep-extension.html",
+    "sourceUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/exercises/Triceps_Pushdown_-_Rope_Attachment.json",
+    "sourceName": "Free Exercise DB",
+    "sourceId": "Triceps_Pushdown_-_Rope_Attachment",
+    "sourceImages": [
+      "Triceps_Pushdown_-_Rope_Attachment/0.jpg",
+      "Triceps_Pushdown_-_Rope_Attachment/1.jpg"
+    ]
+  },
+  {
+    "id": "triceps-couche",
+    "name": "Extension triceps couché",
+    "englishName": "Lying Triceps Press",
+    "group": "Bras",
+    "muscles": [
+      "Triceps"
+    ],
+    "equipment": "Barre",
+    "weightMode": "total",
+    "images": [
+      "./assets/exercises/triceps-couche-start.jpg",
+      "./assets/exercises/triceps-couche-end.jpg"
+    ],
+    "imageLabels": [
+      "Bras tendus",
+      "Coudes fléchis"
+    ],
+    "steps": [
+      "Allonge-toi sur un banc plat et tiens une barre EZ au-dessus de la poitrine.",
+      "Fléchis les coudes pour rapprocher doucement la barre du front, sans le toucher.",
+      "Tends les avant-bras pour remonter la barre à la position initiale."
+    ],
+    "tip": "Garde le haut des bras stable et choisis une charge que tu maîtrises à la descente.",
+    "videoUrl": "https://www.muscleandstrength.com/exercises/lying-tricep-extension.html",
+    "sourceUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/exercises/Lying_Triceps_Press.json",
+    "sourceName": "Free Exercise DB",
+    "sourceId": "Lying_Triceps_Press",
+    "sourceImages": [
+      "Lying_Triceps_Press/0.jpg",
+      "Lying_Triceps_Press/1.jpg"
+    ]
+  },
+  {
+    "id": "souleve-terre-roumain",
+    "name": "Soulevé de terre roumain",
+    "englishName": "Romanian Deadlift",
+    "group": "Compléments",
+    "muscles": [
+      "Ischio-jambiers",
+      "Fessiers",
+      "Bas du dos"
+    ],
+    "equipment": "Barre",
+    "weightMode": "total",
+    "images": [
+      "./assets/exercises/souleve-terre-roumain-start.jpg",
+      "./assets/exercises/souleve-terre-roumain-end.jpg"
+    ],
+    "imageLabels": [
+      "Hanches en arrière",
+      "Position debout"
+    ],
+    "steps": [
+      "Debout, tiens la barre près des cuisses avec les genoux légèrement fléchis.",
+      "Recule les hanches pour descendre la barre près des jambes tout en gardant le dos stable.",
+      "Ramène les hanches vers l’avant pour retrouver la position debout."
+    ],
+    "tip": "Descends seulement tant que tu gardes le contrôle du dos ; le mouvement vient des hanches.",
+    "videoUrl": "https://www.muscleandstrength.com/exercises/romanian-deadlift",
+    "sourceUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/exercises/Romanian_Deadlift.json",
+    "sourceName": "Free Exercise DB",
+    "sourceId": "Romanian_Deadlift",
+    "sourceImages": [
+      "Romanian_Deadlift/0.jpg",
+      "Romanian_Deadlift/1.jpg"
+    ]
+  },
+  {
+    "id": "hip-thrust",
+    "name": "Hip thrust barre",
+    "englishName": "Barbell Hip Thrust",
+    "group": "Compléments",
+    "muscles": [
+      "Fessiers",
+      "Ischio-jambiers"
+    ],
+    "equipment": "Barre",
+    "weightMode": "total",
+    "images": [
+      "./assets/exercises/hip-thrust-start.jpg",
+      "./assets/exercises/hip-thrust-end.jpg"
+    ],
+    "imageLabels": [
+      "Bassin abaissé",
+      "Bassin relevé"
+    ],
+    "steps": [
+      "Place le haut du dos contre un banc stable, pieds au sol, avec une barre protégée au pli des hanches.",
+      "Pousse dans les pieds pour monter le bassin jusqu’à aligner le buste et les cuisses.",
+      "Redescends le bassin sous contrôle en gardant le haut du dos en appui."
+    ],
+    "tip": "Termine en contractant les fessiers, sans chercher à cambrer davantage.",
+    "videoUrl": "https://www.muscleandstrength.com/exercises/barbell-hip-thrust",
+    "sourceUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/exercises/Barbell_Hip_Thrust.json",
+    "sourceName": "Free Exercise DB",
+    "sourceId": "Barbell_Hip_Thrust",
+    "sourceImages": [
+      "Barbell_Hip_Thrust/0.jpg",
+      "Barbell_Hip_Thrust/1.jpg"
+    ]
+  },
+  {
+    "id": "mollets-debout",
+    "name": "Mollets debout à la machine",
+    "englishName": "Standing Calf Raises",
+    "group": "Compléments",
+    "muscles": [
+      "Mollets"
+    ],
+    "equipment": "Machine",
+    "weightMode": "total",
+    "images": [
+      "./assets/exercises/mollets-debout-start.jpg",
+      "./assets/exercises/mollets-debout-end.jpg"
+    ],
+    "imageLabels": [
+      "Talons abaissés",
+      "Talons relevés"
+    ],
+    "steps": [
+      "Place les épaules sous les coussins et l’avant des pieds sur la plateforme, talons libres.",
+      "Monte les talons en poussant sur l’avant des pieds, jambes stables.",
+      "Redescends les talons lentement dans une amplitude confortable."
+    ],
+    "tip": "Marque le haut du mouvement et évite de rebondir en bas.",
+    "videoUrl": "https://www.muscleandstrength.com/exercises/standing-machine-calf-raise",
+    "sourceUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/exercises/Standing_Calf_Raises.json",
+    "sourceName": "Free Exercise DB",
+    "sourceId": "Standing_Calf_Raises",
+    "sourceImages": [
+      "Standing_Calf_Raises/0.jpg",
+      "Standing_Calf_Raises/1.jpg"
+    ]
+  },
+  {
+    "id": "crunch",
+    "name": "Crunch",
+    "englishName": "Crunches",
+    "group": "Compléments",
+    "muscles": [
+      "Abdominaux"
+    ],
+    "equipment": "Poids du corps",
+    "weightMode": "bodyweight",
+    "images": [
+      "./assets/exercises/crunch-start.jpg",
+      "./assets/exercises/crunch-end.jpg"
+    ],
+    "imageLabels": [
+      "Dos en appui",
+      "Épaules décollées"
+    ],
+    "steps": [
+      "Allonge-toi sur le dos, genoux fléchis et pieds au sol, mains légères près des tempes.",
+      "Enroule le haut du buste pour décoller les épaules en contractant les abdominaux.",
+      "Repose progressivement le haut du dos sans prendre d’élan."
+    ],
+    "tip": "Le mouvement reste court : les mains accompagnent la tête sans tirer sur la nuque.",
+    "videoUrl": "https://www.muscleandstrength.com/exercises/ab-crunch",
+    "sourceUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/exercises/Crunches.json",
+    "sourceName": "Free Exercise DB",
+    "sourceId": "Crunches",
+    "sourceImages": [
+      "Crunches/0.jpg",
+      "Crunches/1.jpg"
+    ]
+  },
+  {
+    "id": "releve-jambes",
+    "name": "Relevé de jambes sur banc",
+    "englishName": "Flat Bench Lying Leg Raise",
+    "group": "Compléments",
+    "muscles": [
+      "Abdominaux",
+      "Fléchisseurs de hanche"
+    ],
+    "equipment": "Poids du corps",
+    "weightMode": "bodyweight",
+    "images": [
+      "./assets/exercises/releve-jambes-start.jpg",
+      "./assets/exercises/releve-jambes-end.jpg"
+    ],
+    "imageLabels": [
+      "Jambes abaissées",
+      "Jambes relevées"
+    ],
+    "steps": [
+      "Allonge-toi sur un banc, mains en appui sur les côtés et jambes dans son prolongement.",
+      "Monte les jambes vers la verticale en gardant une légère flexion des genoux.",
+      "Redescends lentement aussi loin que tu peux en gardant le bas du dos stable."
+    ],
+    "tip": "Évite de lancer les jambes et limite la descente si le dos se creuse.",
+    "videoUrl": "https://www.muscleandstrength.com/exercises/lying-bench-leg-raise.html",
+    "sourceUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/exercises/Flat_Bench_Lying_Leg_Raise.json",
+    "sourceName": "Free Exercise DB",
+    "sourceId": "Flat_Bench_Lying_Leg_Raise",
+    "sourceImages": [
+      "Flat_Bench_Lying_Leg_Raise/0.jpg",
+      "Flat_Bench_Lying_Leg_Raise/1.jpg"
+    ]
+  }
+]
