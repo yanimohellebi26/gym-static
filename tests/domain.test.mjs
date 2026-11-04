@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {emptyState,newSession,newSet,completedSets,validSet,numberValue,lastPerformance,progression,duplicateSession,startTimer,remainingSeconds,pauseTimer,resumeTimer,makeBackup,parseBackup,loadState,validateState,matchRecognizedExercises,validateCustomExercise,BUILTIN_PROGRAMS,GYM_PROFILES,getGymProfile,getGymMachineLabel,adaptProgramForGym,sessionFromRoutine,validateProgram,calculateAngle,classifyExerciseMovement,createPoseTracker,evaluatePoseFrame,STORAGE_KEY} from '../dist/domain.js';
+import {emptyState,newSession,newSet,completedSets,validSet,numberValue,lastPerformance,progression,duplicateSession,startTimer,remainingSeconds,pauseTimer,resumeTimer,makeBackup,parseBackup,loadState,validateState,matchRecognizedExercises,validateCustomExercise,BUILTIN_PROGRAMS,GYM_PROFILES,getGymProfile,getGymMachineLabel,adaptProgramForGym,encodeShareCode,decodeShareCode,sessionFromRoutine,validateProgram,calculateAngle,classifyExerciseMovement,createPoseTracker,evaluatePoseFrame,STORAGE_KEY} from '../dist/domain.js';
 
 const catalog=['bench','pushup'];
 function fixture(){
@@ -183,4 +183,41 @@ test('les profils de salle (On Air, Fitness Park, Basic-Fit, Maison) adaptent le
   state.gymProfile='on-air';
   const restored=parseBackup(makeBackup(state),catalog);
   assert.equal(restored.gymProfile,'on-air');
+});
+test('un programme ou une séance peut être privé ou partagé par code (SERIE-P- / SERIE-S-)',()=>{
+  const prog=validateProgram({
+    id:'prog-share-1',
+    name:'Programme Force Ami',
+    frequency:'3 séances / sem.',
+    description:'Objectif explosivité',
+    visibility:'shared',
+    routines:[
+      {id:'rt-s1',name:'Séance Haut',exercises:[{exerciseId:'bench',setsCount:4},{exerciseId:'pushup',setsCount:3}]}
+    ]
+  },new Set(catalog));
+  assert.equal(prog.visibility,'shared');
+
+  const pCode=encodeShareCode('program',prog,catalog);
+  assert.match(pCode,/^SERIE-P-/);
+  const decodedProg=decodeShareCode(`https://gym-static-kohl.vercel.app/?share=${pCode}`,catalog);
+  assert.equal(decodedProg.type,'program');
+  assert.equal(decodedProg.program.name,'Programme Force Ami');
+  assert.equal(decodedProg.program.routines[0].exercises[0].exerciseId,'bench');
+  assert.equal(decodedProg.program.routines[0].exercises[0].setsCount,4);
+
+  const state=fixture();
+  state.sessions[0].visibility='shared';
+  const sCode=encodeShareCode('session',state.sessions[0],catalog);
+  assert.match(sCode,/^SERIE-S-/);
+  const decodedSess=decodeShareCode(sCode,catalog);
+  assert.equal(decodedSess.type,'session');
+  assert.equal(decodedSess.session.name,'Séance haut du corps');
+  assert.equal(decodedSess.session.exercises[0].exerciseId,'bench');
+  assert.equal(decodedSess.session.exercises[0].sets[0].weight,22.5);
+  assert.equal(decodedSess.session.exercises[0].sets[0].completed,false);
+
+  state.programs=[prog];
+  const restored=parseBackup(makeBackup(state),catalog);
+  assert.equal(restored.sessions[0].visibility,'shared');
+  assert.equal(restored.programs[0].visibility,'shared');
 });

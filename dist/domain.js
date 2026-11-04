@@ -458,7 +458,7 @@ export function validateProgram(prog, validExerciseIds) {
   if (!Array.isArray(prog.routines) || prog.routines.length < 1 || prog.routines.length > 20) {
     fail('Un programme doit contenir au moins une séance type.');
   }
-  return {
+  const validated = {
     id: prog.id,
     name: prog.name.trim(),
     frequency: string(prog.frequency, 100) ? prog.frequency : `${prog.routines.length} séance${prog.routines.length > 1 ? 's' : ''} / sem.`,
@@ -482,6 +482,10 @@ export function validateProgram(prog, validExerciseIds) {
       };
     })
   };
+  if (prog.visibility === 'shared' || prog.visibility === 'private') {
+    validated.visibility = prog.visibility;
+  }
+  return validated;
 }
 
 export function validateCustomExercise(ex) {
@@ -555,6 +559,7 @@ export function validateState(input, catalogIds) {
       })};
     })};
     if(!draft && !completedSets(session).length) fail('Une séance terminée ne contient aucune série réalisée.');
+    if(s.visibility==='shared'||s.visibility==='private') session.visibility=s.visibility;
     return session;
   }
   if(!Array.isArray(input.sessions)||input.sessions.length>10000) fail('La liste des séances est invalide.');
@@ -916,6 +921,154 @@ export function adaptProgramForGym(program, gymId, validExerciseIds = null) {
       };
     })
   };
+}
+
+function toBase64UrlUtf8(str) {
+  const bytes = new TextEncoder().encode(str);
+  let bin = '';
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function fromBase64UrlUtf8(b64url) {
+  const padded = b64url.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((b64url.length + 3) % 4);
+  const bin = atob(padded);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+
+export function encodeShareCode(type, item, catalogIds = []) {
+  if (!item || typeof item !== 'object') fail('Élément à partager invalide.');
+  const idToIdx = new Map(catalogIds.map((id, idx) => [id, idx]));
+  const encodeExId = exId => (idToIdx.has(exId) ? idToIdx.get(exId) : String(exId));
+
+  if (type === 'program') {
+    const payload = {
+      t: 'p',
+      n: String(item.name || 'Programme partagé').slice(0, 120),
+      f: String(item.frequency || '').slice(0, 60),
+      d: String(item.description || '').slice(0, 300),
+      r: (item.routines || []).slice(0, 20).map(r => [
+        String(r.name || 'Séance').slice(0, 100),
+        (r.exercises || []).slice(0, 30).map(e => [encodeExId(e.exerciseId), Math.max(1, Math.min(20, Number(e.setsCount) || 3))])
+      ])
+    };
+    return 'SERIE-P-' + toBase64UrlUtf8(JSON.stringify(payload));
+  }
+
+  if (type === 'session') {
+    const payload = {
+      t: 's',
+      n: String(item.name || 'Séance partagée').slice(0, 120),
+      no: String(item.notes || '').slice(0, 300),
+      e: (item.exercises || []).slice(0, 35).map(entry => [
+        encodeExId(entry.exerciseId),
+        (entry.sets || []).slice(0, 20).map(s => [
+          Number.isFinite(s.weight) && s.weight >= 0 ? s.weight : null,
+          Number.isInteger(s.reps) && s.reps > 0 ? s.reps : null
+        ])
+      ])
+    };
+    return 'SERIE-S-' + toBase64UrlUtf8(JSON.stringify(payload));
+  }
+
+  fail('Type de partage non supporté.');
+}
+
+export function decodeShareCode(rawInput, catalogIds = []) {
+  if (typeof rawInput !== 'string' || !rawInput.trim()) {
+    fail('Entre un code de partage valide.');
+  }
+  let token = rawInput.trim();
+  const match = token.match(/SERIE-[PS]-[A-Za-z0-9_-]+/);
+  if (match) {
+    token = match[0];
+  } else {
+    try {
+      const url = new URL(token);
+      const param = url.searchParams.get('share');
+      if (param) token = param.trim();
+    } catch {}
+  }
+
+  const prefixMatch = token.match(/^SERIE-([PS])-([A-Za-z0-9_-]+)$/);
+  if (!prefixMatch) {
+    fail('Ce code de partage est invalide. Il doit commencer par SERIE-P- ou SERIE-S-.');
+  }
+
+  let data;
+  try {
+    data = JSON.parse(fromBase64UrlUtf8(prefixMatch[2]));
+  } catch {
+    fail('Impossible de lire ce code de partage. Vérifie qu’il est complet.');
+  }
+
+  if (!object(data)) fail('Données de partage invalides.');
+  const validSetIds = catalogIds.length ? new Set(catalogIds) : null;
+  const resolveExId = ref => {
+    if (Number.isInteger(ref) && ref >= 0 && ref < catalogIds.length) return catalogIds[ref];
+    if (typeof ref === 'string' && ref && (!validSetIds || validSetIds.has(ref))) return ref;
+    return null;
+  };
+
+  if (data.t === 'p' && Array.isArray(data.r)) {
+    const routines = data.r.map((r, idx) => {
+      if (!Array.isArray(r)) return null;
+      const rName = String(r[0] || `Séance ${idx + 1}`).trim().slice(0, 120) || `Séance ${idx + 1}`;
+      const exList = (Array.isArray(r[1]) ? r[1] : []).map(pair => {
+        if (!Array.isArray(pair)) return null;
+        const exId = resolveExId(pair[0]);
+        if (!exId) return null;
+        const setsCount = Math.max(1, Math.min(20, Number(pair[1]) || 3));
+        return { exerciseId: exId, setsCount };
+      }).filter(Boolean);
+      if (!exList.length) return null;
+      return { id: 'rt-' + uid(), name: rName, exercises: exList };
+    }).filter(Boolean);
+
+    if (!routines.length) fail('Ce programme partagé ne contient aucun exercice reconnu.');
+    return {
+      type: 'program',
+      program: {
+        id: 'prog-' + uid(),
+        name: String(data.n || 'Programme partagé').trim().slice(0, 120) || 'Programme partagé',
+        frequency: String(data.f || `${routines.length} séance${routines.length > 1 ? 's' : ''} / sem.`).slice(0, 60),
+        level: 'Partagé',
+        description: String(data.d || '').slice(0, 300),
+        builtin: false,
+        visibility: 'shared',
+        routines
+      }
+    };
+  }
+
+  if (data.t === 's' && Array.isArray(data.e)) {
+    const exercises = data.e.map(entry => {
+      if (!Array.isArray(entry)) return null;
+      const exId = resolveExId(entry[0]);
+      if (!exId) return null;
+      const rawSets = Array.isArray(entry[1]) && entry[1].length ? entry[1] : [[null, null], [null, null], [null, null]];
+      const sets = rawSets.slice(0, 20).map(pair => {
+        const w = Array.isArray(pair) && Number.isFinite(pair[0]) && pair[0] >= 0 ? pair[0] : null;
+        const r = Array.isArray(pair) && Number.isInteger(pair[1]) && pair[1] > 0 ? pair[1] : null;
+        return { id: uid(), weight: w, reps: r, completed: false };
+      });
+      return { id: uid(), exerciseId: exId, sets };
+    }).filter(Boolean);
+
+    if (!exercises.length) fail('Cette séance partagée ne contient aucun exercice reconnu.');
+    const session = {
+      ...newSession(),
+      name: String(data.n || 'Séance partagée').trim().slice(0, 120) || 'Séance partagée',
+      notes: String(data.no || '').slice(0, 5000),
+      visibility: 'shared',
+      exercises
+    };
+    return { type: 'session', session };
+  }
+
+  fail('Format de code partagé non reconnu.');
 }
 export function parseBackup(text, catalogIds) {
   let file;

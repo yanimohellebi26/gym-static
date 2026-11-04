@@ -3,7 +3,7 @@ import {isNativeApp,mobileHaptic,installMobileLifecycle} from './native-mobile.j
 import {exerciseRestSeconds,workoutRecap} from './training.js';
 import {connectAccount,saveAccount} from './account.js';
 import {weekActivity,nextRoutine,sessionCompletion} from './dashboard.js';
-import {STORAGE_KEY,uid,today,emptyState,newSet,newSession,completedSets,numberValue,validSet,lastPerformance,progression,duplicateSession,startTimer,remainingSeconds,pauseTimer,resumeTimer,parseBackup,makeBackup,loadState,normalizeText,buildMachineCatalogIndex,matchRecognizedExercises,validateCustomExercise,BUILTIN_PROGRAMS,sessionFromRoutine,validateProgram,GYM_PROFILES,getGymProfile,getGymMachineLabel,adaptProgramForGym} from './domain.js';
+import {STORAGE_KEY,uid,today,emptyState,newSet,newSession,completedSets,numberValue,validSet,lastPerformance,progression,duplicateSession,startTimer,remainingSeconds,pauseTimer,resumeTimer,parseBackup,makeBackup,loadState,normalizeText,buildMachineCatalogIndex,matchRecognizedExercises,validateCustomExercise,BUILTIN_PROGRAMS,sessionFromRoutine,validateProgram,GYM_PROFILES,getGymProfile,getGymMachineLabel,adaptProgramForGym,encodeShareCode,decodeShareCode} from './domain.js';
 import {startPoseCoach,stopPoseCoach,setPoseCoachVoice,resetPoseCoachCounter} from './pose-coach.js';
 
 const GEMINI_KEY_STORAGE = 'serie.gemini_api_key.v1';
@@ -38,7 +38,11 @@ const paths={
   trophy:'<path d="M8 3h8v7a4 4 0 0 1-8 0V3ZM8 5H3v3a4 4 0 0 0 5 4m8-7h5v3a4 4 0 0 1-5 4m-4 2v7m-4 0h8"/>',
   camera:'<path d="M4 8h3l2-3h6l2 3h3a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2Z"/><circle cx="12" cy="14" r="3.5"/>',
   sparkle:'<path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3ZM5 3v4M3 5h4M19 17v4M17 19h4"/>',
-  layers:'<path d="m12 3 9 4.5-9 4.5-9-4.5L12 3Zm-9 9 9 4.5 9-4.5m-18 4.5L12 21l9-4.5"/>'
+  layers:'<path d="m12 3 9 4.5-9 4.5-9-4.5L12 3Zm-9 9 9 4.5 9-4.5m-18 4.5L12 21l9-4.5"/>',
+  share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/>',
+  lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+  copy:'<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>'
 };
 const icon=name=>`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">${paths[name]||paths.workout}</svg>`;
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -61,6 +65,7 @@ let filters={search:'',group:'Tous',equipment:'Tous',scope:'essential',limit:60}
 let pickerFilters={search:'',group:'Tous',equipment:'Tous',scope:'essential',limit:60};
 let progPickerFilters={search:'',group:'Tous',scope:'essential'};
 let progDraft=null,progRoutineIndex=0;
+let pendingSharedItem=null,activeShareContext=null;
 let scannerState={status:'idle',imageDataUrl:null,mimeType:'image/jpeg',error:null,missingKey:false,result:null,matchedExercises:[]};
 let poseCoachState={exerciseId:null,entryId:null,facingMode:'user',voiceEnabled:true,reps:0,formScore:100,videoFile:null};
 let deferredInstallPrompt=null;
@@ -295,7 +300,7 @@ function openGymSelectorModal(){
 }
 
 function routineButton(prog,routine,label='Démarrer',className='primary'){
-  return `<button class="button ${className}" data-action="start-routine" data-program="${esc(prog.id)}" data-routine="${esc(routine.id)}">${icon('play')}${label}</button>`;
+  return `<button class="button ${className}" data-action="start-routine" data-program="${esc(prog.id)}" data-routine="${esc(routine.id)}" aria-label="Démarrer la routine ${esc(routine.name)}">${icon('play')}${label}</button>`;
 }
 
 function weekMarkup(){
@@ -308,26 +313,26 @@ function weekMarkup(){
 
 function routineCard(prog,routine,recommended=false){
   const last=[...state.sessions].sort((a,b)=>b.date.localeCompare(a.date)||b.startedAt.localeCompare(a.startedAt)).find(s=>s.name===routine.name);
-  return `<article class="routine-card">
-    <div class="routine-card-heading"><h3>${esc(routine.name)}</h3><button class="icon-button" data-action="routine-detail" data-program="${esc(prog.id)}" data-routine="${esc(routine.id)}" aria-label="Détails de ${esc(routine.name)}">${icon('info')}</button></div>
-    <p class="routine-subtitle">${routine.exercises.length} exercices · ${routine.exercises.reduce((n,e)=>n+e.setsCount,0)} séries${recommended?' <span class="next-label">À suivre</span>':''}</p>
-    <ul class="routine-preview">${routine.exercises.slice(0,3).map(item=>{const ex=byId.get(item.exerciseId);return ex?`<li><img src="${media(ex)}" alt="" width="34" height="34" loading="lazy"><span>${esc(ex.name)}</span><small>${item.setsCount} séries</small></li>`:'';}).join('')}</ul>
-    ${routine.exercises.length>3?`<button class="routine-more" data-action="routine-detail" data-program="${esc(prog.id)}" data-routine="${esc(routine.id)}">+ ${routine.exercises.length-3} autres exercices</button>`:''}
-    <div class="routine-card-footer">${routineButton(prog,routine)}<span>${last?'Dernière : '+esc(formatDate(last.date,{day:'numeric',month:'short'})):'Jamais réalisée'}</span></div>
+  const detail=`data-action="routine-detail" data-program="${esc(prog.id)}" data-routine="${esc(routine.id)}"`;
+  return `<article class="routine-card ${recommended?'recommended-routine':'compact-routine'}">
+    ${recommended?'<span class="routine-recommendation">À suivre</span>':''}
+    <div class="routine-card-heading"><div><h3><button ${detail}>${esc(routine.name)}</button></h3><p class="routine-subtitle">${routine.exercises.length} exercices · ${routine.exercises.reduce((n,e)=>n+e.setsCount,0)} séries</p></div>${recommended?'':routineButton(prog,routine,'','secondary routine-start')}</div>
+    ${recommended?`<button class="routine-exercise-preview" ${detail} aria-label="Voir les ${routine.exercises.length} exercices de ${esc(routine.name)}"><span>${routine.exercises.map(item=>byId.get(item.exerciseId)?.name).filter(Boolean).map(esc).join(' · ')}</span>${icon('chevron')}</button><div class="routine-card-footer">${routineButton(prog,routine)}${last?`<span>Dernière : ${esc(formatDate(last.date,{day:'numeric',month:'short'}))}</span>`:''}</div>`:''}
   </article>`;
 }
 
 function homePage(){
   const active=getActiveProgram(),suggested=allPrograms().find(p=>p.builtin)||BUILTIN_PROGRAMS[0],prog=active||suggested;
   const next=active?nextRoutine(active,state.sessions):null;
+  const routines=next?[next,...prog.routines.filter(r=>r.id!==next.id)]:prog.routines;
   const custom=(state.programs||[]).filter(p=>p.id!==active?.id);
   const recent=[...state.sessions].sort((a,b)=>b.date.localeCompare(a.date)||b.startedAt.localeCompare(a.startedAt)).slice(0,1);
   return `${heading('Entraînement','',`<button class="icon-button" data-action="settings" aria-label="Réglages">${icon('settings')}</button>`)}
     ${gymBannerMarkup()}
-    <div class="start-actions"><button class="button primary start-empty" data-action="start">${icon('plus')}Commencer une séance libre</button><button class="button secondary scan-shortcut" data-action="scanner">${icon('camera')}Scanner</button></div>
-    <section class="routines-section"><div class="section-heading"><h2>${active?'Mes routines':'Routines de départ'}</h2><button class="text-button" data-action="new-program">${icon('plus')}Créer</button></div>
+    <div class="start-actions"><button class="button ${next?'secondary':'primary'} start-empty" data-action="start">${icon('plus')}Commencer une séance libre</button><button class="button ghost scan-shortcut" data-action="scanner" aria-label="Scanner une machine">${icon('camera')}Scanner</button></div>
+    <section class="routines-section"><div class="section-heading"><h2>${active?'Mes routines':'Routines de départ'}</h2><div class="section-heading-actions"><button class="text-button" data-action="open-import-code">${icon('share')}Code reçu</button><button class="text-button" data-action="new-program">${icon('plus')}Créer</button></div></div>
       <div class="routine-folder"><span>${icon('layers')}${esc(prog.name)} <small>(${prog.routines.length})</small>${prog.adaptedForGym?` <span class="gym-adapted-pill">Adapté · ${esc(prog.adaptedForGym)}</span>`:''}</span><a href="#programs" class="text-button">${active?'Gérer':'Changer'}</a></div>
-      <div class="routine-grid">${prog.routines.map(r=>routineCard(prog,r,r.id===next?.id)).join('')}</div>
+      <div class="routine-grid">${routines.map(r=>routineCard(prog,r,r.id===next?.id)).join('')}</div>
     </section>
     ${custom.map(p=>`<section class="routines-section"><div class="routine-folder"><span>${icon('layers')}${esc(p.name)} <small>(${p.routines.length})</small></span><button class="text-button" data-action="edit-program" data-id="${esc(p.id)}">Modifier</button></div><div class="routine-grid">${p.routines.map(r=>routineCard(p,r)).join('')}</div></section>`).join('')}
     <a href="#programs" class="browse-programs">${icon('book')}Parcourir les programmes ${icon('chevron')}</a>
@@ -341,54 +346,38 @@ function routineDetail(programId,routineId){
 }
 
 function programCardMarkup(prog, isActive){
+  const isShared = prog.visibility === 'shared';
   return `<article class="program-card panel ${isActive ? 'active-program' : ''}">
     <div class="program-card-header">
       <div>
         <div class="program-badges">
           ${isActive ? `<span class="program-badge active">En cours</span>` : ''}
-          ${!prog.builtin?'<span class="program-badge">Personnel</span>':''}
+          ${!prog.builtin ? `<span class="program-badge ${isShared ? 'shared-badge' : 'private-badge'}">${icon(isShared ? 'globe' : 'lock')}${isShared ? 'Partagé' : 'Privé'}</span>` : ''}
           <span class="program-badge">${esc(prog.frequency || '')}</span>
           ${prog.level ? `<span class="program-badge muted-badge">${esc(prog.level)}</span>` : ''}
         </div>
         <h2>${esc(prog.name)}</h2>
-        ${prog.description ? `<p class="program-desc">${esc(prog.description)}</p>` : ''}
       </div>
-      <div class="program-header-actions">
-        ${isActive
-          ? `<button class="button ghost small" data-action="deactivate-program">Désactiver</button>`
-          : `<button class="button primary small" data-action="activate-program" data-id="${esc(prog.id)}">${icon('check')}Utiliser</button>`
-        }
-        ${prog.builtin
-          ? `<button class="button secondary small" data-action="customize-program" data-id="${esc(prog.id)}">${icon('edit')}Personnaliser</button>`
-          : `<button class="button secondary small" data-action="edit-program" data-id="${esc(prog.id)}">${icon('edit')}Modifier</button><button class="icon-button" data-action="delete-program" data-id="${esc(prog.id)}" aria-label="Supprimer ${esc(prog.name)}">${icon('trash')}</button>`
-        }
-      </div>
+      <button class="icon-button" data-action="program-options" data-id="${esc(prog.id)}" aria-label="Options de ${esc(prog.name)}" aria-haspopup="dialog">${icon('more')}</button>
     </div>
-    <details class="program-details" ${isActive ? 'open' : ''}><summary><span>${icon('layers')}${prog.routines.length} séances dans ce programme</span><span>Voir les exercices ${icon('chevron')}</span></summary><div class="program-routines-grid">
-      ${prog.routines.map((r, idx) => `<div class="program-routine-box">
-        <div class="program-routine-top">
-          <div>
-            <span class="routine-day-badge">SÉANCE ${idx + 1}</span>
-            <h3>${esc(r.name)}</h3>
-          </div>
-          <button class="button ${isActive ? 'primary' : 'secondary'} small" data-action="start-routine" data-program="${esc(prog.id)}" data-routine="${esc(r.id)}">${icon('play')}Lancer</button>
-        </div>
-        <ul class="program-exercise-list">
-          ${r.exercises.map(item => {
-            const ex = byId.get(item.exerciseId);
-            if (!ex) return '';
-            return `<li>
-              <button class="program-ex-link" data-action="exercise" data-id="${esc(ex.id)}">
-                <img src="${media(ex)}" alt="" loading="lazy">
-                <span>${esc(ex.name)}</span>
-              </button>
-              <strong class="program-ex-sets">${item.setsCount} séries</strong>
-            </li>`;
-          }).join('')}
-        </ul>
+    <details class="program-details" ${isActive ? 'open' : ''}><summary><span>${icon('layers')}${prog.routines.length} séances</span><span>Voir les séances ${icon('chevron')}</span></summary><div class="program-routines-list">
+      ${prog.routines.map((r,idx)=>`<div class="program-routine-row">
+        <button class="program-routine-link" data-action="routine-detail" data-program="${esc(prog.id)}" data-routine="${esc(r.id)}"><span class="routine-index">${String(idx+1).padStart(2,'0')}</span><span><strong>${esc(r.name)}</strong><small>${r.exercises.length} exercices · ${r.exercises.reduce((n,e)=>n+e.setsCount,0)} séries</small></span></button>
+        ${routineButton(prog,r,'','secondary routine-start')}
       </div>`).join('')}
-    </div></details>
+    </div>${prog.description?`<p class="program-desc">${esc(prog.description)}</p>`:''}</details>
+    ${isActive?'':`<button class="button secondary program-use" data-action="activate-program" data-id="${esc(prog.id)}">Choisir ce programme</button>`}
   </article>`;
+}
+
+function programOptions(id){
+  const prog=allPrograms().find(p=>p.id===id);if(!prog)return;
+  openModal(esc(prog.name),`<div class="action-list">
+    <button data-action="${prog.builtin?'customize-program':'edit-program'}" data-id="${esc(id)}">${icon('edit')}${prog.builtin?'Personnaliser':'Modifier le programme'}${icon('chevron')}</button>
+    <button data-action="share-program" data-id="${esc(id)}">${icon('share')}${prog.visibility==='shared'?'Voir le code de partage':'Partager le programme'}${icon('chevron')}</button>
+    ${state.activeProgramId===id?`<button data-action="deactivate-program">${icon('pause')}Désactiver le programme</button>`:''}
+    ${prog.builtin?'':`<button class="destructive-action" data-action="delete-program" data-id="${esc(id)}">${icon('trash')}Supprimer le programme</button>`}
+  </div>`,'','','program-options');
 }
 
 function programsPage(){
@@ -397,8 +386,8 @@ function programsPage(){
   const builtins = allPrograms().filter(p => p.builtin && p.id !== active?.id);
   return `${heading(
     'Programmes',
-    'Choisis un programme ou crée le tien.',
-    `<button class="button primary" data-action="new-program">${icon('plus')}Créer un programme</button>`
+    'Choisis un programme, entre un code reçu ou crée le tien.',
+    `<div class="heading-actions-row"><button class="button secondary small" data-action="open-import-code">${icon('share')}Entrer un code</button><button class="button primary small" data-action="new-program">${icon('plus')}Créer un programme</button></div>`
   )}
   ${gymBannerMarkup()}
   ${active ? `<section class="programs-section"><div class="section-heading"><h2>Programme en cours</h2></div>${programCardMarkup(active, true)}</section>` : ''}
@@ -448,7 +437,10 @@ function openProgramBuilder(sourceProg = null, asCopy = false){
       progDraft.id = 'prog-' + uid();
       progDraft.name = asCopy ? `${sourceProg.name} (Perso)` : sourceProg.name;
       progDraft.builtin = false;
+      progDraft.visibility = 'private';
       progDraft.routines = progDraft.routines.map(r => ({ ...r, id: 'rt-' + uid() }));
+    } else if (!progDraft.visibility) {
+      progDraft.visibility = 'private';
     }
   } else {
     progDraft = {
@@ -458,6 +450,7 @@ function openProgramBuilder(sourceProg = null, asCopy = false){
       level: 'Personnalisé',
       description: '',
       builtin: false,
+      visibility: 'private',
       routines: [
         { id: 'rt-' + uid(), name: 'Séance 1 — Haut du corps', exercises: [] },
         { id: 'rt-' + uid(), name: 'Séance 2 — Bas du corps', exercises: [] }
@@ -506,6 +499,7 @@ function progBuilderPickerMarkup(){
 function progBuilderBodyMarkup(){
   if (!progDraft) return '';
   const currentRoutine = progDraft.routines[progRoutineIndex] || progDraft.routines[0];
+  const isShared = progDraft.visibility === 'shared';
   return `<div class="prog-builder">
     <div class="prog-meta-grid">
       <label>Nom du programme
@@ -518,6 +512,27 @@ function progBuilderBodyMarkup(){
     <label class="prog-desc-label">Objectif ou note (optionnel)
       <input type="text" id="prog-desc-input" maxlength="300" value="${esc(progDraft.description)}" placeholder="Ex: Focus prise de force haut du corps et rappel jambes">
     </label>
+
+    <div class="visibility-picker">
+      <span class="visibility-label">Visibilité du programme</span>
+      <div class="visibility-choices">
+        <button type="button" class="visibility-choice ${!isShared ? 'active' : ''}" data-action="prog-set-visibility" data-visibility="private">
+          ${icon('lock')}
+          <span>
+            <strong>Privé</strong>
+            <small>Uniquement dans mon carnet</small>
+          </span>
+        </button>
+        <button type="button" class="visibility-choice ${isShared ? 'active' : ''}" data-action="prog-set-visibility" data-visibility="shared">
+          ${icon('globe')}
+          <span>
+            <strong>Partager (Code &amp; Lien)</strong>
+            <small>Tout le monde peut le faire avec le code</small>
+          </span>
+        </button>
+      </div>
+      ${isShared ? `<p class="visibility-hint">${icon('share')} Dès l’enregistrement, tu obtiendras un <strong>code à partager</strong> et un lien direct à envoyer à tes amis.</p>` : ''}
+    </div>
 
     <div class="prog-routines-tabs">
       <div class="prog-tabs-list">
@@ -597,7 +612,174 @@ function saveProgramDraft(){
   closeModal();
   go('programs');
   render();
-  toast(`Programme « ${validated.name} » enregistré et activé.`);
+  if (validated.visibility === 'shared') {
+    openShareModal('program', validated);
+    toast(`Programme « ${validated.name} » enregistré et prêt à partager !`);
+  } else {
+    toast(`Programme « ${validated.name} » enregistré (privé) et activé.`);
+  }
+}
+
+function buildShareLink(code){
+  try {
+    const u = new URL(window.location.href);
+    u.hash = '';
+    u.search = `?share=${encodeURIComponent(code)}`;
+    return u.toString();
+  } catch {
+    return `?share=${encodeURIComponent(code)}`;
+  }
+}
+
+function openShareModal(type, item){
+  if (!item) return;
+  if (type === 'session' && (!item.exercises || !item.exercises.length)) {
+    toast('Ajoute au moins un exercice à ta séance avant de la partager.');
+    return;
+  }
+  const isBuiltin = !!item.builtin;
+  const isShared = isBuiltin || item.visibility === 'shared';
+  const code = encodeShareCode(type, item, baseCatalog.map(e => e.id));
+  const link = buildShareLink(code);
+  activeShareContext = { type, item, code, link };
+
+  const typeLabel = type === 'program' ? 'programme' : 'séance';
+  openModal(
+    `Partager : ${esc(item.name)}`,
+    `<div class="share-modal-box">
+      ${!isBuiltin ? `<div class="visibility-picker">
+        <span class="visibility-label">Statut de ce ${typeLabel === 'programme' ? 'programme' : 'cette séance'}</span>
+        <div class="visibility-choices">
+          <button type="button" class="visibility-choice ${!isShared ? 'active' : ''}" data-action="toggle-share-visibility" data-visibility="private">
+            ${icon('lock')}
+            <span>
+              <strong>Privé</strong>
+              <small>Uniquement pour moi</small>
+            </span>
+          </button>
+          <button type="button" class="visibility-choice ${isShared ? 'active' : ''}" data-action="toggle-share-visibility" data-visibility="shared">
+            ${icon('globe')}
+            <span>
+              <strong>Partagé</strong>
+              <small>Ouvert via code ou lien</small>
+            </span>
+          </button>
+        </div>
+      </div>` : ''}
+
+      <div class="share-code-card panel">
+        <span class="eyebrow">CODE DE PARTAGE SÉRIE.</span>
+        <p class="share-help">Envoie ce code ou le lien direct à n’importe qui : il lui suffit de cliquer sur <strong>« Entrer un code »</strong> dans l’application pour récupérer ${type === 'program' ? 'ton programme complet' : 'ta séance'}.</p>
+        <div class="share-code-row">
+          <input type="text" id="share-code-output" readonly value="${esc(code)}" aria-label="Code de partage">
+          <button type="button" class="button secondary small" data-action="copy-share-code">${icon('copy')}Copier le code</button>
+        </div>
+      </div>
+
+      <div class="share-actions-stack">
+        <button type="button" class="button primary" data-action="native-share">${icon('share')}Envoyer à un ami (WhatsApp, SMS, AirDrop…)</button>
+        <button type="button" class="button secondary" data-action="copy-share-link">${icon('copy')}Copier le lien direct</button>
+      </div>
+    </div>`,
+    `<button class="button ghost" data-action="close-modal">Fermer</button>`,
+    type === 'program' ? 'PARTAGE DE PROGRAMME' : 'PARTAGE DE SÉANCE',
+    'share-modal'
+  );
+}
+
+function openImportCodeModal(prefill = ''){
+  openModal(
+    'Importer avec un code',
+    `<div class="share-modal-box">
+      <p class="share-help">Colle ici le <strong>code de partage</strong> (<code>SERIE-P-...</code> ou <code>SERIE-S-...</code>) ou le lien envoyé par un ami pour récupérer son programme ou lancer sa séance :</p>
+      <div class="share-import-row">
+        <textarea id="import-share-code-input" rows="3" placeholder="Colle le code SERIE-P-... ou SERIE-S-... ici">${esc(prefill)}</textarea>
+        <button type="button" class="button ghost small" data-action="paste-share-code">${icon('copy')}Coller depuis le presse-papiers</button>
+      </div>
+      <div id="import-share-error" class="storage-alert" hidden></div>
+    </div>`,
+    `<button class="button ghost" data-action="close-modal">Annuler</button><button class="button primary" data-action="decode-share-code">${icon('check')}Voir le contenu</button>`,
+    'CODE DE PARTAGE',
+    'import-code'
+  );
+}
+
+function openSharedPreviewModal(decoded){
+  pendingSharedItem = decoded;
+  if (decoded.type === 'program') {
+    const p = decoded.program;
+    openModal(
+      esc(p.name),
+      `<div class="shared-preview-box">
+        <div class="program-badges" style="margin-bottom:10px">
+          <span class="program-badge shared-badge">${icon('globe')}Programme partagé</span>
+          <span class="program-badge">${esc(p.frequency)}</span>
+          <span class="program-badge muted-badge">${p.routines.length} séance${p.routines.length > 1 ? 's' : ''}</span>
+        </div>
+        ${p.description ? `<p class="program-desc" style="margin-bottom:12px">${esc(p.description)}</p>` : ''}
+        <div class="program-routines-grid">
+          ${p.routines.map((r, idx) => `<div class="program-routine-box">
+            <div class="program-routine-top">
+              <div>
+                <span class="routine-day-badge">SÉANCE ${idx + 1}</span>
+                <h3>${esc(r.name)}</h3>
+              </div>
+            </div>
+            <ul class="program-exercise-list">
+              ${r.exercises.map(item => {
+                const ex = byId.get(item.exerciseId);
+                if (!ex) return '';
+                return `<li>
+                  <span class="program-ex-link">
+                    <img src="${media(ex)}" alt="" loading="lazy">
+                    <span>${esc(ex.name)}</span>
+                  </span>
+                  <strong class="program-ex-sets">${item.setsCount} séries</strong>
+                </li>`;
+              }).join('')}
+            </ul>
+          </div>`).join('')}
+        </div>
+      </div>`,
+      `<button class="button ghost" data-action="close-modal">Annuler</button><button class="button primary" data-action="confirm-import-shared">${icon('plus')}Ajouter à mes programmes</button>`,
+      'PROGRAMME REÇU PAR CODE',
+      'shared-preview'
+    );
+  } else if (decoded.type === 'session') {
+    const s = decoded.session;
+    openModal(
+      esc(s.name),
+      `<div class="shared-preview-box">
+        <div class="program-badges" style="margin-bottom:10px">
+          <span class="program-badge shared-badge">${icon('globe')}Séance partagée</span>
+          <span class="program-badge">${s.exercises.length} exercice${s.exercises.length > 1 ? 's' : ''}</span>
+          <span class="program-badge muted-badge">${s.exercises.reduce((n, e) => n + e.sets.length, 0)} séries</span>
+        </div>
+        ${s.notes ? `<p class="program-desc" style="margin-bottom:12px">${esc(s.notes)}</p>` : ''}
+        <ul class="routine-detail-list">
+          ${s.exercises.map(entry => {
+            const ex = byId.get(entry.exerciseId);
+            if (!ex) return '';
+            const sampleWeight = entry.sets.find(v => v.weight !== null)?.weight;
+            const sampleReps = entry.sets.find(v => v.reps !== null)?.reps;
+            return `<li>
+              <div style="display:flex;align-items:center;gap:10px">
+                <img src="${media(ex)}" alt="" style="width:42px;height:42px;border-radius:8px;object-fit:cover">
+                <span>
+                  <strong>${esc(ex.name)}</strong>
+                  <small>${esc(ex.group)} · ${esc(ex.equipment)}</small>
+                </span>
+              </div>
+              <span>${entry.sets.length} séries${sampleReps ? ` × ${sampleReps}` : ''}${sampleWeight ? ` (${fmt(sampleWeight)} kg)` : ''}</span>
+            </li>`;
+          }).join('')}
+        </ul>
+      </div>`,
+      `<button class="button secondary" data-action="save-shared-session-as-program">${icon('layers')}Sauver en programme</button><button class="button primary" data-action="start-shared-session">${icon('play')}Faire cette séance</button>`,
+      'SÉANCE REÇUE PAR CODE',
+      'shared-preview'
+    );
+  }
 }
 
 function matchesPresetGroup(ex, groupFilter){
@@ -607,13 +789,19 @@ function matchesPresetGroup(ex, groupFilter){
   return ex.group === groupFilter;
 }
 
+function recentExerciseIds(){
+  const sessions=[...state.sessions].sort((a,b)=>b.date.localeCompare(a.date)||b.startedAt.localeCompare(a.startedAt));
+  return [...new Set(sessions.flatMap(s=>s.exercises.filter(e=>e.sets.some(set=>set.completed)&&byId.has(e.exerciseId)).map(e=>e.exerciseId)))].slice(0,20);
+}
+
 function filtered(f){
   const q = normalizeText(f.search);
   const searching = q.length > 0;
   const gym = getGymProfile(state.gymProfile);
   const featuredSet = gym ? new Set(gym.featuredExerciseIds) : null;
   const effectiveScope = searching ? 'all' : f.scope;
-  return catalog.filter(ex => {
+  const source=effectiveScope==='recent'?recentExerciseIds().map(id=>byId.get(id)):catalog;
+  return source.filter(ex => {
     if (effectiveScope === 'gym' && featuredSet) {
       if (!featuredSet.has(ex.id) && !ex.isCustom) return false;
     } else if (effectiveScope === 'essential') {
@@ -635,21 +823,19 @@ function filtered(f){
 function toolbar(picker=false){
   const f=picker?pickerFilters:filters;
   const gym = getGymProfile(state.gymProfile);
-  const essentialCount = catalog.filter(ex=>ex.essential||ex.isCustom).length;
   const searching = f.search.trim().length > 0;
   const prefix=picker?'picker':'catalog',filterCount=Number(f.group!=='Tous')+Number(f.equipment!=='Tous');
+  const scope=searching?'all':f.scope;
+  const scopes=[['recent','Récents'],...(gym?[['gym',gym.isHome?'Maison':'Ma salle']]:[]),['essential','Essentiels'],['all','Tous']];
   return `
     <div class="catalog-toolbar">
-      <div class="search-box">${icon('search')}<input type="search" id="${picker?'picker':'catalog'}-search" placeholder="Rechercher un exercice…" aria-label="Rechercher un exercice" value="${esc(f.search)}"></div>
+      <div class="search-box">${icon('search')}<input type="search" id="${prefix}-search" placeholder="Rechercher un exercice" aria-label="Rechercher un exercice" value="${esc(f.search)}"><button class="search-clear icon-button" data-action="clear-search" data-prefix="${prefix}" aria-label="Effacer la recherche" ${searching?'':'hidden'}>${icon('close')}</button></div>
       <button class="icon-button filter-toggle ${filterCount?'active':''}" data-action="toggle-filters" data-prefix="${prefix}" aria-label="Filtres${filterCount?' actifs : '+filterCount:''}" aria-controls="${prefix}-filters" aria-expanded="${filterCount>0}">${icon('filter')}${filterCount?`<span class="filter-count">${filterCount}</span>`:''}</button>
     </div>
     <div class="scope-bar">
       <div class="scope-tabs" role="group" aria-label="Affichage du catalogue">
-        ${gym ? `<button class="scope-tab ${!searching && f.scope==='gym'?'active':''}" data-action="${picker?'picker':'catalog'}-scope" data-scope="gym">${esc(gym.shortName)} (${gym.featuredExerciseIds.length})</button>` : ''}
-        <button class="scope-tab ${!searching && f.scope==='essential'?'active':''}" data-action="${picker?'picker':'catalog'}-scope" data-scope="essential">Essentiels (${essentialCount})</button>
-        <button class="scope-tab ${searching || f.scope==='all'?'active':''}" data-action="${picker?'picker':'catalog'}-scope" data-scope="all">Tous (${catalog.length})</button>
+        ${scopes.map(([id,label])=>`<button class="scope-tab ${scope===id?'active':''}" data-action="${prefix}-scope" data-scope="${id}" aria-pressed="${scope===id}">${label}</button>`).join('')}
       </div>
-      ${searching ? `<span class="scope-hint">Recherche active dans les ${catalog.length} exercices</span>` : `<span class="scope-hint">${f.scope==='gym'&&gym?esc(gym.badge):f.scope==='essential'?'Les incontournables pour commencer':'Catalogue complet Free Exercise DB'}</span>`}
     </div>
     <div id="${prefix}-filters" class="catalog-filter-panel" ${filterCount?'':'hidden'}>
       <label class="filter-field" for="${prefix}-equipment">Matériel</label>
@@ -658,8 +844,26 @@ function toolbar(picker=false){
     </div>`;
 }
 
+function refreshCatalog(picker=false){
+  const prefix=picker?'picker':'catalog',f=picker?pickerFilters:filters;
+  const scope=f.search.trim()?'all':f.scope;
+  $('#'+prefix+'-results').innerHTML=picker?pickerResults():catalogResults();
+  document.querySelectorAll(`[data-action="${prefix}-scope"]`).forEach(el=>{const on=el.dataset.scope===scope;el.classList.toggle('active',on);el.setAttribute('aria-pressed',String(on));});
+  document.querySelectorAll(`[data-action="${prefix}-group"]`).forEach(el=>{const on=el.dataset.group===f.group;el.classList.toggle('active',on);el.setAttribute('aria-pressed',String(on));});
+  const count=Number(f.group!=='Tous')+Number(f.equipment!=='Tous');
+  const toggle=document.querySelector(`[data-action="toggle-filters"][data-prefix="${prefix}"]`);
+  toggle.classList.toggle('active',!!count);toggle.setAttribute('aria-label',count?`Filtres actifs : ${count}`:'Filtres');
+  toggle.innerHTML=icon('filter')+(count?`<span class="filter-count">${count}</span>`:'');
+  document.querySelector(`[data-action="clear-search"][data-prefix="${prefix}"]`).hidden=!f.search;
+}
+
+function emptyCatalogMarkup(f,picker=false){
+  const recent=!f.search.trim()&&f.scope==='recent'&&!recentExerciseIds().length;
+  return `<div class="no-results"><span class="empty-search-icon">${icon(recent?'history':'search')}</span><h3>${recent?'Tes exercices, au même endroit':'Aucun résultat'}</h3><p>${recent?'Après ta première séance, retrouve ici les exercices que tu as réalisés.':'Essaie un autre nom ou élargis les filtres.'}</p><button class="button secondary" data-action="reset-search" data-prefix="${picker?'picker':'catalog'}">${recent?'Parcourir les exercices':'Réinitialiser la recherche'}</button></div>`;
+}
+
 function catalogPage(){
-  return `${heading('Exercices', `${catalog.length} exercices`, `<button class="button secondary" data-action="scanner">${icon('camera')}Scanner une machine</button>`)}${gymBannerMarkup()}${toolbar()}<div id="catalog-results">${catalogResults()}</div>`;
+  return `${heading('Exercices', `${catalog.length} mouvements à explorer`, `<button class="icon-button heading-icon" data-action="scanner" aria-label="Scanner une machine">${icon('camera')}</button>`)}${gymBannerMarkup()}${toolbar()}<div id="catalog-results">${catalogResults()}</div>`;
 }
 
 function exerciseCardMarkup(ex){
@@ -673,7 +877,7 @@ function catalogResults(){
   const effectiveScope = searching ? 'all' : filters.scope;
 
   if (!list.length) {
-    return `<div class="no-results"><p>Aucun exercice trouvé dans cette sélection.</p>${effectiveScope==='essential'?`<button class="button secondary small" data-action="catalog-scope" data-scope="all" style="margin-top:12px">Chercher dans toute la base (${catalog.length} exercices)</button>`:''}</div>`;
+    return emptyCatalogMarkup(filters);
   }
 
   if (effectiveScope === 'essential' && filters.group === 'Tous' && filters.equipment === 'Tous') {
@@ -687,7 +891,7 @@ function catalogResults(){
 
   const shown = list.slice(0, filters.limit);
   const more = list.length - shown.length;
-  return `<p class="results-label">${list.length} exercice${list.length>1?'s':''} trouvé${list.length>1?'s':''}</p><div class="exercise-grid">${shown.map(exerciseCardMarkup).join('')}</div>${more>0?`<div class="load-more-wrap"><button class="button secondary" data-action="catalog-more">Afficher ${Math.min(60,more)} exercices de plus (${more} restants)</button></div>`:''}`;
+  return `<p class="results-label">${effectiveScope==='recent'?'Utilisés récemment · ':''}${list.length} exercice${list.length>1?'s':''}</p><div class="exercise-grid">${shown.map(exerciseCardMarkup).join('')}</div>${more>0?`<div class="load-more-wrap"><button class="button secondary" data-action="catalog-more">Afficher ${Math.min(60,more)} exercices de plus (${more} restants)</button></div>`:''}`;
 }
 
 let modalOpener=null;
@@ -914,7 +1118,7 @@ function pickerResults(){
   const effectiveScope = searching ? 'all' : pickerFilters.scope;
 
   if (!list.length) {
-    return `<div class="no-results"><p>Aucun exercice trouvé dans les essentiels.</p>${effectiveScope==='essential'?`<button class="button secondary small" data-action="picker-scope" data-scope="all" style="margin-top:10px">Chercher dans toute la base (${catalog.length} exercices)</button>`:''}</div>`;
+    return emptyCatalogMarkup(pickerFilters,true);
   }
 
   if (effectiveScope === 'essential' && pickerFilters.group === 'Tous' && pickerFilters.equipment === 'Tous') {
@@ -932,8 +1136,19 @@ function pickerResults(){
 
 function pickerModal(){
   pendingExercises=new Set();
-  pickerFilters={search:'',group:'Tous',equipment:'Tous',scope:'essential',limit:60};
-  openModal('Ajouter des exercices',`${toolbar(true)}<div id="picker-results">${pickerResults()}</div>`,`<button class="button primary" data-action="picker-add" disabled>Choisir des exercices</button>`,'AJOUTER DES EXERCICES','picker');
+  const selected=new Set(activeSession()?.exercises.map(e=>e.exerciseId));
+  const hasRecent=recentExerciseIds().some(id=>!selected.has(id));
+  pickerFilters={search:'',group:'Tous',equipment:'Tous',scope:hasRecent?'recent':'essential',limit:60};
+  openModal('Ajouter des exercices',`${toolbar(true)}<div id="picker-results">${pickerResults()}</div>`,`<div id="picker-selection" class="picker-selection" aria-label="Exercices sélectionnés" hidden></div><button class="button primary" data-action="picker-add" disabled>Choisir des exercices</button>`,'AJOUTER DES EXERCICES','picker');
+}
+
+function updatePickerSelection(){
+  const selection=$('#picker-selection');
+  selection.hidden=!pendingExercises.size;
+  selection.innerHTML=[...pendingExercises].map(id=>`<button data-action="unpick" data-id="${esc(id)}" aria-label="Retirer ${esc(byId.get(id).name)} de la sélection"><span>${esc(byId.get(id).name)}</span>${icon('close')}</button>`).join('');
+  const add=document.querySelector('[data-action="picker-add"]');
+  add.disabled=!pendingExercises.size;
+  add.textContent=pendingExercises.size?`Ajouter ${pendingExercises.size} exercice${pendingExercises.size>1?'s':''}`:'Choisir des exercices';
 }
 
 // --- SCANNER DE MACHINE (PHOTO + IA VISION) ---
@@ -1152,7 +1367,7 @@ function hideQuickStepper(){
   if(el){el.hidden=true;el.innerHTML='';}
 }
 function showQuickStepper(input){
-  if(!input?.dataset?.set)return;
+  if(!input?.matches?.('input[data-set]'))return;
   activeSetInput=input;
   const field=input.dataset.field;
   const isWeight=field==='weight';
@@ -1195,8 +1410,8 @@ function copyPreviousSet(entryId,setId,weight,reps){
   const row=document.querySelector(`[data-set-row="${setId}"]`);
   const wInput=row?.querySelector('[data-field="weight"]');
   const rInput=row?.querySelector('[data-field="reps"]');
-  if(wInput&&Number.isFinite(weight)){wInput.value=fmt(weight).replace(/\s/g,'');wInput.setAttribute('aria-invalid','false');}
-  if(rInput&&Number.isInteger(reps)){rInput.value=String(reps);rInput.setAttribute('aria-invalid','false');}
+  if(wInput&&Number.isFinite(weight)){wInput.setCustomValidity('');wInput.value=fmt(weight).replace(/\s/g,'');wInput.setAttribute('aria-invalid','false');}
+  if(rInput&&Number.isInteger(reps)){rInput.setCustomValidity('');rInput.value=String(reps);rInput.setAttribute('aria-invalid','false');}
   hapticTap(12);
   changed();
   toast('Valeurs de la dernière séance copiées.');
@@ -1267,16 +1482,38 @@ function sessionElapsed(s){
 }
 function workoutPage(){
   const s=activeSession();
-  return `<div class="session-toolbar"><span>${editing?'Modifier la séance':'Séance en cours'}</span><div>${editing?'<button class="text-button" data-action="cancel-edit">Annuler</button>':''}<button class="button primary small" data-action="${editing?'save-edit':'finish'}">${editing?'Enregistrer':'Terminer'}</button></div></div>
-    <div class="page-heading session-heading"><div><h1 class="session-name-heading"><button data-action="session-details" aria-label="Modifier le nom et la date de la séance"><span id="workout-session-name">${esc(s.name)}</span>${icon('edit')}</button></h1><div class="session-meta"><span id="workout-session-date">${esc(formatDate(s.date,{weekday:'short',day:'numeric',month:'short'}))}</span><span><span id="session-count">${completedSets(s).length}</span> séries validées</span></div></div></div>
+  const isShared=s.visibility==='shared';
+  return `<div class="session-toolbar"><button class="session-outline-trigger" data-action="session-outline" aria-label="Voir les exercices de la séance">${icon('layers')}<span>${editing?'Modifier la séance':'Séance en cours'}</span>${icon('chevron')}</button><div>${editing?'<button class="text-button" data-action="cancel-edit">Annuler</button>':''}<button class="button primary small" data-action="${editing?'save-edit':'finish'}">${editing?'Enregistrer':'Terminer'}</button></div></div>
+    <div class="page-heading session-heading"><div><h1 class="session-name-heading"><button data-action="session-details" aria-label="Modifier le nom et la date de la séance"><span id="workout-session-name">${esc(s.name)}</span>${icon('edit')}</button></h1><div class="session-meta"><span id="workout-session-date">${esc(formatDate(s.date,{weekday:'short',day:'numeric',month:'short'}))}</span><span><span id="session-count">${completedSets(s).length}</span> séries validées</span><button type="button" class="visibility-pill ${isShared?'is-shared':''}" data-action="share-current-session">${icon(isShared?'globe':'lock')}${isShared?'Partagée · Code':'Privée · Partager'}</button></div></div></div>
     ${workoutProgressMarkup(s)}
-    <div class="workout-layout"><div><div class="workout-list">${s.exercises.length?s.exercises.map(workoutCard).join(''):`<section class="workout-empty"><h2>Aucun exercice</h2><p>Ajoute les exercices de ta séance.</p><button class="button primary" data-action="picker">${icon('plus')}Ajouter des exercices</button></section>`}</div>
+    <div class="workout-layout"><div><div class="workout-list">${s.exercises.length?s.exercises.map(workoutCard).join(''):`<section class="workout-empty"><h2>Aucun exercice</h2><p>Ajoute les exercices de ta séance ou entre un code reçu d’un ami.</p><div class="workout-empty-actions"><button class="button primary" data-action="picker">${icon('plus')}Ajouter des exercices</button><button class="button secondary" data-action="open-import-code">${icon('share')}Entrer un code</button></div></section>`}</div>
     ${s.exercises.length?`<div class="workout-add-row"><button class="button secondary" data-action="picker">${icon('plus')}Ajouter un exercice</button><button class="text-button" data-action="scanner">${icon('camera')}Scanner une machine</button></div>`:''}
     <div class="session-notes"><label for="session-notes">Notes de séance</label><textarea id="session-notes" maxlength="5000" placeholder="Ajouter une note…">${esc(s.notes)}</textarea></div>${editing?'':`<button class="discard-button" data-action="discard">Annuler la séance</button>`}</div><div class="workout-aside">${restCard()}</div></div>`;
 }
 function sessionDetails(){
   const session=activeSession();if(!session)return;
-  openModal('Détails de la séance',`<div class="session-details-form"><label for="session-name">Nom de la séance</label><input id="session-name" maxlength="200" value="${esc(session.name)}" enterkeyhint="done"><label for="session-date">Date</label><input id="session-date" type="date" value="${session.date}"></div>`,`<button class="button primary" data-action="close-modal">Terminé</button>`,'','session-details');
+  const isShared=session.visibility==='shared';
+  openModal('Détails de la séance',`<div class="session-details-form"><label for="session-name">Nom de la séance</label><input id="session-name" maxlength="200" value="${esc(session.name)}" enterkeyhint="done"><label for="session-date">Date</label><input id="session-date" type="date" value="${session.date}"><div class="visibility-picker" style="margin-top:10px"><span class="visibility-label">Visibilité de la séance</span><div class="visibility-choices"><button type="button" class="visibility-choice ${!isShared?'active':''}" data-action="session-set-visibility" data-visibility="private">${icon('lock')}<span><strong>Privé</strong><small>Uniquement pour moi</small></span></button><button type="button" class="visibility-choice ${isShared?'active':''}" data-action="session-set-visibility" data-visibility="shared">${icon('globe')}<span><strong>Partager</strong><small>Avec code ou lien</small></span></button></div></div></div>`,`${session.exercises.length?`<button class="button secondary" data-action="share-current-session">${icon('share')}Code de partage</button>`:''}<button class="button primary" data-action="close-modal">Terminé</button>`,'','session-details');
+}
+function sessionOutline(){
+  const session=activeSession();if(!session)return;
+  const next=session.exercises.find(e=>e.sets.some(s=>!s.completed));
+  openModal('Les exercices de ta séance',`<p class="outline-intro">Touche un exercice pour le retrouver dans ta séance.</p><div class="session-outline">${session.exercises.map((entry,i)=>{
+    const ex=byId.get(entry.exerciseId),done=entry.sets.filter(s=>s.completed).length,complete=done===entry.sets.length;
+    return `<button class="outline-item ${complete?'is-complete':''}" data-action="jump-exercise" data-entry="${entry.id}" ${next?.id===entry.id?'aria-current="step"':''}><span class="outline-index">${complete?icon('check'):i+1}</span><span><strong>${esc(ex.name)}</strong><small>${done} / ${entry.sets.length} séries${complete?' · Terminé':next?.id===entry.id?' · À suivre':''}</small></span>${icon('chevron')}</button>`;
+  }).join('')}</div>`,next?`<button class="button primary" data-action="jump-exercise" data-entry="${next.id}">Reprendre la prochaine série ${icon('arrow')}</button>`:`<button class="button primary" data-action="close-modal">Revenir à la séance</button>`,'','session-outline');
+}
+function jumpToExercise(entryId){
+  const entry=getEntry(entryId);if(!entry)return;
+  closeModal();hideQuickStepper();
+  requestAnimationFrame(()=>{
+    const card=document.querySelector(`[data-workout-entry="${entryId}"]`);
+    const set=entry.sets.find(s=>!s.completed)||entry.sets[0];
+    const row=card?.querySelector(`[data-set-row="${set.id}"]`);
+    card?.querySelector('.workout-name')?.focus({preventScroll:true});
+    row?.scrollIntoView({block:'center',behavior:'instant'});
+    row?.classList.add('is-target');setTimeout(()=>row?.classList.remove('is-target'),1800);
+  });
 }
 function workoutProgressMarkup(s){
   const {done,total,percent}=sessionCompletion(s),reps=completedSets(s).reduce((n,v)=>n+v.reps,0);
@@ -1354,14 +1591,14 @@ function showWorkoutRecap(session){
   const recap=workoutRecap(session,state.sessions);
   openModal('Séance terminée',`<div class="recap-heading"><span class="recap-check">${icon('check')}</span><h3>${esc(session.name)}</h3><p>${esc(formatDate(session.date,{weekday:'long',day:'numeric',month:'long'}))}</p></div>
     <div class="recap-stats"><div><strong>${Math.floor(recap.seconds/60)}<small> min</small></strong><span>Durée</span></div><div><strong>${recap.exercises}</strong><span>Exercices</span></div><div><strong>${recap.sets}</strong><span>Séries réalisées</span></div></div>
-    ${recap.records.length?`<section class="recap-records"><h3>${icon('trophy')}${recap.records.length} nouveau${recap.records.length>1?'x':''} record${recap.records.length>1?'s':''}</h3>${recap.records.map(record=>{const ex=byId.get(record.exerciseId);return `<div><span>${esc(ex.name)}<small>${record.kind==='reps'?'Répétitions à poids du corps':'Charge maximale'} · avant : ${fmt(record.previous)}</small></span><strong>${fmt(record.value)} <small>${record.kind==='reps'?'reps':weightLabel(ex)}</small></strong></div>`;}).join('')}</section>`:`<p class="recap-message">${recap.reps} répétitions enregistrées. Retrouve tes séries et ton évolution dans le carnet.</p>`}`,`<button class="button primary" data-action="close-modal">Voir mon historique</button>`,'','recap');
+    ${recap.records.length?`<section class="recap-records"><h3>${icon('trophy')}${recap.records.length} nouveau${recap.records.length>1?'x':''} record${recap.records.length>1?'s':''}</h3>${recap.records.map(record=>{const ex=byId.get(record.exerciseId);return `<div><span>${esc(ex.name)}<small>${record.kind==='reps'?'Répétitions à poids du corps':'Charge maximale'} · avant : ${fmt(record.previous)}</small></span><strong>${fmt(record.value)} <small>${record.kind==='reps'?'reps':weightLabel(ex)}</small></strong></div>`;}).join('')}</section>`:`<p class="recap-message">${recap.reps} répétitions enregistrées. Retrouve tes séries et ton évolution dans le carnet.</p>`}`,`<button class="button secondary" data-action="share-session" data-id="${esc(session.id)}">${icon('share')}Partager (Code)</button><button class="button primary" data-action="close-modal">Voir mon historique</button>`,'','recap');
 }
-function historyItem(s,compact=false){const sets=completedSets(s),trainedGroups=[...new Set(s.exercises.filter(e=>e.sets.some(v=>v.completed)).map(e=>byId.get(e.exerciseId)?.group).filter(Boolean))];return `<article class="history-item panel"><div class="history-date"><strong>${new Date(s.date+'T12:00:00').getDate()}</strong><small>${formatDate(s.date,{month:'short'}).replace('.','')}</small></div><div class="history-body"><h3>${esc(s.name)}</h3><p>${s.exercises.length} exercices · ${sets.length} séries réalisées${compact?'':' · '+s.date.slice(0,4)}</p>${compact?'':`<div class="history-groups">${trainedGroups.map(g=>`<span>${esc(g)}</span>`).join('')}</div>`}</div><div class="history-actions"><button class="${compact?'icon-button':'button ghost small'}" data-action="history-detail" data-id="${s.id}" aria-label="Voir la séance ${esc(s.name)} du ${esc(formatDate(s.date))}">${compact?icon('chevron'):'Voir la séance '+icon('arrow')}</button></div></article>`;}
+function historyItem(s,compact=false){const sets=completedSets(s),trainedGroups=[...new Set(s.exercises.filter(e=>e.sets.some(v=>v.completed)).map(e=>byId.get(e.exerciseId)?.group).filter(Boolean))];const isShared=s.visibility==='shared';return `<article class="history-item panel"><div class="history-date"><strong>${new Date(s.date+'T12:00:00').getDate()}</strong><small>${formatDate(s.date,{month:'short'}).replace('.','')}</small></div><div class="history-body"><h3>${esc(s.name)} ${isShared?`<span class="history-vis-badge shared">${icon('globe')}Partagée</span>`:''}</h3><p>${s.exercises.length} exercices · ${sets.length} séries réalisées${compact?'':' · '+s.date.slice(0,4)}</p>${compact?'':`<div class="history-groups">${trainedGroups.map(g=>`<span>${esc(g)}</span>`).join('')}</div>`}</div><div class="history-actions"><button class="${compact?'icon-button':'button ghost small'}" data-action="history-detail" data-id="${s.id}" aria-label="Voir la séance ${esc(s.name)} du ${esc(formatDate(s.date))}">${compact?icon('chevron'):'Voir la séance '+icon('arrow')}</button></div></article>`;}
 function historyPage(){const sessions=[...state.sessions].sort((a,b)=>b.date.localeCompare(a.date)||b.startedAt.localeCompare(a.startedAt));return `${heading('Historique', `${sessions.length} séance${sessions.length>1?'s':''} dans ton carnet.`,sessions.length?`<button class="button ghost small" data-action="export">${icon('download')}Exporter</button>`:'')}${weekMarkup()}${sessions.length?`<div class="history-list">${sessions.map(s=>historyItem(s)).join('')}</div>`:emptyPanel('history','Aucune séance enregistrée','Les séances terminées apparaîtront ici.','Commencer une séance','start')}`;}
 function emptyPanel(i,title,text,button,action){return `<div class="empty-large panel"><div class="empty-icon">${icon(i)}</div><h2>${title}</h2><p>${text}</p><button class="button primary" data-action="${action}">${icon('plus')}${button}</button></div>`;}
-function historyModal(id){const s=state.sessions.find(s=>s.id===id);if(!s)return;openModal(esc(s.name),`<div class="history-detail">${s.exercises.map(entry=>{const ex=byId.get(entry.exerciseId)||{name:entry.exerciseId,weightMode:'total'};return `<section class="detail-exercise"><h3>${esc(ex.name)}</h3>${entry.sets.map((v,i)=>`<div class="detail-set ${v.completed?'':'pending'}"><small>Série ${i+1}${v.completed?'':' · non réalisée'}</small><span>${v.weight===null?'—':fmt(v.weight)} ${weightLabel(ex)} × ${v.reps??'—'} reps ${v.completed?'✓':''}</span></div>`).join('')}</section>`;}).join('')}${s.notes?`<p class="detail-notes">${esc(s.notes)}</p>`:''}</div>`,`<button class="button danger small" data-action="delete-session" data-id="${id}" aria-label="Supprimer cette séance">${icon('trash')}</button><button class="button secondary" data-action="edit-session" data-id="${id}">${icon('edit')}Modifier</button><button class="button primary" data-action="repeat-session" data-id="${id}">${icon('repeat')}Refaire cette séance</button>`,esc(formatDate(s.date,{weekday:'long',day:'numeric',month:'long',year:'numeric'})).toUpperCase(),'history');}
+function historyModal(id){const s=state.sessions.find(s=>s.id===id);if(!s)return;openModal(esc(s.name),`<div class="history-detail">${s.exercises.map(entry=>{const ex=byId.get(entry.exerciseId)||{name:entry.exerciseId,weightMode:'total'};return `<section class="detail-exercise"><h3>${esc(ex.name)}</h3>${entry.sets.map((v,i)=>`<div class="detail-set ${v.completed?'':'pending'}"><small>Série ${i+1}${v.completed?'':' · non réalisée'}</small><span>${v.weight===null?'—':fmt(v.weight)} ${weightLabel(ex)} × ${v.reps??'—'} reps ${v.completed?'✓':''}</span></div>`).join('')}</section>`;}).join('')}${s.notes?`<p class="detail-notes">${esc(s.notes)}</p>`:''}</div>`,`<button class="button danger small" data-action="delete-session" data-id="${id}" aria-label="Supprimer cette séance">${icon('trash')}</button><button class="button secondary small" data-action="share-session" data-id="${id}">${icon('share')}Partager</button><button class="button secondary small" data-action="edit-session" data-id="${id}">${icon('edit')}Modifier</button><button class="button primary small" data-action="repeat-session" data-id="${id}">${icon('repeat')}Refaire</button>`,esc(formatDate(s.date,{weekday:'long',day:'numeric',month:'long',year:'numeric'})).toUpperCase(),'history');}
 function chartMarkup(points,useReps){
-  const shown=points.slice(-12),values=shown.map(p=>useReps?p.reps:p.weight),max=Math.max(20,Math.ceil(Math.max(...values)*1.1/20)*20),w=320,h=210,left=42,right=20,top=18,bottom=33;
+  const shown=points.slice(-12),values=shown.map(p=>useReps?p.reps:p.weight),max=Math.max(20,Math.ceil(Math.max(...values)*1.05/20)*20),w=320,h=210,left=42,right=20,top=18,bottom=33;
   const x=i=>shown.length===1?w/2:left+i*(w-left-right)/(shown.length-1),y=v=>h-bottom-v/max*(h-top-bottom);
   const path=shown.map((p,i)=>`${i?'L':'M'}${x(i)} ${y(values[i])}`).join(' ');
   const grid=Array.from({length:5},(_,i)=>{const value=max*i/4;return `<line x1="${left}" x2="${w-right}" y1="${y(value)}" y2="${y(value)}"/><text x="${left-10}" y="${y(value)+4}" text-anchor="end">${fmt(value)}</text>`;}).join('');
@@ -1440,8 +1677,9 @@ document.addEventListener('click',event=>{
     case 'start':if(!state.draft)state.draft=newSession();persist();go('session');render();if(!state.draft.exercises.length)pickerModal();break;
     case 'routine-detail':routineDetail(button.dataset.program,button.dataset.routine);break;
     case 'start-routine':startRoutineWorkout(button.dataset.program,button.dataset.routine);break;
-    case 'activate-program':state.activeProgramId=id;persist();render();toast('Programme activé. Tu peux lancer tes séances en un clic.');break;
-    case 'deactivate-program':delete state.activeProgramId;persist();render();toast('Programme désactivé.');break;
+    case 'program-options':programOptions(id);break;
+    case 'activate-program':state.activeProgramId=id;persist();closeModal();render();toast('Programme activé. Tu peux lancer tes séances en un clic.');break;
+    case 'deactivate-program':delete state.activeProgramId;persist();closeModal();render();toast('Programme désactivé.');break;
     case 'new-program':openProgramBuilder(null,false);break;
     case 'customize-program':openProgramBuilder(allPrograms().find(p=>p.id===id),true);break;
     case 'edit-program':openProgramBuilder(allPrograms().find(p=>p.id===id),false);break;
@@ -1480,6 +1718,180 @@ document.addEventListener('click',event=>{
     }
     case 'prog-picker-group':progPickerFilters.group=button.dataset.group;$('#prog-picker-container').innerHTML=progBuilderPickerMarkup();break;
     case 'prog-picker-scope':progPickerFilters.scope=button.dataset.scope;$('#prog-picker-container').innerHTML=progBuilderPickerMarkup();break;
+    case 'prog-set-visibility':{
+      if(!progDraft)break;
+      progDraft.visibility=button.dataset.visibility==='shared'?'shared':'private';
+      hapticTap(10);
+      $('#prog-builder-root').innerHTML=progBuilderBodyMarkup();
+      break;
+    }
+    case 'session-set-visibility':{
+      const s=activeSession();if(!s)break;
+      s.visibility=button.dataset.visibility==='shared'?'shared':'private';
+      hapticTap(10);
+      changed();
+      sessionDetails();
+      render();
+      break;
+    }
+    case 'share-program':{
+      const target=allPrograms().find(p=>p.id===id);if(!target)break;
+      if(!target.builtin && target.visibility!=='shared'){
+        target.visibility='shared';
+        const custom=(state.programs||[]).find(p=>p.id===id);
+        if(custom)custom.visibility='shared';
+        persist();
+        render();
+      }
+      openShareModal('program',target);
+      break;
+    }
+    case 'share-current-session':{
+      const s=activeSession();if(!s)break;
+      if(!s.exercises.length){toast('Ajoute au moins un exercice à ta séance avant de la partager.');break;}
+      s.visibility='shared';
+      changed();
+      render();
+      openShareModal('session',s);
+      break;
+    }
+    case 'share-session':{
+      const s=state.sessions.find(v=>v.id===id);if(!s)break;
+      s.visibility='shared';
+      persist();
+      render();
+      openShareModal('session',s);
+      break;
+    }
+    case 'toggle-share-visibility':{
+      if(!activeShareContext)break;
+      const nextVis=button.dataset.visibility==='shared'?'shared':'private';
+      const {type,item}=activeShareContext;
+      item.visibility=nextVis;
+      if(type==='program'){
+        const custom=(state.programs||[]).find(p=>p.id===item.id);
+        if(custom)custom.visibility=nextVis;
+      }
+      hapticTap(10);
+      persist();
+      render();
+      openShareModal(type,item);
+      toast(nextVis==='shared'?'Partage activé : toute personne ayant le code peut l’utiliser.':'Repassé en mode privé.');
+      break;
+    }
+    case 'copy-share-code':{
+      if(!activeShareContext?.code)break;
+      hapticTap(12);
+      navigator.clipboard?.writeText(activeShareContext.code).then(()=>toast('Code de partage copié ! Envoie-le à tes amis.')).catch(()=>{
+        const input=$('#share-code-output');if(input){input.focus();input.select();}
+        toast('Sélectionne et copie le code affiché.');
+      });
+      break;
+    }
+    case 'copy-share-link':{
+      if(!activeShareContext?.link)break;
+      hapticTap(12);
+      navigator.clipboard?.writeText(activeShareContext.link).then(()=>toast('Lien direct copié !')).catch(()=>toast('Impossible de copier automatiquement.'));
+      break;
+    }
+    case 'native-share':{
+      if(!activeShareContext)break;
+      const {type,item,code,link}=activeShareContext;
+      const shareTitle=`SÉRIE. — ${item.name}`;
+      const shareText=type==='program'
+        ? `Tiens mon programme « ${item.name} » sur SÉRIE. ! Entre le code ${code} ou ouvre directement ce lien :`
+        : `Tiens ma séance « ${item.name} » sur SÉRIE. ! Entre le code ${code} ou ouvre directement ce lien :`;
+      if(navigator.share){
+        navigator.share({title:shareTitle,text:shareText,url:link}).catch(()=>{});
+      }else{
+        navigator.clipboard?.writeText(`${shareText} ${link}`).then(()=>toast('Lien et code copiés dans le presse-papiers !')).catch(()=>{});
+      }
+      break;
+    }
+    case 'open-import-code':openImportCodeModal();break;
+    case 'paste-share-code':{
+      navigator.clipboard?.readText().then(text=>{
+        const input=$('#import-share-code-input');
+        if(input&&text){input.value=text.trim();toast('Code collé depuis le presse-papiers.');}
+      }).catch(()=>toast('Colle directement le code dans le champ texte.'));
+      break;
+    }
+    case 'decode-share-code':{
+      const raw=$('#import-share-code-input')?.value||'';
+      const errEl=$('#import-share-error');
+      try{
+        const decoded=decodeShareCode(raw,baseCatalog.map(e=>e.id));
+        openSharedPreviewModal(decoded);
+      }catch(err){
+        if(errEl){errEl.hidden=false;errEl.textContent=err.message||'Code de partage invalide.';}
+        else toast(err.message||'Code de partage invalide.');
+      }
+      break;
+    }
+    case 'confirm-import-shared':{
+      if(!pendingSharedItem||pendingSharedItem.type!=='program')break;
+      const validIds=new Set(catalog.map(e=>e.id));
+      const validated=validateProgram(pendingSharedItem.program,validIds);
+      if(!Array.isArray(state.programs))state.programs=[];
+      state.programs.unshift(validated);
+      state.activeProgramId=validated.id;
+      pendingSharedItem=null;
+      hapticTap(15);
+      persist();
+      closeModal();
+      go('programs');
+      render();
+      toast(`Programme « ${validated.name} » ajouté et activé !`);
+      break;
+    }
+    case 'start-shared-session':{
+      if(!pendingSharedItem||pendingSharedItem.type!=='session')break;
+      const incomingSession=structuredClone(pendingSharedItem.session);
+      const launch=()=>{
+        state.draft=incomingSession;
+        state.timer=null;
+        pendingSharedItem=null;
+        hapticTap(15);
+        persist();
+        closeModal();
+        go('session');
+        render();
+        toast(`Séance partagée « ${incomingSession.name} » prête !`);
+      };
+      if(state.draft&&state.draft.exercises.length){
+        confirm('Remplacer la séance en cours ?',`Ta séance en cours sera remplacée par la séance partagée « ${incomingSession.name} ».`,launch,'Lancer cette séance');
+      }else launch();
+      break;
+    }
+    case 'save-shared-session-as-program':{
+      if(!pendingSharedItem||pendingSharedItem.type!=='session')break;
+      const s=pendingSharedItem.session;
+      const validIds=new Set(catalog.map(e=>e.id));
+      const asProg=validateProgram({
+        id:'prog-'+uid(),
+        name:s.name,
+        frequency:'Séance partagée',
+        level:'Partagé',
+        description:s.notes||'Séance importée via code de partage.',
+        visibility:'shared',
+        routines:[{
+          id:'rt-'+uid(),
+          name:s.name,
+          exercises:s.exercises.map(e=>({exerciseId:e.exerciseId,setsCount:Math.max(1,Math.min(20,e.sets.length||3))}))
+        }]
+      },validIds);
+      if(!Array.isArray(state.programs))state.programs=[];
+      state.programs.unshift(asProg);
+      state.activeProgramId=asProg.id;
+      pendingSharedItem=null;
+      hapticTap(15);
+      persist();
+      closeModal();
+      go('programs');
+      render();
+      toast(`Séance « ${asProg.name} » enregistrée dans tes programmes !`);
+      break;
+    }
     case 'save-program':saveProgramDraft();break;
     case 'exercise':exerciseModal(id,false);break;
     case 'pose-coach':openPoseCoachModal(id,button.dataset.entry||null,null);break;
@@ -1493,7 +1905,8 @@ document.addEventListener('click',event=>{
     case 'scanner-exercise-detail':exerciseModal(id,true);break;
     case 'back-to-scanner':returnToScanner=false;renderScannerModal();break;
     case 'quick-add':addExercise(id,false);break;
-    case 'pick':if(pendingExercises.has(id))pendingExercises.delete(id);else pendingExercises.add(id);$('#picker-results').innerHTML=pickerResults();{const add=document.querySelector('[data-action=picker-add]');add.disabled=!pendingExercises.size;add.textContent=pendingExercises.size?`Ajouter ${pendingExercises.size} exercice${pendingExercises.size>1?'s':''}`:'Choisir des exercices';}break;
+    case 'pick':if(pendingExercises.has(id))pendingExercises.delete(id);else pendingExercises.add(id);refreshCatalog(true);updatePickerSelection();break;
+    case 'unpick':pendingExercises.delete(id);refreshCatalog(true);updatePickerSelection();break;
     case 'picker-add':for(const selectedId of pendingExercises)addExercise(selectedId,false);pendingExercises.clear();closeModal();go('session');render();break;
     case 'rest-notifications':enableRestNotifications(state.timer).then(toast);break;
     case 'exercise-options':exerciseOptions(button.dataset.entry);break;
@@ -1560,12 +1973,18 @@ document.addEventListener('click',event=>{
     case 'confirm-import':restoreImport();break;
     case 'confirm':{const fn=confirmAction;closeModal();fn?.();break;}
     case 'session-details':sessionDetails();break;
+    case 'session-outline':sessionOutline();break;
+    case 'jump-exercise':jumpToExercise(button.dataset.entry);break;
     case 'toggle-filters':{const panel=$('#'+button.dataset.prefix+'-filters');panel.hidden=!panel.hidden;button.setAttribute('aria-expanded',String(!panel.hidden));break;}
-    case 'catalog-group':filters.group=button.dataset.group;filters.limit=60;render();break;
-    case 'catalog-scope':filters.scope=button.dataset.scope;filters.limit=60;render();break;
+    case 'clear-search':case 'reset-search':{
+      const prefix=button.dataset.prefix,f=prefix==='picker'?pickerFilters:filters;
+      f.search='';f.limit=60;
+      if(a==='reset-search'){f.group='Tous';f.equipment='Tous';f.scope='all';$('#'+prefix+'-equipment').value='Tous';}
+      const input=$('#'+prefix+'-search');input.value='';refreshCatalog(prefix==='picker');input.focus();break;
+    }
+    case 'catalog-group':case 'picker-group':{const picker=a==='picker-group',f=picker?pickerFilters:filters;f.group=button.dataset.group;f.limit=60;refreshCatalog(picker);break;}
+    case 'catalog-scope':case 'picker-scope':{const picker=a==='picker-scope',f=picker?pickerFilters:filters;f.scope=button.dataset.scope;f.search='';f.limit=60;$('#'+(picker?'picker':'catalog')+'-search').value='';refreshCatalog(picker);break;}
     case 'catalog-more':filters.limit+=60;$('#catalog-results').innerHTML=catalogResults();break;
-    case 'picker-group':pickerFilters.group=button.dataset.group;pickerFilters.limit=60;$('#picker-results').innerHTML=pickerResults();document.querySelectorAll('[data-action="picker-group"]').forEach(el=>{const on=el.dataset.group===pickerFilters.group;el.classList.toggle('active',on);el.setAttribute('aria-pressed',on);});break;
-    case 'picker-scope':pickerFilters.scope=button.dataset.scope;pickerFilters.limit=60;$('#picker-results').innerHTML=pickerResults();document.querySelectorAll('[data-action="picker-scope"]').forEach(el=>el.classList.toggle('active',el.dataset.scope===pickerFilters.scope));break;
     case 'picker-more':pickerFilters.limit+=60;$('#picker-results').innerHTML=pickerResults();break;
     case 'add-set':{hapticTap(10);const entry=getEntry(id);if(entry.sets.length>=100){toast('Cette séance contient déjà 100 séries pour cet exercice.');break;}const last=entry.sets.at(-1);entry.sets.push({...newSet(byId.get(entry.exerciseId).weightMode),weight:last.weight,reps:last.reps});changed();render();break;}
     case 'copy-prev-set':copyPreviousSet(button.dataset.entry,button.dataset.set,Number(button.dataset.weight),Number(button.dataset.reps));break;
@@ -1603,8 +2022,8 @@ document.addEventListener('click',event=>{
 });
 document.addEventListener('input',event=>{
   const el=event.target;
-  if(el.id==='catalog-search'){filters.search=el.value;filters.limit=60;$('#catalog-results').innerHTML=catalogResults();return;}
-  if(el.id==='picker-search'){pickerFilters.search=el.value;pickerFilters.limit=60;$('#picker-results').innerHTML=pickerResults();return;}
+  if(el.id==='catalog-search'){filters.search=el.value;filters.limit=60;refreshCatalog();return;}
+  if(el.id==='picker-search'){pickerFilters.search=el.value;pickerFilters.limit=60;refreshCatalog(true);return;}
   if(el.id==='prog-picker-search'){progPickerFilters.search=el.value;$('#prog-picker-container').innerHTML=progBuilderPickerMarkup();const input=$('#prog-picker-search');if(input){input.focus();input.setSelectionRange(input.value.length,input.value.length);}return;}
   if(el.id==='prog-name-input'&&progDraft){progDraft.name=el.value;return;}
   if(el.id==='prog-freq-input'&&progDraft){progDraft.frequency=el.value;return;}
@@ -1626,8 +2045,8 @@ document.addEventListener('input',event=>{
 });
 document.addEventListener('change',async event=>{
   const el=event.target;
-  if(el.id==='catalog-equipment'){filters.equipment=el.value;filters.limit=60;$('#catalog-results').innerHTML=catalogResults();}
-  if(el.id==='picker-equipment'){pickerFilters.equipment=el.value;pickerFilters.limit=60;$('#picker-results').innerHTML=pickerResults();}
+  if(el.id==='catalog-equipment'){filters.equipment=el.value;filters.limit=60;refreshCatalog();}
+  if(el.id==='picker-equipment'){pickerFilters.equipment=el.value;pickerFilters.limit=60;refreshCatalog(true);}
   if(el.id==='progress-exercise'){progressId=el.value;render();}
   if(el.id==='session-date'){
     if(el.value&&el.validity.valid){activeSession().date=el.value;const date=$('#workout-session-date');if(date)date.textContent=formatDate(el.value,{weekday:'short',day:'numeric',month:'short'});changed();}else{el.value=activeSession().date;toast('Choisis une date valide.');}
@@ -1654,23 +2073,23 @@ document.addEventListener('change',async event=>{
 $('#modal').addEventListener('cancel',event=>{event.preventDefault();closeModal();});
 $('#modal').addEventListener('click',event=>{if(event.target===$('#modal')){const r=event.target.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)closeModal();}});
 
-document.addEventListener('pointerdown',event=>{
+document.addEventListener('mousedown',event=>{
   if(event.target.closest('#quick-stepper button')&&activeSetInput)event.preventDefault();
 });
 
 // Auto-select & Quick Stepper on workout set inputs
 document.addEventListener('focusin',event=>{
   const el=event.target;
-  if(el?.dataset?.set){
+  if(el?.matches?.('input[data-set]')){
     setTimeout(()=>{try{el.select?.();}catch{}},20);
     showQuickStepper(el);
   }
 });
 document.addEventListener('focusout',event=>{
-  if(event.target?.dataset?.set){
+  if(event.target?.matches?.('input[data-set]')){
     setTimeout(()=>{
       const active=document.activeElement;
-      if(!active?.dataset?.set && !active?.closest?.('#quick-stepper'))hideQuickStepper();
+      if(!active?.matches?.('input[data-set]') && !active?.closest?.('#quick-stepper'))hideQuickStepper();
     },150);
   }
 });
@@ -1736,7 +2155,16 @@ async function init(){
     if(state.gymProfile){filters.scope='gym';pickerFilters.scope='gym';}
     const route=location.hash.slice(1);view=nav.some(n=>n[0]===route)?route:'session';render();
     setInterval(updateTimer,500);
-    if(!state.gymProfile){
+    const sharedParam=new URLSearchParams(window.location.search||'').get('share');
+    if(sharedParam){
+      try{
+        const decoded=decodeShareCode(sharedParam,baseCatalog.map(e=>e.id));
+        history.replaceState?.(null,'',window.location.pathname+(window.location.hash||''));
+        setTimeout(()=>openSharedPreviewModal(decoded),250);
+      }catch(err){
+        toast(err.message||'Lien de partage invalide.');
+      }
+    }else if(!state.gymProfile){
       setTimeout(()=>{if(!modalKind&&!state.gymProfile)openGymSelectorModal();},450);
     }else if(!isStandaloneMode()&&!hasSeenPwaOnboarding()){
       setTimeout(()=>{if(!modalKind&&!isStandaloneMode()&&!hasSeenPwaOnboarding())openPwaInstallModal(false);},700);
@@ -1760,4 +2188,4 @@ function adaptKeyboard(){
 window.visualViewport?.addEventListener('resize',adaptKeyboard);
 document.addEventListener('focusin',adaptKeyboard);
 document.addEventListener('focusout',()=>setTimeout(adaptKeyboard,180));
-document.addEventListener('keydown',event=>{if(event.key!=='Enter'||!event.target.dataset.set)return;event.preventDefault();if(event.target.dataset.field==='weight')event.target.closest('.set-row').querySelector('[data-field="reps"]').focus();else document.querySelector('[data-action="quick-validate-set"]')?.click();});
+document.addEventListener('keydown',event=>{if(event.key!=='Enter'||!event.target.matches('input[data-set]'))return;event.preventDefault();if(event.target.dataset.field==='weight')event.target.closest('.set-row').querySelector('[data-field="reps"]').focus();else document.querySelector('[data-action="quick-validate-set"]')?.click();});

@@ -23,3 +23,7 @@ Le carnet est sauvegardé dans le compte connecté. Les anciennes sauvegardes JS
 Les charges des haltères sont saisies par haltère ; 0 kg représente le poids du corps pour les exercices concernés. Les statistiques utilisent uniquement les séries cochées.
 
 Images et licences : `dist/assets/media-credits.txt`. Les vidéos externes nécessitent Internet.
+
+## Tests de l’interface mobile
+
+`npm run test:mobile` exécute les parcours tactiles dans Chrome/Chromium et WebKit, avec un carnet fictif isolé. Installer d’abord les navigateurs de test avec `npx playwright install --with-deps chromium webkit`. Le rapport HTML et les captures sont produits dans `artifacts/mobile/`. Voir [la méthode de vérification mobile](docs/MOBILE-QA.md) pour les dimensions, les scénarios et les limites de l’émulation.

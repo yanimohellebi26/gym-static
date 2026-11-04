@@ -74,3 +74,9 @@ Prochaines améliorations proposées :
 2. Séries d’échauffement et supersets, avec transitions adaptées entre exercices.
 3. Thème sombre automatique, avec vérification des contrastes et des démonstrations.
 4. Affichage persistant de la séance sur l’écran verrouillé, au-delà de la notification ponctuelle déjà présente. Cela nécessite une intégration spécifique à chaque plateforme.
+
+## Revue visuelle et tests de navigation mobile
+
+Une nouvelle revue a comparé les captures publiques de [routines Hevy](https://www.hevyapp.com/features/track-workouts/) et de [graphiques FitHero](https://fithero.app/) au rendu local. Les routines affichent maintenant un aperçu compact ; le nom et la date de séance s’éditent dans un panneau. La recherche reste en tête du sélecteur, les filtres se déplient à la demande, et le bouton d’ajout indique la sélection. La barre de saisie ne défile plus horizontalement. Les graphiques sont dimensionnés pour le téléphone et les performances détaillées forment une liste. Les contrastes et les commandes tactiles ont été corrigés après mesure.
+
+Le navigateur intégré reste indisponible, mais une suite locale isolée permet désormais de tester Chrome et WebKit et d’inspecter leurs captures. Le [rapport de méthode et les limites](MOBILE-QA.md) détaillent les configurations, les scénarios et les défauts corrigés. Les contrôles physiques restent distincts de cette validation par émulation.

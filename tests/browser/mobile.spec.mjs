@@ -118,3 +118,32 @@ test('paysage : la liste défile, les actions du panneau restent accessibles',as
   expect(await page.locator('.modal-body').evaluate(el=>el.clientHeight)).toBeGreaterThan(80);
   await screenshot(page,testInfo,'landscape');
 });
+
+test('une saisie invalide bloque la validation puis la copie précédente corrige le champ',async({page})=>{
+  await openNotebook(page,notebook());const input=page.locator('[data-set="live-0-0"][data-field="weight"]');
+  await input.fill('-5');await page.locator('[data-action="quick-validate-set"]').tap();
+  await expect(input).toHaveAttribute('aria-invalid','true');expect((await saved(page)).draft.exercises[0].sets[0].completed).toBe(false);
+  await page.locator('[data-action="copy-prev-set"][data-set="live-0-0"]').tap();
+  await expect(input).toHaveValue('55');await expect(input).toHaveAttribute('aria-invalid','false');
+  expect(await input.evaluate(el=>el.validity.valid)).toBe(true);
+  await page.locator('[data-set="live-0-0"].complete-set').tap();
+  await expect(page.locator('#quick-stepper')).toBeHidden();await expect(page.locator('.workout-dock')).toBeVisible();
+});
+
+test('la reprise conserve la position dans une longue séance',async({page})=>{
+  await openNotebook(page,notebook());await page.evaluate(()=>window.scrollTo(0,600));
+  const previous=await page.evaluate(()=>window.scrollY);
+  await page.locator('#mobile-nav a[href="#progress"]').tap();await expect(page.locator('body')).toHaveAttribute('data-view','progress');
+  await page.locator('.resume-session').tap();await expect(page.locator('body')).toHaveAttribute('data-view','session');
+  expect(Math.abs((await page.evaluate(()=>window.scrollY))-previous)).toBeLessThan(20);
+});
+
+test('texte agrandi à 150 % : titres et commandes restent dans la largeur',async({page},testInfo)=>{
+  await openNotebook(page,notebook({longNames:true}));
+  await page.evaluate(()=>{
+    const sizes=[...document.querySelectorAll('body *:not(svg):not(svg *)')].map(el=>[el,parseFloat(getComputedStyle(el).fontSize)]);
+    for(const [el,size] of sizes)el.style.fontSize=`${size*1.5}px`;
+  });
+  await noOverflow(page);await withinViewport(page,page.locator('#mobile-nav'));
+  await screenshot(page,testInfo,'large-text');
+});
