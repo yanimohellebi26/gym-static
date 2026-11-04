@@ -477,7 +477,8 @@ dialog::backdrop { background: #1b243a66; }
   .stat { padding: 16px 12px; }
   .stat-label svg { display: none; }
 }
-@media (max-width: 700px) {
+/* Phone layout is the product layout, including tablet and desktop previews. */
+@media all {
   .sidebar { display: none; }
   .app-shell { margin: 0 auto; max-width: 600px; padding: env(safe-area-inset-top) 18px 0; }
   .topbar { height: 38px; margin: 0 0 12px; }
@@ -626,4 +627,40 @@ dialog::backdrop { background: #1b243a66; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+
+/* One phone-sized surface; larger screens only preview the mobile application. */
+:root { --phone-width: 520px; }
+body { background: #f5f6f8; }
+.app-shell {
+  width: 100%; max-width: var(--phone-width); min-height: 100dvh;
+  background: #fff; padding-left: max(16px, env(safe-area-inset-left));
+  padding-right: max(16px, env(safe-area-inset-right));
+}
+.mobile-nav { max-width: var(--phone-width); margin-inline: auto; }
+.timer-dock { max-width: calc(var(--phone-width) - 28px); margin-inline: auto; }
+.toast { left: 50%; max-width: min(488px, calc(100vw - 32px)); }
+dialog { max-width: var(--phone-width); margin-inline: auto; }
+.workout-aside { display: none; }
+.workout-layout, .routine-grid, .exercise-grid { grid-template-columns: 1fr; }
+input, select, textarea, .catalog-toolbar select, .settings-field input { font-size: 16px; }
+input, select, textarea { scroll-margin-block: 90px 180px; }
+html { scroll-padding-bottom: 180px; }
+.session-toolbar { padding-top: 10px; }
+.session-toolbar .button { min-height: 44px; }
+.prog-sets-stepper .icon-button { min-width: 44px; }
+.scope-tab, .chip { min-height: 44px; }
+.account-gate { max-width: var(--phone-width); margin-inline: auto; }
+.pwa-onboarding-card { display: grid; gap: 16px; }
+.pwa-onboarding-head { display: flex; align-items: center; gap: 14px; padding: 14px; border-radius: 10px; background: var(--panel2); border: 1px solid var(--line); }
+.pwa-onboarding-icon { width: 56px; height: 56px; border-radius: 14px; flex-shrink: 0; }
+.pwa-onboarding-head strong { display: block; font-size: 15px; margin-bottom: 4px; }
+.pwa-onboarding-head p { font-size: 12px; color: var(--muted); line-height: 1.45; }
+.pwa-perks-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.pwa-perks-list li { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--text); }
+.pwa-perks-list li svg { width: 18px; height: 18px; color: var(--success); flex-shrink: 0; }
+.pwa-manual-guide { padding: 14px; border-radius: 8px; background: var(--accent-soft); border: 1px solid #cdddf6; font-size: 13px; }
+.pwa-manual-guide p { margin-bottom: 8px; }
+@media (max-width: 360px) {
+  .app-shell { padding-left: 12px; padding-right: 12px; }
 }

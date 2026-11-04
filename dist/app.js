@@ -59,15 +59,85 @@ let progDraft=null,progRoutineIndex=0;
 let scannerState={status:'idle',imageDataUrl:null,mimeType:'image/jpeg',error:null,missingKey:false,result:null,matchedExercises:[]};
 let poseCoachState={exerciseId:null,entryId:null,facingMode:'user',voiceEnabled:true,reps:0,formScore:100,videoFile:null};
 let deferredInstallPrompt=null;
+let appConnected=false;
+const PWA_ONBOARDING_KEY='serie_pwa_onboarding_v1';
 let progressId='',toastTimeout;
+
+function hasSeenPwaOnboarding(){
+  try { return localStorage.getItem(PWA_ONBOARDING_KEY) === '1'; } catch { return false; }
+}
+function markPwaOnboardingSeen(){
+  try { localStorage.setItem(PWA_ONBOARDING_KEY, '1'); } catch {}
+}
 
 window.addEventListener('beforeinstallprompt',event=>{
   event.preventDefault();
   deferredInstallPrompt=event;
+  if(appConnected && !isStandaloneMode() && !hasSeenPwaOnboarding() && !modalKind){
+    openPwaInstallModal();
+  }
+});
+
+window.addEventListener('appinstalled',()=>{
+  deferredInstallPrompt=null;
+  markPwaOnboardingSeen();
+  if(modalKind==='pwa-install')closeModal();
+  toast('SÉRIE. a été ajoutée à ton écran d’accueil !');
 });
 
 function isStandaloneMode(){
   return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+}
+
+function openPwaInstallModal(showManualGuide=false){
+  if(isStandaloneMode())return;
+  const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent||'')||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  openModal(
+    'Ajouter SÉRIE. à l’écran d’accueil',
+    `<div class="pwa-onboarding-card">
+      <div class="pwa-onboarding-head">
+        <img src="./assets/icon-192.png" alt="SÉRIE." class="pwa-onboarding-icon">
+        <div>
+          <strong>SÉRIE. — Ton carnet de salle</strong>
+          <p>Accès direct en 1 clic, plein écran sans barre d’adresse et catalogue disponible hors-ligne à la salle.</p>
+        </div>
+      </div>
+      <ul class="pwa-perks-list">
+        <li>${icon('check')}<span>Ouverture instantanée depuis ton écran d’accueil</span></li>
+        <li>${icon('check')}<span>Coach Posture Live 3D &amp; Scanner IA de machines</span></li>
+        <li>${icon('check')}<span>Fonctionne même quand le réseau de la salle capte mal</span></li>
+      </ul>
+      ${showManualGuide ? `<div class="pwa-manual-guide">
+        ${isIOS
+          ? `<p><strong>Sur iPhone / iPad (Safari) :</strong></p><ol class="steps"><li>Touche l’icône <strong>Partager</strong> en bas de ton écran Safari.</li><li>Fais défiler et touche <strong>Sur l’écran d’accueil</strong>.</li><li>Touche <strong>Ajouter</strong> en haut à droite.</li></ol>`
+          : `<p><strong>Depuis le menu de ton navigateur :</strong></p><ol class="steps"><li>Ouvre le menu <strong>⋮</strong> en haut à droite du navigateur.</li><li>Touche <strong>Installer l’application</strong> ou <strong>Ajouter à l’écran d’accueil</strong>.</li></ol>`}
+      </div>` : ''}
+    </div>`,
+    `${showManualGuide
+      ? `<button class="button primary" data-action="dismiss-pwa-prompt">J’ai compris ${icon('check')}</button>`
+      : `<button class="button ghost" data-action="dismiss-pwa-prompt">Plus tard</button><button class="button primary" data-action="install-pwa">${icon('plus')}Ajouter</button>`}`,
+    'APPLICATION MOBILE',
+    'pwa-install'
+  );
+}
+
+async function triggerPwaInstall(){
+  if(deferredInstallPrompt){
+    const promptEvent=deferredInstallPrompt;
+    deferredInstallPrompt=null;
+    try{
+      await promptEvent.prompt();
+      const choice=await promptEvent.userChoice;
+      if(choice?.outcome==='accepted'){
+        markPwaOnboardingSeen();
+        closeModal();
+      }
+    }catch{
+      openPwaInstallModal(true);
+    }
+  }else{
+    openPwaInstallModal(true);
+  }
 }
 
 function playRestCompleteFeedback(){
@@ -1088,7 +1158,7 @@ function updateTimer(){
   document.querySelectorAll('[data-timer-label]').forEach(el=>el.textContent=state.timer?(seconds===0?'C’EST REPARTI':state.timer.running?'REPOS EN COURS':'EN PAUSE'):'REPOS ENTRE LES SÉRIES');
   document.querySelectorAll('.timer-ring').forEach(el=>el.style.setProperty('--timer-progress',`${state.timer?Math.min(100,seconds*1000/state.timer.durationMs*100):0}%`));
   document.querySelectorAll('.timer-controls [data-action="timer-toggle"]').forEach(el=>{el.innerHTML=icon(state.timer?.running?'pause':'play');el.setAttribute('aria-label',state.timer?.running?'Mettre le repos en pause':'Démarrer le repos');});
-  const dock=!!activeSession()&&matchMedia('(max-width:1100px)').matches||!!state.timer&&view!=='session';
+  const dock=!!activeSession()||!!state.timer&&view!=='session';
   const signature=`${dock}-${!!state.timer?.running}-${!!state.timer&&seconds===0}`;
   if(signature!==timerDockSignature){
     timerDockSignature=signature;
@@ -1193,15 +1263,8 @@ document.addEventListener('click',event=>{
       break;
     }
     case 'close-modal':closeModal();break;
-    case 'install-pwa':{
-      if(deferredInstallPrompt){
-        deferredInstallPrompt.prompt();
-        deferredInstallPrompt.userChoice?.then(()=>{deferredInstallPrompt=null;});
-      }else{
-        toast('Utilise le menu de ton navigateur (« Installer l’application » ou « Sur l’écran d’accueil »).');
-      }
-      break;
-    }
+    case 'dismiss-pwa-prompt':markPwaOnboardingSeen();closeModal();break;
+    case 'install-pwa':triggerPwaInstall();break;
     case 'settings':settingsModal();break;
     case 'credits':creditsModal();break;
     case 'export':exportBackup();break;
@@ -1289,13 +1352,18 @@ window.addEventListener('hashchange',()=>{
 window.addEventListener('beforeunload',event=>{if(editingDirty||!$('#storage-alert').hidden){event.preventDefault();event.returnValue='';}});
 window.addEventListener('resize',()=>updateTimer());
 async function init(){
-  try{const response=await fetch('./data/exercises.json');if(!response.ok)throw new Error('Catalogue indisponible');baseCatalog=await response.json();if(!Array.isArray(baseCatalog)||baseCatalog.length<30)throw new Error('Catalogue incomplet');
+  try{
+    if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js').catch(()=>{});}
+    const response=await fetch('./data/exercises.json');if(!response.ok)throw new Error('Catalogue indisponible');baseCatalog=await response.json();if(!Array.isArray(baseCatalog)||baseCatalog.length<30)throw new Error('Catalogue incomplet');
     catalog=[...baseCatalog];byId=new Map(catalog.map(ex=>[ex.id,ex]));
     state=await connectAccount(catalog.map(ex=>ex.id));
+    appConnected=true;
     syncCatalogWithCustom();
     const route=location.hash.slice(1);view=nav.some(n=>n[0]===route)?route:'session';render();
     setInterval(updateTimer,500);
-    if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js').catch(()=>{});}
+    if(!isStandaloneMode()&&!hasSeenPwaOnboarding()){
+      setTimeout(()=>{if(!modalKind&&!isStandaloneMode()&&!hasSeenPwaOnboarding())openPwaInstallModal(false);},700);
+    }
   }catch(error){$('#main').innerHTML=`<section class="empty-large panel"><h1>Le carnet n’a pas pu s’ouvrir.</h1><p>Vérifie ta connexion puis actualise la page. Tes séances restent dans ce navigateur.</p><button class="button primary" onclick="location.reload()">Réessayer</button></section>`;console.error(error);}
 }
 init();
