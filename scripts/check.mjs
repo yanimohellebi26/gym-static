@@ -3,7 +3,10 @@ import path from 'node:path';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 
-for(const file of ['dist/app.js','dist/domain.js','scripts/serve.mjs','api/recognize-machine.js','api/exercise-video.js'])execFileSync(process.execPath,['--check',file]);
+for(const file of ['dist/app.js','dist/domain.js','dist/sw.js','scripts/serve.mjs','api/recognize-machine.js','api/exercise-video.js'])execFileSync(process.execPath,['--check',file]);
+const pwaManifest=JSON.parse(await fs.readFile('dist/manifest.webmanifest','utf8'));
+assert.equal(pwaManifest.display,'standalone');
+assert.ok(pwaManifest.icons.length>=2);
 const catalog=JSON.parse(await fs.readFile('dist/data/exercises.json','utf8'));
 assert.ok(catalog.length>=500,`Catalogue attendu >= 500 exercices, reçu ${catalog.length}`);
 assert.equal(new Set(catalog.map(ex=>ex.id)).size,catalog.length);
