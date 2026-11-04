@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {emptyState,newSession,newSet,completedSets,validSet,numberValue,lastPerformance,progression,duplicateSession,startTimer,remainingSeconds,pauseTimer,resumeTimer,makeBackup,parseBackup,loadState,validateState,STORAGE_KEY} from '../dist/domain.js';
+import {emptyState,newSession,newSet,completedSets,validSet,numberValue,lastPerformance,progression,duplicateSession,startTimer,remainingSeconds,pauseTimer,resumeTimer,makeBackup,parseBackup,loadState,validateState,matchRecognizedExercises,validateCustomExercise,BUILTIN_PROGRAMS,sessionFromRoutine,validateProgram,STORAGE_KEY} from '../dist/domain.js';
 
 const catalog=['bench','pushup'];
 function fixture(){
@@ -66,4 +66,68 @@ test('les sauvegardes invalides sont rejetées avant toute restauration',()=>{
 test('les valeurs saisies restent indépendantes des données du fichier importé',()=>{
   const original=fixture(),parsed=validateState(original,catalog);parsed.sessions[0].notes='modifiée';parsed.sessions[0].exercises[0].sets[0].weight=10;
   assert.equal(original.sessions[0].exercises[0].sets[0].weight,22.5);assert.notEqual(original.sessions[0].notes,parsed.sessions[0].notes);
+});
+test('la reconnaissance de machine associe les exercices du catalogue et crée un exercice personnalisé si inédit',()=>{
+  const sampleCatalog=[
+    {id:'presse-cuisses',name:'Presse à cuisses',englishName:'Leg Press',group:'Jambes',muscles:['Quadriceps'],equipment:'Machine',weightMode:'total',essential:true,images:['a.jpg','b.jpg'],imageLabels:['1','2'],steps:['a','b','c'],tip:'Conseil'},
+    {id:'calf-press-on-the-leg-press-machine',name:'Mollets à la presse à cuisses',englishName:'Calf Press On The Leg Press Machine',group:'Compléments',muscles:['Mollets'],equipment:'Machine',weightMode:'total',essential:false,images:['c.jpg','d.jpg'],imageLabels:['1','2'],steps:['a','b','c'],tip:'Conseil'}
+  ];
+  const aiResult={
+    isGymEquipment:true,
+    machineName:'Presse à cuisses 45°',
+    englishMachineName:'Leg Press',
+    equipmentCategory:'Machine',
+    searchKeywords:['leg press'],
+    exercises:[
+      {exerciseId:'presse-cuisses',name:'Presse à cuisses',englishName:'Leg Press',group:'Jambes',muscles:['Quadriceps'],equipment:'Machine',weightMode:'total',isPrimary:true,machineHowTo:'Pieds au centre du plateau.',steps:['1','2','3'],tip:'Dos calé'},
+      {exerciseId:'calf-press-on-the-leg-press-machine',name:'Mollets à la presse à cuisses',englishName:'Calf Press On The Leg Press Machine',group:'Compléments',muscles:['Mollets'],equipment:'Machine',weightMode:'total',isPrimary:false,machineHowTo:'Pointes des pieds en bas du plateau.',steps:['1','2','3'],tip:'Amplitude complète'},
+      {exerciseId:'presse-pieds-hauts-fessiers',name:'Presse pieds hauts (ciblage fessiers)',englishName:'High Foot Placement Leg Press',group:'Jambes',muscles:['Fessiers','Ischio-jambiers'],equipment:'Machine',weightMode:'total',isPrimary:false,machineHowTo:'Place tes pieds en haut du plateau.',steps:['1','2','3'],tip:'Pousse par les talons'}
+    ]
+  };
+  const matched=matchRecognizedExercises(aiResult,sampleCatalog);
+  assert.equal(matched[0].id,'presse-cuisses');
+  assert.equal(matched[0].isCustom,false);
+  assert.equal(matched[1].id,'calf-press-on-the-leg-press-machine');
+  assert.equal(matched[2].isCustom,true);
+  assert.equal(matched[2].name,'Presse pieds hauts (ciblage fessiers)');
+
+  const state=fixture();
+  const custom=validateCustomExercise(matched[2]);
+  state.customExercises=[custom];
+  state.sessions[0].exercises.push({id:'ex-custom-entry',exerciseId:custom.id,sets:[{...newSet(),weight:80,reps:10,completed:true}]});
+  const restored=parseBackup(makeBackup(state),catalog);
+  assert.equal(restored.customExercises.length,1);
+  assert.equal(restored.customExercises[0].id,custom.id);
+});
+test('les programmes existants et personnalisés génèrent des séances pré-remplies et sont sauvegardés',()=>{
+  assert.ok(BUILTIN_PROGRAMS.length>=5);
+  const state=fixture();
+  const customProg=validateProgram({
+    id:'prog-perso-1',
+    name:'Mon Programme Haut/Bas',
+    frequency:'4 séances / sem.',
+    description:'Objectif force',
+    routines:[
+      {id:'rt-1',name:'Séance Haut',exercises:[{exerciseId:'bench',setsCount:4},{exerciseId:'pushup',setsCount:3}]}
+    ]
+  },new Set(catalog));
+  state.programs=[customProg];
+  state.activeProgramId='prog-perso-1';
+
+  const restored=parseBackup(makeBackup(state),catalog);
+  assert.equal(restored.programs.length,1);
+  assert.equal(restored.activeProgramId,'prog-perso-1');
+
+  const catalogById=new Map([
+    ['bench',{id:'bench',weightMode:'total'}],
+    ['pushup',{id:'pushup',weightMode:'bodyweight'}]
+  ]);
+  const generated=sessionFromRoutine(customProg.routines[0],catalogById,state.sessions);
+  assert.equal(generated.name,'Séance Haut');
+  assert.equal(generated.exercises.length,2);
+  assert.equal(generated.exercises[0].sets.length,4);
+  assert.equal(generated.exercises[0].sets[0].weight,22.5);
+  assert.equal(generated.exercises[0].sets[1].weight,25);
+  assert.equal(generated.exercises[0].sets.every(s=>!s.completed),true);
+  assert.equal(generated.exercises[1].sets[0].weight,0);
 });

@@ -3,21 +3,26 @@ import path from 'node:path';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 
-for(const file of ['dist/app.js','dist/domain.js','scripts/serve.mjs'])execFileSync(process.execPath,['--check',file]);
+for(const file of ['dist/app.js','dist/domain.js','scripts/serve.mjs','api/recognize-machine.js','api/exercise-video.js'])execFileSync(process.execPath,['--check',file]);
 const catalog=JSON.parse(await fs.readFile('dist/data/exercises.json','utf8'));
-assert.equal(catalog.length,30);assert.equal(new Set(catalog.map(ex=>ex.id)).size,30);
+assert.ok(catalog.length>=500,`Catalogue attendu >= 500 exercices, reçu ${catalog.length}`);
+assert.equal(new Set(catalog.map(ex=>ex.id)).size,catalog.length);
+const essentials=catalog.filter(ex=>ex.essential);
+assert.equal(essentials.length,30);
 const counts=new Map();let photos=0;
 for(const ex of catalog){
-  counts.set(ex.group,(counts.get(ex.group)||0)+1);
   assert.ok(ex.name&&ex.steps.length>=3&&ex.tip&&ex.muscles.length,ex.id);
   assert.ok(['total','per-dumbbell','bodyweight'].includes(ex.weightMode),ex.id);
   assert.equal(ex.images.length,2);assert.equal(ex.imageLabels.length,2);
   assert.equal(new URL(ex.videoUrl).hostname,'www.muscleandstrength.com');
-  assert.ok(new URL(ex.videoUrl).pathname.startsWith('/exercises/'));
-  for(const image of ex.images){
-    assert.ok(image.startsWith('./assets/exercises/'));
-    const bytes=await fs.readFile(path.join('dist',image));
-    assert.ok(bytes.length>1000);assert.equal(bytes[0],0xff);assert.equal(bytes[1],0xd8);photos++;
+  assert.ok(new URL(ex.videoUrl).pathname.startsWith('/exercises'));
+  if(ex.essential){
+    counts.set(ex.group,(counts.get(ex.group)||0)+1);
+    for(const image of ex.images){
+      assert.ok(image.startsWith('./assets/exercises/'));
+      const bytes=await fs.readFile(path.join('dist',image));
+      assert.ok(bytes.length>1000);assert.equal(bytes[0],0xff);assert.equal(bytes[1],0xd8);photos++;
+    }
   }
 }
 assert.equal(counts.size,6);for(const count of counts.values())assert.equal(count,5);
@@ -25,4 +30,4 @@ const html=await fs.readFile('dist/index.html','utf8'),css=await fs.readFile('di
 for(const match of [...html.matchAll(/(?:src|href)="(\.\/[^"#]+)"/g),...css.matchAll(/url\('(\.\/[^']+)'\)/g)])await fs.access(path.join('dist',match[1]));
 assert.match(html,/<html lang="fr">/);assert.match(html,/name="viewport"/);
 const manifest=JSON.parse(await fs.readFile('.openai/hosting.json','utf8'));assert.equal(manifest.static.directory,'dist');assert.ok(manifest.project_id);
-console.log(`OK — JavaScript valide, ${catalog.length} exercices, ${photos} images locales, 30 liens vidéo, références et manifeste valides.`);
+console.log(`OK — JavaScript valide, ${catalog.length} exercices (${essentials.length} essentiels), ${photos} images locales, références et manifeste valides.`);

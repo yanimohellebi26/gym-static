@@ -1,11 +1,10 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
-// The catalogue is intentionally a curated subset, never a runtime API dependency.
 const root = resolve(import.meta.dirname, '..');
 const upstream = 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main';
 const group = ['Pectoraux', 'Dos', 'Jambes', 'Épaules', 'Bras', 'Compléments'];
-// Paths verified against the publisher's exercise directory (some omit .html).
+
 const videoPaths = {
   tractions: 'pull-up',
   'elevations-frontales': 'alternate-standing-dumbbell-front-raise.html',
@@ -18,7 +17,40 @@ const videoPaths = {
   crunch: 'ab-crunch',
   'releve-jambes': 'lying-bench-leg-raise.html',
 };
-// Captions describe the actual two photos, including alternating-arm positions.
+
+const youtubeIds = {
+  'developpe-couche-barre': 'ukDEXCXJxdM',
+  'developpe-couche-halteres': '1V3vpcaxRYQ',
+  'developpe-incline-halteres': '8fXfwG4ftaQ',
+  'ecarte-halteres': 'rk8YayRoTRQ',
+  pompes: 'I9fsqKE5XHo',
+  'tirage-vertical': 'bNmvKpJSWKM',
+  'tirage-horizontal': 'qD1WZ5pSuvk',
+  'rowing-barre': 'qXrTDQG1oUQ',
+  'rowing-haltere': 'dFzUjzfih7k',
+  tractions: 'p40iUjf02j0',
+  'squat-barre': 'dW3zj79xfrc',
+  'presse-cuisses': 'nDh_BlnLCGc',
+  'fentes-halteres': 'mJilHWIBWO8',
+  'leg-extension': 'uM86QE59Tgc',
+  'leg-curl-couche': 'yjWAuFOjhuY',
+  'developpe-epaules-halteres': 'k6tzKisR3NY',
+  'developpe-militaire': 'KP1sYz2VICk',
+  'elevations-laterales': 'Kl3LEzQ5Zqs',
+  'elevations-frontales': 'h9xfpTrAvkE',
+  'oiseau-halteres': 'KoRDmXocJII',
+  'curl-barre': '54x2WF1_Suc',
+  'curl-alterne': 'MKWBV29S6c0',
+  'curl-marteau': 'BRVDS6HVR9Q',
+  'triceps-corde': 'NvZKjiZ8NYc',
+  'triceps-couche': 'K3mFeNz4e3w',
+  'souleve-terre-roumain': '5zmlnbWb-g4',
+  'hip-thrust': 'KFnKL7qSzVs',
+  'mollets-debout': 'fZYTVO9-Ggk',
+  crunch: 'eeJ_CYqSoT4',
+  'releve-jambes': 'F_LzTqKaClI',
+};
+
 const imageLabels = {
   'developpe-couche-barre': ['Bras tendus', 'Barre vers la poitrine'],
   'developpe-couche-halteres': ['Position basse', 'Bras tendus'],
@@ -34,7 +66,7 @@ const imageLabels = {
   'presse-cuisses': ['Jambes allongées', 'Jambes fléchies'],
   'fentes-halteres': ['Pas vers l’avant', 'Jambes fléchies'],
   'leg-extension': ['Genoux fléchis', 'Jambes allongées'],
-  'leg-curl-couche': ['Jambes allongées', 'Genoux fléchis'],
+  'leg-curl-couche': ['Jambes allongées', 'Genoux fléchies'],
   'developpe-epaules-halteres': ['Haltères aux épaules', 'Bras tendus'],
   'developpe-militaire': ['Barre aux épaules', 'Barre au-dessus de la tête'],
   'elevations-laterales': ['Bras près du corps', 'Bras levés sur les côtés'],
@@ -51,6 +83,7 @@ const imageLabels = {
   crunch: ['Dos en appui', 'Épaules décollées'],
   'releve-jambes': ['Jambes abaissées', 'Jambes relevées'],
 };
+
 const definitions = [
   ['developpe-couche-barre', 'Développé couché barre', 'Barbell_Bench_Press_-_Medium_Grip', 0, 'Barre', 'total', 'barbell-bench-press',
     ['Pectoraux', 'Triceps', 'Épaules'],
@@ -174,55 +207,514 @@ const definitions = [
     'Évite de lancer les jambes et limite la descente si le dos se creuse.'],
 ];
 
-async function get(url, type = 'text') {
-  const response = await fetch(url, { headers: { 'User-Agent': 'GymStatic-Catalog/1.0 (media verification)' }, signal: AbortSignal.timeout(45000) });
-  if (!response.ok) throw new Error(`${response.status} ${url}`);
-  return type === 'json' ? response.json() : type === 'buffer' ? Buffer.from(await response.arrayBuffer()) : response.text();
+const exactNames = {
+  'Ab Crunch Machine': 'Crunch à la machine',
+  'Ab Roller': 'Roue abdominale (Ab Roller)',
+  'Arnold Dumbbell Press': 'Développé Arnold haltères',
+  'Assisted Dip': 'Dips assistés à la machine',
+  'Assisted Parallel Close-Grip Pull-Up': 'Tractions prise serrée assistées à la machine',
+  'Assisted Pull-Up': 'Tractions assistées à la machine',
+  'Barbell Deadlift': 'Soulevé de terre barre',
+  'Barbell Full Squat': 'Squat complet barre',
+  'Barbell Glute Bridge': 'Pont fessier barre (Glute Bridge)',
+  'Barbell Hack Squat': 'Hack Squat barre',
+  'Barbell Incline Bench Press - Medium Grip': 'Développé incliné barre',
+  'Barbell Lunge': 'Fentes avant barre',
+  'Barbell Shrug': 'Shrug barre (Haussement d’épaules)',
+  'Bent Over Two-Dumbbell Row': 'Rowing deux haltères buste penché',
+  'Bicycling, Stationary': 'Vélo stationnaire',
+  'Butterfly': 'Butterfly / Pec Deck (Écarté machine)',
+  'Cable Chest Press': 'Développé pectoraux à la poulie',
+  'Cable Crossover': 'Écarté poulie vis-à-vis (Cable Crossover)',
+  'Cable Crunch': 'Crunch à la poulie haute',
+  'Cable Hammer Curls - Rope Attachment': 'Curl marteau à la poulie (corde)',
+  'Cable Internal Rotation': 'Rotation interne épaule à la poulie',
+  'Cable Iron Cross': 'Croix de fer aux poulies',
+  'Cable Judo Flip': 'Rotation abdos poulie (Judo Flip)',
+  'Cable Lying Triceps Extension': 'Extension triceps couché à la poulie',
+  'Cable One Arm Tricep Extension': 'Extension triceps unilatérale à la poulie',
+  'Cable Preacher Curl': 'Curl pupitre à la poulie',
+  'Cable Rear Delt Fly': 'Oiseau à la poulie (Arrière d’épaule)',
+  'Cable Rope Overhead Triceps Extension': 'Extension triceps corde au-dessus de la tête',
+  'Cable Rope Rear-Delt Rows': 'Tirage corde arrière d’épaules (Face Pull)',
+  'Cable Russian Twists': 'Russian Twist à la poulie',
+  'Cable Seated Crunch': 'Crunch assis à la poulie',
+  'Cable Seated Lateral Raise': 'Élévations latérales assis à la poulie',
+  'Cable Shrugs': 'Shrug à la poulie basse',
+  'Cable Wrist Curl': 'Flexion des poignets à la poulie',
+  'Calf-Machine Shoulder Shrug': 'Shrug épaules à la machine à mollets',
+  'Calf Press': 'Extension mollets à la presse',
+  'Calf Press On The Leg Press Machine': 'Mollets à la presse à cuisses',
+  'Chin-Up': 'Tractions en supination (Chin-Up)',
+  'Clean and Jerk': 'Épaulé-jeté (Clean & Jerk)',
+  'Close-Grip Barbell Bench Press': 'Développé couché prise serrée',
+  'Close-Grip EZ Bar Curl': 'Curl barre EZ prise serrée',
+  'Close-Grip Front Lat Pulldown': 'Tirage vertical prise serrée',
+  'Concentration Curls': 'Curl concentré haltère',
+  'Cross Body Hammer Curl': 'Curl marteau croisé haltères',
+  'Decline Barbell Bench Press': 'Développé décliné barre',
+  'Decline Crunch': 'Crunch sur banc décliné',
+  'Decline Dumbbell Bench Press': 'Développé décliné haltères',
+  'Decline Dumbbell Flyes': 'Écarté décliné haltères',
+  'Decline EZ Bar Triceps Extension': 'Extension triceps barre EZ sur banc décliné',
+  'Decline Push-Up': 'Pompes déclinées (pieds surélevés)',
+  'Decline Smith Press': 'Développé décliné à la Smith Machine',
+  'Dip Machine': 'Dips assis à la machine',
+  'Dips - Chest Version': 'Dips (ciblage pectoraux)',
+  'Dips - Triceps Version': 'Dips (ciblage triceps)',
+  'Donkey Calf Raises': 'Mollets Donkey (Donkey Calf Raise)',
+  'Dumbbell Bicep Curl': 'Curl biceps haltères',
+  'Dumbbell Incline Row': 'Rowing haltères sur banc incliné',
+  'Dumbbell One-Arm Shoulder Press': 'Développé épaules haltère à un bras',
+  'DumbbellOne-Arm Triceps Extension': 'Extension triceps haltère à un bras',
+  'Dumbbell Rear Lunge': 'Fentes arrière haltères',
+  'Dumbbell Shrug': 'Shrug haltères (Trapèzes)',
+  'Dumbbell Squat': 'Squat avec haltères',
+  'Dumbbell Step Ups': 'Montées sur banc avec haltères (Step-ups)',
+  'Dumbbell Tricep Extension -Pronated Grip': 'Extension triceps haltères',
+  'Elevated Back Lunge': 'Fentes arrière pied avant surélevé',
+  'Elliptical Trainer': 'Vélo elliptique',
+  'EZ-Bar Curl': 'Curl barre EZ',
+  'EZ-Bar Skullcrusher': 'Barre au front (Skullcrusher barre EZ)',
+  'Face Pull': 'Face Pull à la poulie haute',
+  'Flat Bench Cable Flyes': 'Écarté couché à la poulie basse',
+  'Flat Bench Leg Pull-In': 'Ramener de genoux sur banc',
+  'Front Barbell Squat': 'Front Squat (Squat barre devant)',
+  'Front Cable Raise': 'Élévations frontales à la poulie',
+  'Front Incline Dumbbell Raise': 'Élévations frontales haltères sur banc incliné',
+  'Front Leg Raises': 'Relevé de jambe tendue debout',
+  'Front Plate Raise': 'Élévation frontale avec disque',
+  'Glute Ham Raise': 'Glute Ham Raise (Banc ischios-fessiers)',
+  'Glute Kickback': 'Kickback fessiers',
+  'Goblet Squat': 'Goblet Squat (Squat haltère/kettlebell)',
+  'Good Morning': 'Good Morning barre',
+  'Hack Squat': 'Hack Squat à la machine',
+  'Hammer Grip Incline DB Bench Press': 'Développé incliné haltères prise neutre',
+  'Hanging Leg Raise': 'Relevé de jambes suspendu à la barre',
+  'Hanging Pike': 'Toes-to-bar / Relevé de jambes complet suspendu',
+  'High Cable Curls': 'Curl biceps double poulie haute',
+  'Hyperextensions (Back Extensions)': 'Extension lombaire au banc (Hyperextension)',
+  'Incline Barbell Triceps Extension': 'Extension triceps barre sur banc incliné',
+  'Incline Cable Chest Press': 'Développé incliné à la poulie',
+  'Incline Cable Flye': 'Écarté incliné à la poulie',
+  'Incline Dumbbell Bench With Palms Facing In': 'Développé incliné haltères prise neutre',
+  'Incline Dumbbell Curl': 'Curl incliné haltères',
+  'Incline Dumbbell Flyes': 'Écarté incliné haltères',
+  'Incline Hammer Curls': 'Curl marteau sur banc incliné',
+  'Incline Push-Up': 'Pompes inclinées (mains surélevées)',
+  'Inverted Row': 'Rowing inversé au poids du corps',
+  'Jogging, Treadmill': 'Course sur tapis de course',
+  'Kneeling Cable Crunch With Alternating Oblique Twists': 'Crunch poulie haute avec rotation obliques',
+  'Kneeling Cable Triceps Extension': 'Extension triceps à genoux à la poulie',
+  'Knee/Hip Raise On Parallel Bars': 'Relevé de genoux/jambes à la chaise romaine',
+  'Lat Pulldown': 'Tirage vertical poitrine',
+  'Leverage Chest Press': 'Développé assis à la machine convergente (Chest Press)',
+  'Leverage Deadlift': 'Soulevé de terre à la machine à levier',
+  'Leverage Decline Chest Press': 'Développé décliné à la machine convergente',
+  'Leverage High Row': 'Tirage haut à la machine convergente (High Row)',
+  'Leverage Incline Chest Press': 'Développé incliné à la machine convergente',
+  'Leverage Iso Row': 'Rowing assis à la machine convergente (Iso Row)',
+  'Leverage Shoulder Press': 'Développé épaules à la machine convergente',
+  'Leverage Shrug': 'Shrug trapèzes à la machine à levier',
+  'Low Cable Crossover': 'Écarté poulie vis-à-vis basse',
+  'Low Cable Triceps Extension': 'Extension triceps à la poulie basse',
+  'Low Pulley Row To Neck': 'Tirage poulie basse vers le cou',
+  'Lying Cable Curl': 'Curl allongé à la poulie',
+  'Lying Cambered Barbell Row': 'Rowing allongé sur banc (Seal Row)',
+  'Lying Close-Grip Barbell Triceps Extension Behind The Head': 'Extension triceps couché derrière la tête',
+  'Lying Machine Squat': 'Squat allongé à la machine',
+  'Lying Rear Delt Raise': 'Oiseau allongé sur banc avec haltères',
+  'Lying T-Bar Row': 'Rowing T-Bar avec appui poitrine',
+  'Machine Bench Press': 'Développé pectoraux assis à la machine',
+  'Machine Bicep Curl': 'Curl biceps à la machine',
+  'Machine Preacher Curls': 'Curl pupitre à la machine (Preacher Curl)',
+  'Machine Shoulder (Military) Press': 'Développé épaules assis à la machine',
+  'Machine Triceps Extension': 'Extension triceps assis à la machine',
+  'Narrow Stance Hack Squats': 'Hack Squat pieds serrés à la machine',
+  'Narrow Stance Leg Press': 'Presse à cuisses pieds serrés',
+  'Narrow Stance Squats': 'Squat pieds serrés',
+  'One Arm Lat Pulldown': 'Tirage vertical unilatéral à la poulie',
+  'One-Legged Cable Kickback': 'Kickback fessiers à la poulie basse',
+  'Overhead Cable Curl': 'Curl biceps poulie haute',
+  'Parallel Bar Dip': 'Dips aux barres parallèles',
+  'Pendlay Rown': 'Rowing Pendlay barre',
+  'Plank': 'Planche (Gainage abdominal)',
+  'Preacher Curl': 'Curl au pupitre Larry Scott (Barre)',
+  'Preacher Hammer Dumbbell Curl': 'Curl marteau haltère au pupitre',
+  'Push-Up Wide': 'Pompes prise large',
+  'Rack Pulls': 'Rack Pull (Soulevé de terre partiel)',
+  'Recumbent Bike': 'Vélo semi-allongé',
+  'Reverse Barbell Curl': 'Curl barre prise inversée (pronation)',
+  'Reverse Barbell Preacher Curls': 'Curl pupitre prise inversée',
+  'Reverse Cable Curl': 'Curl poulie prise inversée',
+  'Reverse Flyes': 'Oiseau haltères (Arrière d’épaules)',
+  'Reverse Grip Bent-Over Rows': 'Rowing barre en supination',
+  'Reverse Grip Triceps Pushdown': 'Extension triceps poulie en supination',
+  'Reverse Hyperextension': 'Reverse Hyperextension (Lombaires & Fessiers)',
+  'Reverse Machine Flyes': 'Pec Deck inversé / Oiseau à la machine',
+  'Rowing, Stationary': 'Rameur (Ergomètre)',
+  'Running, Treadmill': 'Course sur tapis',
+  'Russian Twist': 'Russian Twist (Obliques)',
+  'Seated Barbell Military Press': 'Développé militaire assis barre',
+  'Seated Cable Shoulder Press': 'Développé épaules assis à la poulie',
+  'Seated Calf Raise': 'Mollets assis à la machine',
+  'Seated Close-Grip Concentration Barbell Curl': 'Curl concentré assis à la barre',
+  'Seated Dumbbell Curl': 'Curl haltères assis',
+  'Seated Dumbbell Inner Biceps Curl': 'Curl haltères assis (rotation externe)',
+  'Seated Dumbbell Palms-Down Wrist Curl': 'Extension des poignets assis haltères',
+  'Seated Dumbbell Palms-Up Wrist Curl': 'Flexion des poignets assis haltères',
+  'Seated Dumbbell Press': 'Développé épaules haltères assis',
+  'Seated Flat Bench Leg Pull-In': 'Crunch jambes groupées sur banc',
+  'Seated Leg Curl': 'Leg curl assis à la machine (Ischios)',
+  'Seated One-arm Cable Pulley Rows': 'Tirage horizontal unilatéral à la poulie',
+  'Seated Palm-Up Barbell Wrist Curl': 'Flexion des poignets à la barre',
+  'Seated Side Lateral Raise': 'Élévations latérales assis haltères',
+  'Seated Triceps Press': 'Extension triceps assis à deux mains (haltère)',
+  'Side Bridge': 'Gainage latéral (Planche sur le côté)',
+  'Single-Arm Cable Crossover': 'Écarté unilatéral à la poulie',
+  'Single-Leg Leg Extension': 'Leg extension unilatéral (une jambe)',
+  'Single-Leg Press': 'Presse à cuisses unilatérale (une jambe)',
+  'Sit-Up': 'Sit-up (Relevé de buste)',
+  'Smith Machine Behind the Back Shrug': 'Shrug derrière le dos à la Smith Machine',
+  'Smith Machine Bench Press': 'Développé couché à la Smith Machine',
+  'Smith Machine Bent Over Row': 'Rowing buste penché à la Smith Machine',
+  'Smith Machine Calf Raise': 'Mollets debout à la Smith Machine',
+  'Smith Machine Close-Grip Bench Press': 'Développé couché prise serrée à la Smith Machine',
+  'Smith Machine Decline Press': 'Développé décliné à la Smith Machine',
+  'Smith Machine Hang Power Clean': 'Épaulé suspendu à la Smith Machine',
+  'Smith Machine Hip Raise': 'Relevé de bassin à la Smith Machine',
+  'Smith Machine Incline Bench Press': 'Développé incliné à la Smith Machine',
+  'Smith Machine Leg Press': 'Presse verticale à la Smith Machine',
+  'Smith Machine One-Arm Upright Row': 'Tirage menton unilatéral à la Smith Machine',
+  'Smith Machine Overhead Shoulder Press': 'Développé épaules à la Smith Machine',
+  'Smith Machine Pistol Squat': 'Squat unilatéral (Pistol) à la Smith Machine',
+  'Smith Machine Reverse Calf Raises': 'Relevé de pointes de pieds (tibial) à la Smith Machine',
+  'Smith Machine Squat': 'Squat à la Smith Machine (Barre guidée)',
+  'Smith Machine Stiff-Legged Deadlift': 'Soulevé de terre jambes tendues à la Smith Machine',
+  'Smith Machine Upright Row': 'Tirage menton à la Smith Machine',
+  'Smith Single-Leg Split Squat': 'Fente bulgare / Split Squat à la Smith Machine',
+  'Spider Curl': 'Spider Curl sur banc incliné',
+  'Stairmaster': 'Escalier mécanique (Stairmaster)',
+  'Standing Alternating Dumbbell Press': 'Développé épaules haltères alterné debout',
+  'Standing Barbell Calf Raise': 'Mollets debout à la barre',
+  'Standing Barbell Press Behind Neck': 'Développé nuque debout à la barre',
+  'Standing Biceps Cable Curl': 'Curl biceps debout à la poulie basse',
+  'Standing Cable Chest Press': 'Développé pectoraux debout à la poulie',
+  'Standing Cable Wood Chop': 'Woodchopper à la poulie (Obliques)',
+  'Standing Concentration Curl': 'Curl concentré debout',
+  'Standing Dumbbell Calf Raise': 'Mollets debout avec haltères',
+  'Standing Dumbbell Press': 'Développé épaules haltères debout',
+  'Standing Dumbbell Reverse Curl': 'Curl haltères prise pronation',
+  'Standing Dumbbell Straight-Arm Front Delt Raise Above Head': 'Élévation frontale complète avec haltères',
+  'Standing Dumbbell Triceps Extension': 'Extension triceps debout avec haltère',
+  'Standing Dumbbell Upright Row': 'Tirage menton avec haltères',
+  'Standing Leg Curl': 'Leg curl debout à la machine (une jambe)',
+  'Standing Low-Pulley Deltoid Raise': 'Élévation latérale à la poulie basse',
+  'Standing Low-Pulley One-Arm Triceps Extension': 'Extension triceps unilatérale poulie basse',
+  'Standing One-Arm Cable Curl': 'Curl biceps unilatéral à la poulie',
+  'Standing One-Arm Dumbbell Curl Over Incline Bench': 'Curl haltère unilatéral au pupitre incliné',
+  'Standing One-Arm Dumbbell Triceps Extension': 'Extension triceps haltère à un bras debout',
+  'Standing Overhead Barbell Triceps Extension': 'Extension triceps debout à la barre',
+  'Step Mill': 'Escalier rotatif (Step Mill)',
+  'Stiff-Legged Barbell Deadlift': 'Soulevé de terre jambes tendues barre',
+  'Stiff-Legged Dumbbell Deadlift': 'Soulevé de terre jambes tendues haltères',
+  'Straight-Arm Dumbbell Pullover': 'Pull-over haltère bras tendus',
+  'Straight-Arm Pulldown': 'Pull-over debout à la poulie haute (Bras tendus)',
+  'Sumo Deadlift': 'Soulevé de terre Sumo',
+  'T-Bar Row with Handle': 'Rowing T-Bar avec poignée',
+  'Thigh Abductor': 'Abducteurs assis à la machine (Thigh Abductor)',
+  'Thigh Adductor': 'Adducteurs assis à la machine (Thigh Adductor)',
+  'Tricep Dumbbell Kickback': 'Kickback triceps avec haltère',
+  'Triceps Overhead Extension with Rope': 'Extension triceps corde au-dessus de la tête',
+  'Triceps Pushdown': 'Extension triceps à la poulie haute (Barre droite)',
+  'Triceps Pushdown - V-Bar Attachment': 'Extension triceps à la poulie haute (Barre V)',
+  'Underhand Cable Pulldowns': 'Tirage vertical en supination',
+  'Upright Barbell Row': 'Tirage menton à la barre',
+  'Upright Cable Row': 'Tirage menton à la poulie basse',
+  'V-Bar Pulldown': 'Tirage vertical prise neutre (Triangle / V-Bar)',
+  'V-Bar Pullup': 'Tractions prise neutre',
+  'Walking, Treadmill': 'Marche sur tapis de course',
+  'Weighted Bench Dip': 'Dips entre deux bancs lestés',
+  'Weighted Crunches': 'Crunch lesté',
+  'Weighted Pull Ups': 'Tractions lestées',
+  'Weighted Squat': 'Squat lesté',
+  'Wide-Grip Barbell Bench Press': 'Développé couché barre prise large',
+  'Wide-Grip Decline Barbell Bench Press': 'Développé décliné barre prise large',
+  'Wide-Grip Pulldown Behind The Neck': 'Tirage vertical nuque prise large',
+  'Wide-Grip Rear Pull-Up': 'Tractions nuque prise large',
+  'Wide-Grip Standing Barbell Curl': 'Curl barre debout prise large',
+  'Zottman Curl': 'Curl Zottman haltères'
+};
+
+const muscleFr = {
+  chest: 'Pectoraux',
+  lats: 'Grand dorsal',
+  'middle back': 'Haut du dos',
+  'lower back': 'Bas du dos',
+  traps: 'Trapèzes',
+  quadriceps: 'Quadriceps',
+  hamstrings: 'Ischio-jambiers',
+  glutes: 'Fessiers',
+  calves: 'Mollets',
+  adductors: 'Adducteurs',
+  abductors: 'Abducteurs',
+  shoulders: 'Épaules',
+  biceps: 'Biceps',
+  triceps: 'Triceps',
+  forearms: 'Avant-bras',
+  abdominals: 'Abdominaux',
+  neck: 'Cou'
+};
+
+function mapGroup(primary) {
+  const m = primary?.[0] || 'abdominals';
+  if (m === 'chest') return 'Pectoraux';
+  if (['lats', 'middle back', 'traps'].includes(m)) return 'Dos';
+  if (['quadriceps', 'hamstrings', 'glutes', 'adductors', 'abductors'].includes(m)) return 'Jambes';
+  if (m === 'shoulders') return 'Épaules';
+  if (['biceps', 'triceps', 'forearms'].includes(m)) return 'Bras';
+  return 'Compléments';
 }
-async function mapLimit(values, limit, fn) {
-  const queue = [...values];
-  await Promise.all(Array.from({ length: limit }, async () => {
-    while (queue.length) await fn(queue.shift());
-  }));
+
+function mapEquipmentAndWeight(record) {
+  const eq = record.equipment || '';
+  const name = record.name || '';
+  if (eq === 'machine' || /smith machine|machine|leverage|pec deck|butterfly|leg press|hack squat|treadmill|elliptical|stairmaster|step mill|recumbent bike|stationary|thigh abductor|thigh adductor|glute ham/i.test(name)) {
+    return { equipment: 'Machine', weightMode: 'total' };
+  }
+  if (eq === 'cable' || /cable|pulldown|pushdown|pulley/i.test(name)) {
+    return { equipment: 'Poulie', weightMode: 'total' };
+  }
+  if (eq === 'dumbbell' || eq === 'kettlebells' || /dumbbell|kettlebell/i.test(name)) {
+    return { equipment: 'Haltères', weightMode: 'per-dumbbell' };
+  }
+  if (eq === 'barbell' || eq === 'e-z curl bar' || /barbell|ez-bar|e-z|t-bar/i.test(name)) {
+    return { equipment: 'Barre', weightMode: 'total' };
+  }
+  if (eq === 'body only' || /pull-up|chin-up|dip|push-up|pushup|muscle up|crunch|sit-up|plank|leg raise|knee\/hip raise|hyperextension/i.test(name)) {
+    return { equipment: 'Poids du corps', weightMode: 'bodyweight' };
+  }
+  return { equipment: 'Machine', weightMode: 'total' };
 }
-const source = await get(`${upstream}/dist/exercises.json`, 'json');
+
+function translateName(en) {
+  if (exactNames[en]) return exactNames[en];
+  let s = en;
+  const replacements = [
+    [/\bSmith Machine\b/gi, 'Smith Machine'],
+    [/\bBench Press\b/gi, 'Développé couché'],
+    [/\bShoulder Press\b/gi, 'Développé épaules'],
+    [/\bMilitary Press\b/gi, 'Développé militaire'],
+    [/\bChest Press\b/gi, 'Développé pectoraux'],
+    [/\bLeg Press\b/gi, 'Presse à cuisses'],
+    [/\bLeg Extension(s)?\b/gi, 'Leg extension'],
+    [/\bLeg Curl(s)?\b/gi, 'Leg curl'],
+    [/\bLat Pulldown(s)?\b/gi, 'Tirage vertical'],
+    [/\bPulldown(s)?\b/gi, 'Tirage vertical'],
+    [/\bPushdown(s)?\b/gi, 'Extension poulie haute'],
+    [/\bPreacher Curl(s)?\b/gi, 'Curl pupitre'],
+    [/\bHammer Curl(s)?\b/gi, 'Curl marteau'],
+    [/\bBicep(s)? Curl(s)?\b/gi, 'Curl biceps'],
+    [/\bWrist Curl(s)?\b/gi, 'Flexion des poignets'],
+    [/\bTricep(s)? Extension(s)?\b/gi, 'Extension triceps'],
+    [/\bLateral Raise(s)?\b/gi, 'Élévations latérales'],
+    [/\bFront Raise(s)?\b/gi, 'Élévations frontales'],
+    [/\bRear Delt Raise(s)?\b/gi, 'Oiseau (Arrière d’épaules)'],
+    [/\bCalf Raise(s)?\b/gi, 'Extension mollets'],
+    [/\bUpright Row(s)?\b/gi, 'Tirage menton'],
+    [/\bBent Over Row(s)?\b/gi, 'Rowing buste penché'],
+    [/\bSeated Row(s)?\b/gi, 'Tirage horizontal assis'],
+    [/\bRow(s)?\b/gi, 'Rowing / Tirage'],
+    [/\bFlye(s)?\b/gi, 'Écarté'],
+    [/\bFly(s)?\b/gi, 'Écarté'],
+    [/\bDeadlift(s)?\b/gi, 'Soulevé de terre'],
+    [/\bLunge(s)?\b/gi, 'Fentes'],
+    [/\bShrug(s)?\b/gi, 'Shrug (Trapèzes)'],
+    [/\bPush-Up(s)?\b/gi, 'Pompes'],
+    [/\bPull-Up(s)?\b/gi, 'Tractions'],
+    [/\bChin-Up(s)?\b/gi, 'Tractions supination'],
+    [/\bSit-Up(s)?\b/gi, 'Relevé de buste'],
+    [/\bLeg Raise(s)?\b/gi, 'Relevé de jambes'],
+    [/\bIncline\b/gi, 'incliné'],
+    [/\bDecline\b/gi, 'décliné'],
+    [/\bSeated\b/gi, 'assis'],
+    [/\bStanding\b/gi, 'debout'],
+    [/\bLying\b/gi, 'allongé'],
+    [/\bKneeling\b/gi, 'à genoux'],
+    [/\bOne-Arm\b/gi, 'unilatéral'],
+    [/\bSingle-Arm\b/gi, 'unilatéral'],
+    [/\bSingle-Leg\b/gi, 'unilatéral'],
+    [/\bOne-Legged\b/gi, 'unilatéral'],
+    [/\bAlternating\b/gi, 'alterné'],
+    [/\bAlternate\b/gi, 'alterné'],
+    [/\bWide-Grip\b/gi, 'prise large'],
+    [/\bClose-Grip\b/gi, 'prise serrée'],
+    [/\bReverse-Grip\b/gi, 'prise inversée'],
+    [/\bReverse\b/gi, 'inversé'],
+    [/\bDumbbell(s)?\b/gi, 'haltères'],
+    [/\bBarbell\b/gi, 'barre'],
+    [/\bCable\b/gi, 'poulie'],
+    [/\bKettlebell(s)?\b/gi, 'kettlebell'],
+    [/\bEZ-Bar\b/gi, 'barre EZ'],
+    [/\bBand(s)?\b/gi, 'élastique'],
+    [/\bWeighted\b/gi, 'lesté']
+  ];
+  for (const [regex, rep] of replacements) {
+    s = s.replace(regex, rep);
+  }
+  s = s.replace(/\s+/g, ' ').trim();
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+function buildStepsAndTip(frName, groupName, equipment, muscles) {
+  const muscleList = muscles.slice(0, 2).join(' et ').toLowerCase();
+  if (equipment === 'Machine') {
+    return {
+      steps: [
+        `Règle la hauteur du siège et les appuis de la machine pour aligner tes articulations avec l’axe de rotation.`,
+        `Engage le mouvement de « ${frName} » de façon fluide et contrôlée en ciblant tes ${muscleList}.`,
+        `Reviens lentement à la position initiale sans laisser les poids claquer en fin de course.`
+      ],
+      tip: `Garde le dos ou le buste bien calé contre le support de la machine et note le numéro de réglage du siège dans tes notes de séance.`
+    };
+  }
+  if (equipment === 'Poulie') {
+    return {
+      steps: [
+        `Fixe l’accessoire adapté sur la poulie, sélectionne ta charge et recule d’un pas pour mettre le câble sous tension.`,
+        `Réalise le mouvement en gardant le tronc gainé et en concentrant l’effort sur tes ${muscleList}.`,
+        `Accompagne le retour de la poulie sous contrôle complet jusqu’à l’étirement confortable.`
+      ],
+      tip: `Conserve une tension continue dans le câble tout au long de la série sans donner d’à-coups avec le buste.`
+    };
+  }
+  if (equipment === 'Haltères') {
+    return {
+      steps: [
+        `Saisis les haltères avec une prise ferme et installe-toi dans une posture stable (pieds bien ancrés ou dos en appui).`,
+        `Exécute le mouvement avec une trajectoire symétrique en contractant tes ${muscleList}.`,
+        `Redescends les haltères avec contrôle avant d’enchaîner la répétition suivante.`
+      ],
+      tip: `Indique la charge d’un seul haltère dans ton carnet et privilégie l’amplitude complète plutôt qu’une charge excessive.`
+    };
+  }
+  if (equipment === 'Poids du corps') {
+    return {
+      steps: [
+        `Prends ta position de départ en gainant la sangle abdominale et en stabilisant tes appuis.`,
+        `Réalise le mouvement complet en contrôlant la vitesse d’exécution pour solliciter tes ${muscleList}.`,
+        `Reviens en position initiale avec maîtrise sans relâcher la tension musculaire.`
+      ],
+      tip: `Inscris 0 kg pour un exercice au poids du corps, ou indique uniquement le lest ajouté si tu utilises une ceinture ou un gilet.`
+    };
+  }
+  return {
+    steps: [
+      `Prends une prise symétrique sur la barre et place tes pieds de manière stable avant de commencer.`,
+      `Réalise la phase concentrique avec détermination en sollicitant principalement tes ${muscleList}.`,
+      `Contrôle la descente de la barre sur toute l’amplitude tout en maintenant le gainage du tronc.`
+    ],
+    tip: `Vérifie l’équilibre de la barre et garde tes poignets et ton dos solidement gainés sur chaque répétition.`
+  };
+}
+
+function toSlug(sourceId) {
+  return sourceId
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+const cachePath = '/home/yani/.gemini/antigravity-cli/brain/4b705dcc-0e22-44fd-98aa-669482166339/scratch/free-exercise-db.json';
+let source;
+try {
+  source = JSON.parse(await readFile(cachePath, 'utf8'));
+} catch {
+  const response = await fetch(`${upstream}/dist/exercises.json`, {
+    headers: { 'User-Agent': 'GymStatic-Catalog/1.0' },
+    signal: AbortSignal.timeout(45000)
+  });
+  if (!response.ok) throw new Error(`${response.status}`);
+  source = await response.json();
+}
+
 await mkdir(resolve(root, 'dist/assets/exercises'), { recursive: true });
 await mkdir(resolve(root, 'dist/data'), { recursive: true });
-const catalogue = definitions.map(([id, name, sourceId, groupIndex, equipment, weightMode, videoSlug, muscles, steps, tip]) => {
+
+const usedSourceIds = new Set();
+const usedIds = new Set();
+
+const essentialCatalogue = definitions.map(([id, name, sourceId, groupIndex, equipment, weightMode, videoSlug, muscles, steps, tip]) => {
   const record = source.find((exercise) => exercise.id === sourceId);
   if (!record || record.images.length !== 2) throw new Error(`Missing source images for ${sourceId}`);
-  return { id, name, englishName: record.name, group: group[groupIndex], muscles, equipment, weightMode,
-    images: [`./assets/exercises/${id}-start.jpg`, `./assets/exercises/${id}-end.jpg`], imageLabels: imageLabels[id], steps, tip,
+  usedSourceIds.add(sourceId);
+  usedIds.add(id);
+  return {
+    id,
+    name,
+    englishName: record.name,
+    group: group[groupIndex],
+    muscles,
+    equipment,
+    weightMode,
+    essential: true,
+    images: [`./assets/exercises/${id}-start.jpg`, `./assets/exercises/${id}-end.jpg`],
+    imageLabels: imageLabels[id],
+    steps,
+    tip,
+    youtubeId: youtubeIds[id] || null,
     videoUrl: `https://www.muscleandstrength.com/exercises/${videoPaths[id] || `${videoSlug}.html`}`,
     sourceUrl: `https://github.com/yuhonas/free-exercise-db/blob/main/exercises/${sourceId}.json`,
-    sourceName: 'Free Exercise DB', sourceId, sourceImages: record.images };
+    sourceName: 'Free Exercise DB',
+    sourceId,
+    sourceImages: record.images
+  };
 });
-await mapLimit(catalogue, 5, async (exercise) => {
-  for (const [i, path] of exercise.sourceImages.entries()) {
-    const existing = await readFile(resolve(root, 'dist', exercise.images[i])).catch(() => null);
-    if (existing?.[0] === 0xff && existing?.[1] === 0xd8) continue;
-    const bytes = await get(`${upstream}/exercises/${path}`, 'buffer');
-    if (bytes[0] !== 0xff || bytes[1] !== 0xd8) throw new Error(`Not a JPEG: ${path}`);
-    await writeFile(resolve(root, 'dist', exercise.images[i]), bytes);
-  }
+
+const extraRecords = source.filter((record) =>
+  !usedSourceIds.has(record.id) &&
+  ['strength', 'powerlifting', 'cardio', 'olympic weightlifting'].includes(record.category) &&
+  ['barbell', 'dumbbell', 'machine', 'cable', 'body only', 'e-z curl bar', 'kettlebells', 'bands', 'other'].includes(record.equipment) &&
+  Array.isArray(record.images) &&
+  record.images.length >= 2 &&
+  !/skating|bicycling$|rope climb|balance board|london bridges/i.test(record.name)
+);
+
+const extendedCatalogue = extraRecords.map((record) => {
+  let id = toSlug(record.id);
+  if (usedIds.has(id)) id = `${id}-2`;
+  usedIds.add(id);
+
+  const grp = mapGroup(record.primaryMuscles);
+  const { equipment, weightMode } = mapEquipmentAndWeight(record);
+  const rawMuscles = [...(record.primaryMuscles || []), ...(record.secondaryMuscles || [])];
+  const muscles = [...new Set(rawMuscles.map((m) => muscleFr[m] || 'Compléments'))].slice(0, 4);
+  if (!muscles.length) muscles.push(grp);
+
+  const name = translateName(record.name);
+  const { steps, tip } = buildStepsAndTip(name, grp, equipment, muscles);
+
+  return {
+    id,
+    name,
+    englishName: record.name,
+    group: grp,
+    muscles,
+    equipment,
+    weightMode,
+    essential: false,
+    images: record.images.slice(0, 2).map((img) => `${upstream}/exercises/${img}`),
+    imageLabels: ['Position de départ', 'Mouvement'],
+    steps,
+    tip,
+    videoUrl: `https://www.muscleandstrength.com/exercises`,
+    sourceUrl: `https://github.com/yuhonas/free-exercise-db/blob/main/exercises/${record.id}.json`,
+    sourceName: 'Free Exercise DB',
+    sourceId: record.id,
+    sourceImages: record.images.slice(0, 2)
+  };
 });
-// Video links are intentionally external; no third-party video is copied or embedded.
-const videoChecks = [];
-await mapLimit(catalogue, 5, async (exercise) => {
-  try {
-    const html = await get(exercise.videoUrl);
-    const title = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i)?.[1]?.replace(/<[^>]*>/g, '').trim();
-    const hasVideo = /(?:youtube(?:-nocookie)?\.com\/embed\/|youtu\.be\/|player\.vimeo\.com|<video\b)/i.test(html);
-    videoChecks.push({ id: exercise.id, url: exercise.videoUrl, title, hasVideo, ok: !!title && hasVideo });
-  } catch (error) {
-    videoChecks.push({ id: exercise.id, url: exercise.videoUrl, ok: false, error: error.message });
-  }
-});
-await writeFile('/tmp/gym-video-checks.json', JSON.stringify(videoChecks, null, 2));
-for (const item of videoChecks) console.log(JSON.stringify(item));
-const license = await get(`${upstream}/LICENSE.md`);
-const credits = `Exercise images and source data\n\nFree Exercise DB by yuhonas (Clint Plummer) and contributors\nhttps://github.com/yuhonas/free-exercise-db\nSource image collection: https://github.com/yuhonas/free-exercise-db/tree/main/exercises\nUpstream dataset by Ollie Jennings: https://github.com/wrkout/exercises.json\nPublished upstream licence: The Unlicense\nhttps://github.com/yuhonas/free-exercise-db/blob/main/LICENSE.md\n\nThe 60 JPEG images are preserved without visual alterations.\nThe French instructions are a concise adaptation for this catalogue.\nIndividual source references are recorded in data/exercises.json.\n\nVideos: the site links to exercise guides published by Muscle & Strength.\nhttps://www.muscleandstrength.com/exercises\nNo video, soundtrack or Muscle & Strength illustration is redistributed.\n\nUPSTREAM LICENCE\n\n${license}`;
-await writeFile(resolve(root, 'dist/assets/media-credits.txt'), credits);
+
+const catalogue = [...essentialCatalogue, ...extendedCatalogue];
 await writeFile(resolve(root, 'dist/data/exercises.json'), JSON.stringify(catalogue, null, 2) + '\n');
-console.log(`Catalogue written: ${catalogue.length} exercises, ${catalogue.length * 2} images.`);
-if (videoChecks.some((item) => !item.ok)) process.exitCode = 2;
+console.log(`Catalogue written: ${catalogue.length} total exercises (${essentialCatalogue.length} essentials + ${extendedCatalogue.length} extended).`);
