@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {emptyState,newSession,newSet,completedSets,validSet,numberValue,lastPerformance,progression,duplicateSession,startTimer,remainingSeconds,pauseTimer,resumeTimer,makeBackup,parseBackup,loadState,validateState,matchRecognizedExercises,validateCustomExercise,BUILTIN_PROGRAMS,sessionFromRoutine,validateProgram,calculateAngle,classifyExerciseMovement,createPoseTracker,evaluatePoseFrame,STORAGE_KEY} from '../dist/domain.js';
+import {emptyState,newSession,newSet,completedSets,validSet,numberValue,lastPerformance,progression,duplicateSession,startTimer,remainingSeconds,pauseTimer,resumeTimer,makeBackup,parseBackup,loadState,validateState,matchRecognizedExercises,validateCustomExercise,BUILTIN_PROGRAMS,GYM_PROFILES,getGymProfile,getGymMachineLabel,adaptProgramForGym,sessionFromRoutine,validateProgram,calculateAngle,classifyExerciseMovement,createPoseTracker,evaluatePoseFrame,STORAGE_KEY} from '../dist/domain.js';
 
 const catalog=['bench','pushup'];
 function fixture(){
@@ -162,4 +162,25 @@ test('le coach posture biomécanique compte les répétitions et génère des fl
   const badLean=evaluatePoseFrame(makeLandmarks(0.65,0.65,0.92),tracker);
   assert.equal(badLean.status,'bad');
   assert.ok(badLean.arrows.some(a=>a.color==='red'));
+});
+test('les profils de salle (On Air, Fitness Park, Basic-Fit, Maison) adaptent les programmes et les machines',()=>{
+  const gymIds=GYM_PROFILES.map(g=>g.id);
+  assert.deepEqual(gymIds,['on-air','fitness-park','basic-fit','home-dumbbells','home-bodyweight']);
+  assert.equal(getGymProfile('on-air').shortName,'On Air');
+  assert.match(getGymMachineLabel('presse-cuisses','fitness-park'),/Technogym/);
+  assert.match(getGymMachineLabel('smith-machine-bench-press','basic-fit'),/Smith Machine/);
+
+  const ppl=BUILTIN_PROGRAMS.find(p=>p.id==='prog-ppl');
+  const adaptedBasicFit=adaptProgramForGym(ppl,'basic-fit');
+  assert.equal(adaptedBasicFit.adaptedForGym,'Basic-Fit');
+  assert.equal(adaptedBasicFit.routines[0].exercises[0].exerciseId,'smith-machine-bench-press');
+
+  const adaptedHome=adaptProgramForGym(ppl,'home-dumbbells');
+  assert.equal(adaptedHome.routines[0].exercises[0].exerciseId,'developpe-couche-halteres');
+  assert.equal(adaptedHome.routines[1].exercises[0].exerciseId,'tractions');
+
+  const state=fixture();
+  state.gymProfile='on-air';
+  const restored=parseBackup(makeBackup(state),catalog);
+  assert.equal(restored.gymProfile,'on-air');
 });

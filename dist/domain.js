@@ -566,6 +566,13 @@ export function validateState(input, catalogIds) {
     timer={running:t.running,endsAt:t.endsAt,remainingMs:t.remainingMs,durationMs:t.durationMs};
   }
   const result = {version:1,sessions:input.sessions.map(s=>readSession(s,false)),draft:input.draft===null?null:readSession(input.draft,true),settings:{restSeconds:input.settings.restSeconds,autoRest:input.settings.autoRest},timer};
+  if (input.settings.exerciseRest !== undefined) {
+    const preferences = input.settings.exerciseRest;
+    if (!object(preferences) || Object.keys(preferences).length > 2000) fail('Les repos par exercice sont invalides.');
+    const entries = Object.entries(preferences);
+    if (entries.some(([exerciseId, seconds]) => !ids.has(exerciseId) || !Number.isInteger(seconds) || seconds < 0 || seconds > 600)) fail('Un repos par exercice est invalide.');
+    result.settings.exerciseRest = Object.fromEntries(entries);
+  }
   if (customExercises && customExercises.length) result.customExercises = customExercises;
   if (input.programs !== undefined) {
     if (!Array.isArray(input.programs) || input.programs.length > 100) fail('La liste des programmes est invalide.');
@@ -576,7 +583,339 @@ export function validateState(input, catalogIds) {
     if (!string(input.activeProgramId, 100)) fail('Le programme actif est invalide.');
     result.activeProgramId = input.activeProgramId;
   }
+  if (input.gymProfile !== undefined && input.gymProfile !== null) {
+    if (!string(input.gymProfile, 60) || !GYM_PROFILES.some(g => g.id === input.gymProfile)) fail('Le profil de salle est invalide.');
+    result.gymProfile = input.gymProfile;
+  }
   return result;
+}
+
+// --- GYM CHAIN & HOME EQUIPMENT PROFILES (ON AIR, FITNESS PARK, BASIC-FIT, MAISON) ---
+export const GYM_PROFILES = [
+  {
+    id: 'on-air',
+    name: 'On Air Fitness',
+    shortName: 'On Air',
+    badge: 'Hammer Strength · Gym80 · Life Fitness',
+    description: 'Machines convergentes à disques Hammer Strength, postes guidés Gym80 / Life Fitness, poulies vis-à-vis et zone poids libres complète.',
+    isHome: false,
+    allowedEquipment: ['Machine', 'Poulie', 'Barre', 'Haltères', 'Poids du corps'],
+    featuredExerciseIds: [
+      'leverage-chest-press',
+      'leverage-incline-chest-press',
+      'leverage-iso-row',
+      'leverage-high-row',
+      'leverage-shoulder-press',
+      'hack-squat',
+      'presse-cuisses',
+      'leg-extension',
+      'seated-leg-curl',
+      'leg-curl-couche',
+      'butterfly',
+      'reverse-machine-flyes',
+      'tirage-vertical',
+      'tirage-horizontal',
+      'cable-crossover',
+      'triceps-corde',
+      'machine-preacher-curls',
+      'dip-machine',
+      'thigh-abductor',
+      'mollets-debout'
+    ],
+    machineLabels: {
+      'leverage-chest-press': 'Hammer Strength Iso-Lateral Chest Press',
+      'leverage-incline-chest-press': 'Hammer Strength Iso-Lateral Incline Press',
+      'leverage-iso-row': 'Hammer Strength Iso-Lateral Row',
+      'leverage-high-row': 'Hammer Strength High Row',
+      'leverage-shoulder-press': 'Hammer Strength Iso-Lateral Shoulder Press',
+      'hack-squat': 'Hack Squat / Pendulum Gym80',
+      'presse-cuisses': 'Presse à cuisses 45° Hammer Strength',
+      'leg-extension': 'Leg Extension Life Fitness / Gym80',
+      'seated-leg-curl': 'Leg Curl assis Life Fitness',
+      'leg-curl-couche': 'Leg Curl couché Hammer Strength',
+      'butterfly': 'Pec Deck / Butterfly Life Fitness',
+      'reverse-machine-flyes': 'Rear Delt / Oiseau machine Life Fitness',
+      'tirage-vertical': 'Tirage vertical poulie Life Fitness',
+      'tirage-horizontal': 'Rowing poulie basse Life Fitness',
+      'cable-crossover': 'Poulie vis-à-vis Life Fitness',
+      'triceps-corde': 'Extension triceps poulie haute',
+      'machine-preacher-curls': 'Pupitre à biceps Hammer Strength',
+      'dip-machine': 'Machine Dips convergente Hammer Strength',
+      'thigh-abductor': 'Machine Abducteurs fessiers Gym80',
+      'mollets-debout': 'Machine Mollets debout Gym80'
+    },
+    programSwaps: {
+      'ecarte-halteres': 'butterfly',
+      'oiseau-halteres': 'reverse-machine-flyes',
+      'triceps-couche': 'dip-machine'
+    }
+  },
+  {
+    id: 'fitness-park',
+    name: 'Fitness Park',
+    shortName: 'Fitness Park',
+    badge: 'Technogym Pure Strength & Selection',
+    description: 'Parc complet Technogym Pure Strength (à disques) et Selection Pro (guidé), stations poulies Technogym et racks olympiques.',
+    isHome: false,
+    allowedEquipment: ['Machine', 'Poulie', 'Barre', 'Haltères', 'Poids du corps'],
+    featuredExerciseIds: [
+      'leverage-chest-press',
+      'leverage-incline-chest-press',
+      'leverage-iso-row',
+      'leverage-high-row',
+      'leverage-shoulder-press',
+      'presse-cuisses',
+      'hack-squat',
+      'leg-extension',
+      'seated-leg-curl',
+      'leg-curl-couche',
+      'butterfly',
+      'reverse-machine-flyes',
+      'tirage-vertical',
+      'tirage-horizontal',
+      'cable-crossover',
+      'cable-rope-rear-delt-rows',
+      'triceps-corde',
+      'machine-preacher-curls',
+      'thigh-abductor',
+      'thigh-adductor',
+      'seated-calf-raise'
+    ],
+    machineLabels: {
+      'leverage-chest-press': 'Technogym Pure Strength Chest Press',
+      'leverage-incline-chest-press': 'Technogym Pure Strength Incline Press',
+      'leverage-iso-row': 'Technogym Pure Strength Low Row',
+      'leverage-high-row': 'Technogym Pure Strength Pulldown',
+      'leverage-shoulder-press': 'Technogym Pure Strength Shoulder Press',
+      'presse-cuisses': 'Presse à cuisses Technogym Pure Strength',
+      'hack-squat': 'Hack Squat Technogym Pure Strength',
+      'leg-extension': 'Technogym Selection Leg Extension',
+      'seated-leg-curl': 'Technogym Selection Seated Leg Curl',
+      'leg-curl-couche': 'Technogym Selection Lying Leg Curl',
+      'butterfly': 'Technogym Pectoral Machine',
+      'reverse-machine-flyes': 'Technogym Rear Delt Machine',
+      'tirage-vertical': 'Technogym Selection Lat Machine',
+      'tirage-horizontal': 'Technogym Selection Low Row',
+      'cable-crossover': 'Double Poulie Technogym Cable Station',
+      'cable-rope-rear-delt-rows': 'Face Pull poulie Technogym',
+      'triceps-corde': 'Poulie haute Technogym — Triceps corde',
+      'machine-preacher-curls': 'Technogym Selection Arm Curl',
+      'thigh-abductor': 'Technogym Selection Abductor',
+      'thigh-adductor': 'Technogym Selection Adductor',
+      'seated-calf-raise': 'Technogym Rotary Calf'
+    },
+    programSwaps: {
+      'leg-curl-couche': 'seated-leg-curl',
+      'ecarte-halteres': 'cable-crossover',
+      'oiseau-halteres': 'cable-rope-rear-delt-rows'
+    }
+  },
+  {
+    id: 'basic-fit',
+    name: 'Basic-Fit',
+    shortName: 'Basic-Fit',
+    badge: 'Parc Matrix · Smith Machine · Poulies',
+    description: 'Machines guidées Matrix (gammes Ultra & Versa), tours multipoulies Matrix, barres guidées Smith Machine et zone haltères.',
+    isHome: false,
+    allowedEquipment: ['Machine', 'Poulie', 'Barre', 'Haltères', 'Poids du corps'],
+    featuredExerciseIds: [
+      'machine-bench-press',
+      'machine-shoulder-military-press',
+      'tirage-vertical',
+      'tirage-horizontal',
+      'presse-cuisses',
+      'leg-extension',
+      'seated-leg-curl',
+      'butterfly',
+      'reverse-machine-flyes',
+      'smith-machine-squat',
+      'smith-machine-bench-press',
+      'smith-machine-hip-raise',
+      'cable-crossover',
+      'triceps-corde',
+      'machine-bicep-curl',
+      'machine-triceps-extension',
+      'thigh-abductor',
+      'thigh-adductor',
+      'calf-press-on-the-leg-press-machine'
+    ],
+    machineLabels: {
+      'machine-bench-press': 'Matrix Ultra Chest Press',
+      'machine-shoulder-military-press': 'Matrix Ultra Shoulder Press',
+      'tirage-vertical': 'Matrix Lat Pulldown',
+      'tirage-horizontal': 'Matrix Seated Row poulie',
+      'presse-cuisses': 'Matrix Leg Press',
+      'leg-extension': 'Matrix Ultra Leg Extension',
+      'seated-leg-curl': 'Matrix Ultra Seated Leg Curl',
+      'leg-curl-couche': 'Matrix Leg Curl',
+      'butterfly': 'Matrix Pec Fly / Rear Delt',
+      'reverse-machine-flyes': 'Matrix Rear Delt inversé',
+      'smith-machine-squat': 'Smith Machine Matrix — Squat guidé',
+      'smith-machine-bench-press': 'Smith Machine Matrix — Développé guidé',
+      'smith-machine-hip-raise': 'Smith Machine Matrix — Hip Thrust',
+      'cable-crossover': 'Tour multipoulies Matrix Cable Crossover',
+      'triceps-corde': 'Poulie Matrix — Extension triceps corde',
+      'machine-bicep-curl': 'Matrix Arm Curl',
+      'machine-triceps-extension': 'Matrix Triceps Press',
+      'thigh-abductor': 'Matrix Hip Abductor',
+      'thigh-adductor': 'Matrix Hip Adductor',
+      'calf-press-on-the-leg-press-machine': 'Mollets sur Matrix Leg Press',
+      'mollets-debout': 'Mollets sur Matrix Leg Press'
+    },
+    programSwaps: {
+      'developpe-couche-barre': 'smith-machine-bench-press',
+      'squat-barre': 'smith-machine-squat',
+      'hip-thrust': 'smith-machine-hip-raise',
+      'leg-curl-couche': 'seated-leg-curl',
+      'mollets-debout': 'calf-press-on-the-leg-press-machine',
+      'ecarte-halteres': 'butterfly'
+    }
+  },
+  {
+    id: 'home-dumbbells',
+    name: 'À la maison (Haltères & Banc)',
+    shortName: 'Maison · Haltères',
+    badge: 'Haltères & Poids du corps · Sans machine',
+    description: 'Entraînement à domicile avec haltères et poids du corps : toutes les machines et poulies des programmes sont remplacées par leurs équivalents libres.',
+    isHome: true,
+    allowedEquipment: ['Haltères', 'Poids du corps'],
+    featuredExerciseIds: [
+      'developpe-couche-halteres',
+      'developpe-incline-halteres',
+      'ecarte-halteres',
+      'pompes',
+      'rowing-haltere',
+      'tractions',
+      'goblet-squat',
+      'dumbbell-squat',
+      'fentes-halteres',
+      'split-squat-with-dumbbells',
+      'stiff-legged-dumbbell-deadlift',
+      'developpe-epaules-halteres',
+      'elevations-laterales',
+      'oiseau-halteres',
+      'curl-alterne',
+      'curl-marteau',
+      'standing-dumbbell-triceps-extension',
+      'bench-dips',
+      'standing-dumbbell-calf-raise',
+      'crunch',
+      'releve-jambes'
+    ],
+    machineLabels: {},
+    programSwaps: {
+      'developpe-couche-barre': 'developpe-couche-halteres',
+      'tirage-vertical': 'tractions',
+      'rowing-barre': 'rowing-haltere',
+      'tirage-horizontal': 'rowing-haltere',
+      'curl-barre': 'curl-alterne',
+      'triceps-corde': 'standing-dumbbell-triceps-extension',
+      'triceps-couche': 'bench-dips',
+      'squat-barre': 'goblet-squat',
+      'presse-cuisses': 'dumbbell-squat',
+      'souleve-terre-roumain': 'stiff-legged-dumbbell-deadlift',
+      'hip-thrust': 'split-squat-with-dumbbells',
+      'leg-extension': 'fentes-halteres',
+      'leg-curl-couche': 'stiff-legged-dumbbell-deadlift',
+      'mollets-debout': 'standing-dumbbell-calf-raise',
+      'developpe-militaire': 'developpe-epaules-halteres'
+    }
+  },
+  {
+    id: 'home-bodyweight',
+    name: 'À la maison (Sans matériel)',
+    shortName: 'Maison · Poids du corps',
+    badge: '100 % Poids du corps',
+    description: 'Séances à la maison sans machines ni haltères : exercices adaptés uniquement au poids du corps.',
+    isHome: true,
+    allowedEquipment: ['Poids du corps'],
+    featuredExerciseIds: [
+      'pompes',
+      'incline-push-up',
+      'tractions',
+      'chin-up',
+      'bodyweight-squat',
+      'freehand-jump-squat',
+      'bench-dips',
+      'crunch',
+      'releve-jambes'
+    ],
+    machineLabels: {},
+    programSwaps: {
+      'developpe-couche-barre': 'pompes',
+      'developpe-couche-halteres': 'pompes',
+      'developpe-incline-halteres': 'incline-push-up',
+      'ecarte-halteres': 'incline-push-up',
+      'tirage-vertical': 'tractions',
+      'rowing-barre': 'chin-up',
+      'tirage-horizontal': 'tractions',
+      'rowing-haltere': 'chin-up',
+      'curl-barre': 'chin-up',
+      'curl-alterne': 'chin-up',
+      'curl-marteau': 'chin-up',
+      'triceps-corde': 'bench-dips',
+      'triceps-couche': 'bench-dips',
+      'squat-barre': 'bodyweight-squat',
+      'presse-cuisses': 'freehand-jump-squat',
+      'fentes-halteres': 'bodyweight-squat',
+      'souleve-terre-roumain': 'bodyweight-squat',
+      'hip-thrust': 'freehand-jump-squat',
+      'leg-extension': 'bodyweight-squat',
+      'leg-curl-couche': 'freehand-jump-squat',
+      'mollets-debout': 'freehand-jump-squat',
+      'developpe-militaire': 'pompes',
+      'developpe-epaules-halteres': 'incline-push-up',
+      'elevations-laterales': 'pompes',
+      'oiseau-halteres': 'tractions'
+    }
+  }
+];
+
+export function getGymProfile(gymId) {
+  if (!gymId) return null;
+  return GYM_PROFILES.find(g => g.id === gymId) || null;
+}
+
+export function getGymMachineLabel(exerciseId, gymId) {
+  const profile = getGymProfile(gymId);
+  if (!profile) return '';
+  return profile.machineLabels?.[exerciseId] || '';
+}
+
+export function adaptProgramForGym(program, gymId, validExerciseIds = null) {
+  const profile = getGymProfile(gymId);
+  if (!profile || !program || !program.builtin) return program;
+  const swaps = profile.programSwaps || {};
+  return {
+    ...program,
+    adaptedForGym: profile.name,
+    routines: (program.routines || []).map(routine => {
+      const seen = new Set();
+      const adaptedExercises = [];
+      for (const item of routine.exercises || []) {
+        let targetId = swaps[item.exerciseId] || item.exerciseId;
+        if (validExerciseIds && !validExerciseIds.has(targetId)) {
+          targetId = item.exerciseId;
+        }
+        if (seen.has(targetId)) {
+          // Avoid duplicate exercise in the same routine after swap
+          const fallbacks = profile.featuredExerciseIds || [];
+          const alt = fallbacks.find(fid => !seen.has(fid) && (!validExerciseIds || validExerciseIds.has(fid)));
+          if (alt) targetId = alt;
+        }
+        seen.add(targetId);
+        adaptedExercises.push({
+          ...item,
+          exerciseId: targetId,
+          originalExerciseId: targetId !== item.exerciseId ? item.exerciseId : undefined
+        });
+      }
+      return {
+        ...routine,
+        exercises: adaptedExercises
+      };
+    })
+  };
 }
 export function parseBackup(text, catalogIds) {
   let file;

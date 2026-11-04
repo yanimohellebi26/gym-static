@@ -34,3 +34,43 @@ La seconde version suit les écrans fonctionnels de Hevy et FitHero : fond blanc
 `npm run check` contrôle le JavaScript, le catalogue et les ressources ; `npm run build` produit l’application dans `build/`. Les styles et métadonnées de l’application installée utilisent le thème clair.
 
 Le navigateur d’automatisation était indisponible pendant cette refonte. Restent à vérifier visuellement sur appareil : largeurs 320, 390 et 768 px, clavier numérique ouvert, minuteur avec navigation basse, panneaux longs, puis le parcours connecté jusqu’à la sauvegarde réelle. Ces vérifications ne sont pas couvertes par les tests simulés.
+
+## Cible téléphone uniquement
+
+Le téléphone est le seul format produit. Sur un écran plus large, on affiche la même interface dans une surface de 520 px maximum : aucune navigation latérale ni variante de tableau de bord. Navigation basse et minuteur restent accessibles. Les champs utilisent au moins 16 px pour éviter le zoom automatique de saisie sur iOS, et les boutons de séance et filtres ont une hauteur minimale de 44 px. Le viewport demande le redimensionnement du contenu à l’ouverture du clavier sur les navigateurs compatibles. Validation réelle du clavier et des zones de sécurité toujours à effectuer sur iOS et Android.
+
+## Usage pendant une séance
+
+Les exercices ajoutés reprennent les dernières séries réalisées. Le sélecteur permet une sélection multiple ; « Ajouter » valide le lot. Les commandes de suppression de séries sont derrière le menu « … » puis « Modifier les séries », avec une annulation pendant dix secondes pour les séries et exercices retirés. Le clavier masque la navigation et le repos ; la barre de saisie suit la zone visible.
+
+Le carnet est enregistré localement par projet et compte avant synchronisation. Le retour du réseau et une relance périodique reprennent les écritures. Une révision distante différente bloque l'écrasement et conserve la copie locale exportable. La première connexion exige le réseau ; la reprise hors ligne utilise la session et le carnet déjà présents sur cet appareil. Une déconnexion ne supprime pas les brouillons locaux non synchronisés.
+
+Les alertes de repos écran verrouillé utilisent Capacitor Local Notifications, avec autorisation explicite via le bouton d'information du minuteur. Le navigateur ne garantit pas cette alerte. Les autorisations et économies d'énergie du système peuvent retarder les notifications natives.
+
+Validation : tests de code et build exécutés. À vérifier sur appareils iOS/Android : clavier ouvert, bascule en arrière-plan, fin de repos écran verrouillé, fermeture et réouverture en mode avion, puis retour réseau. Aucun test physique ni compilation native signée effectué dans cette session.
+
+
+## Itération mobile du 4 novembre 2026
+
+Les pages officielles ont été consultées à nouveau, ainsi que les captures publiques de [la séance Hevy](https://www.hevyapp.com/features/track-workouts/) et [la saisie FitHero](https://fithero.app/). Ces références ont été examinées comme documentation et captures ; les applications n’ont pas été installées ni testées. La présentation de [Planfit](https://planfit.ai/en) et la [fiche éditeur Technogym](https://apps.apple.com/us/app/technogym-training-gym-app/id976506047) ont servi à comparer les parcours guidés.
+
+| Observation | Application dans SÉRIE |
+| --- | --- |
+| Hevy garde les commandes secondaires dans un menu et le repos près du mouvement. | Menu « … » par exercice, actions dans un panneau bas, déplacements Monter/Descendre, repos individuel mémorisé. |
+| FitHero rapproche la saisie des performances antérieures. | Historique des cinq dernières séances accessible depuis la fiche, sans changer d’onglet ni perdre la saisie. |
+| Les captures privilégient la lecture des nombres. | En-tête réduit, cinq colonnes stables, comparaison précédente sans bordure pointillée, validation séparée de la suppression. |
+| Une séance doit rester facile à retrouver. | Barre « Reprendre » dans les autres onglets, durée visible, position de défilement conservée par onglet. Le minuteur apparaît seulement lorsqu’un repos existe. |
+| La fin de séance est une étape à part entière. | Choix explicite si des séries restent non réalisées, bilan durée/exercices/séries, records calculés uniquement par rapport aux performances antérieures. |
+
+Les réglages de repos par exercice sont conservés dans le carnet et les exports. Un choix explicite, y compris « Sans repos », prime sur le défaut global. Un repos déjà lancé garde sa durée lors d’un changement de préférence. Le bouton Démarrer du panneau permet un repos manuel.
+
+Les vibrations utilisent désormais le [module Haptics de Capacitor](https://capacitorjs.com/docs/apis/haptics). Le [module App](https://capacitorjs.com/docs/apis/app) traite le bouton Retour Android : clavier, panneau, retour à l’onglet séance, puis réduction de l’application. À la reprise, le minuteur est recalculé. Les invitations d’installation PWA ne s’affichent pas dans l’application native. Le glissement horizontal global entre onglets a été retiré ; la fermeture gestuelle d’un panneau est limitée à son en-tête. Les animations respectent le réglage de réduction des mouvements.
+
+Validation de cette itération : 39 tests réussis, contrôle du catalogue et du JavaScript, build web et synchronisation des trois modules Capacitor vers iOS/Android. Les nouveaux tests couvrent les préférences et leur export, le bilan et les records, les limites de réordonnancement, le retour à la séance, les échecs de sauvegarde, les vibrations et le cycle de vie simulés. Le navigateur de test est indisponible. Aucune validation visuelle sur écran réel, compilation native signée, ni publication réalisée.
+
+Prochaines améliorations proposées :
+
+1. Favoris et exercices récents dans le sélecteur, pour retrouver les mouvements habituels.
+2. Séries d’échauffement et supersets, avec transitions adaptées entre exercices.
+3. Thème sombre automatique, avec vérification des contrastes et des démonstrations.
+4. Affichage persistant de la séance sur l’écran verrouillé, au-delà de la notification ponctuelle déjà présente. Cela nécessite une intégration spécifique à chaque plateforme.
