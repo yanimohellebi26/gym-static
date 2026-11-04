@@ -5,18 +5,18 @@
   --safe-left: env(safe-area-inset-left, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
   color-scheme: light;
-  --bg: #fff;
+  --bg: #f4f6f9;
   --panel: #fff;
-  --panel2: #f2f3f5;
-  --line: #e6e8ec;
-  --muted: #626b78;
-  --text: #202329;
-  --accent: #216bd1;
-  --accent-soft: #edf4ff;
+  --panel2: #edf0f4;
+  --line: #e0e5ed;
+  --muted: #5e6979;
+  --text: #182332;
+  --accent: #205fcb;
+  --accent-soft: #eaf2ff;
   --success: #178449;
   --success-soft: #e8f6ec;
   --danger: #c52d3a;
-  --radius: 10px;
+  --radius: 16px;
   --lime: var(--accent);
   --ink: #fff;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
@@ -638,7 +638,7 @@ dialog::backdrop { background: #1b243a66; }
 body { background: #f5f6f8; }
 .app-shell {
   width: 100%; max-width: var(--phone-width); min-height: 100dvh;
-  background: #fff; padding-left: max(16px, var(--safe-left));
+  background: var(--bg); padding-left: max(16px, var(--safe-left));
   padding-right: max(16px, var(--safe-right));
 }
 .mobile-nav { max-width: var(--phone-width); margin-inline: auto; }
@@ -1433,4 +1433,138 @@ dialog { overflow: hidden; max-height: calc(100dvh - 16px - var(--safe-top)); pa
   width: 100%;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 13px;
+}
+
+/* Shared mobile surfaces: a quiet canvas, white groups and one action color. */
+body { background: var(--bg); }
+.page-heading { flex-wrap: nowrap; margin-bottom: 18px; }
+.page-heading > div:first-child { flex: 1; min-width: 0; }
+.page-heading h1 { font-size: 28px; font-weight: 750; letter-spacing: -.8px; overflow-wrap: anywhere; }
+.page-heading p { line-height: 1.5; }
+.heading-actions-row { flex-wrap: nowrap; flex-shrink: 0; gap: 6px; }
+.heading-icon, .page-heading > .icon-button { background: var(--panel); border: 1px solid var(--line); border-radius: 50%; }
+.create-icon { width: 44px; padding: 0; border-radius: 50%; }
+.button { border-radius: 10px; }
+input, select, textarea { border-radius: 10px; }
+.gym-selector-bar, .gym-selector-bar.active { background: var(--panel); border-color: var(--line); border-radius: 14px; box-shadow: none; padding: 10px 12px; }
+.gym-bar-cta { background: none; padding-right: 0; }
+.start-actions .button { min-height: 48px; }
+.start-actions .start-empty.secondary { background: var(--panel); color: var(--accent); border: 1px solid var(--line); }
+.start-actions .scan-shortcut { background: var(--panel); border: 1px solid var(--line); }
+.routine-card { background: var(--panel); border-radius: var(--radius); }
+.routine-folder { margin-bottom: 8px; }
+.routines-heading { align-items: center; margin-bottom: 14px; gap: 8px; }
+.routines-heading > div:first-child { min-width: 0; flex: 1; }
+.routines-heading p { font-size: 12px; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.routines-heading .section-heading-actions { flex-wrap: nowrap; flex-shrink: 0; gap: 0; }
+.routines-heading .icon-button { color: var(--accent); }
+.routine-recommendation { align-self: flex-start; border-radius: 6px; background: var(--accent-soft); padding: 4px 8px; margin-bottom: 8px; }
+.recommended-routine { border-color: #bfd1ee; }
+.recommended-routine .routine-card-footer .button { border-radius: 10px; }
+.compact-routine { padding-block: 12px; }
+.routine-start { background: var(--accent-soft); }
+.program-card { border-radius: var(--radius); }
+.program-routine-row { padding-block: 8px; }
+.program-desc { line-height: 1.65; }
+
+/* Search remains within reach while browsing long lists. */
+.catalog-controls { position: sticky; top: var(--safe-top); z-index: 7; background: var(--bg); padding-block: 8px 1px; margin-top: -8px; }
+.catalog-toolbar .search-box input { background: var(--panel); border-color: var(--line); min-height: 48px; }
+.catalog-toolbar .search-box > svg { top: 15px; }
+.catalog-toolbar .search-clear { top: 2px; }
+.filter-toggle { flex-basis: 48px; width: 48px; height: 48px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+.filter-toggle.active { background: var(--accent-soft); border-color: #bfd1ee; }
+.catalog-filter-panel { background: var(--panel); }
+.scope-tabs { border-radius: 10px; padding: 4px; }
+.scope-tab { border-radius: 7px; }
+.scope-bar { margin-bottom: 12px; }
+.exercise-grid { background: var(--panel); padding-inline: 12px; border: 1px solid var(--line); border-radius: var(--radius); }
+.exercise-row { padding-block: 14px; }
+.exercise-row:last-child { border-bottom: 0; }
+.exercise-row-main img, .picker-item img { width: 48px; height: 48px; border-radius: 11px; object-fit: cover; }
+.exercise-row-main strong { font-weight: 600; line-height: 1.4; }
+.add-round { background: var(--accent-soft); border-radius: 50%; }
+.results-label { margin-block: 6px 12px; font-size: 12px; }
+.no-results { background: var(--panel); border-radius: var(--radius); }
+
+/* Each movement is a self-contained log, with completed sets foldable. */
+.session-toolbar { background: var(--bg); }
+.session-heading .session-name-heading { font-size: 22px; letter-spacing: -.3px; }
+.session-meta .visibility-pill { background: var(--panel); }
+.session-metrics { gap: 0; padding-bottom: 12px; }
+.session-metrics > div { padding-inline: 12px; border-left: 1px solid #d8dee8; }
+.session-metrics > div:first-child { border-left: 0; padding-left: 0; }
+.session-metrics strong { font-size: 22px; font-weight: 650; }
+.workout-progress { margin-bottom: 16px; }
+.workout-list { gap: 14px; }
+.workout-card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 12px 12px; scroll-margin-top: calc(82px + var(--safe-top)); }
+.workout-card-header img { border-radius: 10px; object-fit: cover; }
+.workout-card-title .workout-name { font-weight: 650; }
+.workout-card-title p { line-height: 1.6; }
+.exercise-context { margin-bottom: 6px; }
+.exercise-context .text-button { font-size: 12px; }
+.set-header { font-size: 11px; letter-spacing: 0; }
+.set-header abbr { text-decoration: none; }
+.set-row input { border-radius: 8px; }
+.set-row input:focus { background: var(--panel); outline: 2px solid var(--accent); outline-offset: 1px; }
+.complete-set { border-radius: 8px; background: #e8edf3; color: #6b7788; }
+.add-set { border-radius: 9px; background: var(--panel2); color: var(--accent); }
+.exercise-fold { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 44px; margin-top: 10px; padding: 10px 0 0; border-top: 1px solid var(--line); text-align: left; font-size: 12px; }
+.exercise-fold > span:first-child { display: flex; align-items: center; gap: 5px; color: var(--success); flex: 1; }
+.exercise-fold svg { width: 15px; height: 15px; }
+.exercise-fold > svg { transform: rotate(-90deg); color: var(--muted); }
+.exercise-fold .fold-label { color: var(--muted); }
+.is-collapsed .exercise-fold { margin-top: 0; padding-top: 0; border-top: 0; }
+.is-collapsed .exercise-fold > svg { transform: rotate(90deg); }
+.session-notes textarea { background: var(--panel); border-color: var(--line); }
+.workout-dock { border-color: #d4dce8; border-radius: 16px; box-shadow: 0 5px 24px #18233212; }
+.mobile-nav { background: #ffffffed; box-shadow: 0 -1px 8px #18233205; }
+.mobile-nav .nav-link.active { font-weight: 650; }
+
+/* The complete history row is a touch target, with months as landmarks. */
+.week-card { border-radius: var(--radius); }
+.history-month { margin-top: 24px; }
+.history-month .section-heading { margin-bottom: 10px; }
+.history-month h2 { font-size: 15px; }
+.history-month h2::first-letter { text-transform: uppercase; }
+.history-month .section-heading > span { font-size: 12px; color: var(--muted); }
+.history-list { gap: 10px; }
+.history-item { width: 100%; text-align: left; padding: 14px 12px; gap: 12px; border-radius: var(--radius); }
+.history-item > svg { width: 16px; height: 16px; color: var(--muted); }
+.history-date { width: 44px; min-height: 58px; border-radius: 10px; background: var(--panel2); }
+.history-date strong { font-size: 22px; font-weight: 650; }
+.history-title { display: block; font-size: 15px; font-weight: 650; line-height: 1.4; overflow-wrap: anywhere; }
+.history-summary { display: block; font-size: 12px; margin-top: 5px; color: var(--muted); }
+.history-groups { margin-top: 6px; }
+.history-groups span { font-size: 11px; }
+.history-groups span + span::before { content: '·'; margin-right: 6px; }
+.stats-row { background: var(--panel); border-radius: var(--radius); }
+.progress-select select { background: var(--panel); border-color: var(--line); min-height: 48px; }
+.progress-log ol { padding-inline: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
+.progress-log li:last-child { border-bottom: 0; }
+.chart-panel { border-radius: var(--radius); }
+
+/* Sheets share the same control sizes and corner treatment as the main app. */
+dialog { border-top-left-radius: 22px; border-top-right-radius: 22px; }
+.modal-header > .icon-button { background: var(--panel2); border-radius: 50%; }
+.modal-header h2 { font-weight: 650; }
+.modal-actions .button { min-height: 48px; border-radius: 10px; }
+#modal .catalog-controls { background: var(--panel); top: -12px; z-index: 2; padding-top: 12px; }
+#modal[data-kind=picker] .scope-bar { margin-bottom: 12px; }
+.picker-item[aria-pressed=true]:not(:disabled) { border-radius: 10px; }
+.picker-item > svg { width: 30px; height: 30px; padding: 7px; border-radius: 50%; background: var(--accent-soft); }
+.picker-group-title { border-radius: 8px; }
+@media (max-width: 360px) {
+  .workout-card { padding-inline: 9px; }
+  .workout-card-title .workout-name { font-size: 15px; }
+  .workout-card-header { gap: 8px; }
+  .workout-card-header .exercise-more { flex-basis: 44px; margin-right: -6px; }
+  .exercise-context { gap: 0; }
+  .exercise-context .text-button { font-size: 11px; }
+  .set-header { font-size: 10px; }
+  .session-heading .session-name-heading { font-size: 20px; }
+  .page-heading h1 { font-size: 26px; }
+}
+@media (max-height: 540px) {
+  .catalog-controls, #modal .catalog-controls { position: static; }
 }

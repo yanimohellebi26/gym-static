@@ -87,4 +87,14 @@ L’accueil met en avant la prochaine routine du programme actif, puis présente
 
 La bibliothèque et le sélecteur proposent les vingt derniers exercices distincts réellement effectués, dans l’ordre de dernière utilisation. Aucune activité n’est inventée pour un carnet vide. Le sélecteur ouvre les récents par défaut si certains ne sont pas encore dans la séance. La recherche parcourt tout le catalogue en conservant les filtres de muscles et de matériel ; l’onglet Tous reflète cette portée. Effacer la recherche retrouve la sélection précédente. Choisir un onglet efface le texte de recherche pour appliquer cet onglet sans ambiguïté. Les exercices choisis restent visibles dans le pied du panneau, avec retrait individuel avant ajout.
 
-Le bouton Séance en cours ouvre un sommaire des exercices avec leurs séries réalisées. Il permet de retrouver un exercice ou la prochaine série, sans modifier de valeur ni ouvrir le clavier. Le compteur principal reste dans les statistiques ; sa répétition dans l’en-tête a été retirée. Le sommaire et les nouveaux parcours font partie des 90 tests navigateur décrits dans le rapport mobile.
+Le bouton Séance en cours ouvre un sommaire des exercices avec leurs séries réalisées. Il permet de retrouver un exercice ou la prochaine série, sans modifier de valeur ni ouvrir le clavier. Le compteur principal reste dans les statistiques ; sa répétition dans l’en-tête a été retirée. Le sommaire et les nouveaux parcours font partie de la suite navigateur décrite dans le rapport mobile.
+
+## Surfaces et gestes de l’application
+
+La palette claire utilise un fond gris discret, des surfaces blanches et une couleur bleue réservée aux actions. Cartes, boutons, miniatures et panneaux partagent des rayons et des espacements cohérents. Les couleurs de lancement PWA et Capacitor suivent le fond de l’application. L’en-tête de l’accueil réunit le nom du programme et les commandes de routines : le bouton de la prochaine séance reste entièrement visible sur le format 320 × 640 testé.
+
+Chaque exercice forme une carte avec son compteur de séries. Une fois toutes ses séries réalisées, la commande Replier masque le tableau ; Afficher, le sommaire ou Modifier les séries le rouvrent. Ce choix est conservé pendant la navigation entre onglets, sans être enregistré dans le carnet. Un rechargement déplie les exercices. Replier ne modifie ni les charges, ni les validations, ni le repos. Une saisie invalide empêche de masquer le tableau qui contient l’erreur.
+
+La recherche reste en tête des listes pendant le défilement. Changer la recherche ou ses filtres ramène aux premiers résultats, tandis qu’une simple sélection conserve la position. Sur une fenêtre de 540 px de hauteur ou moins, les commandes défilent normalement pour laisser de la place à la liste, notamment en paysage et avec une hauteur réduite par le clavier.
+
+L’historique regroupe les séances par mois. Toute la carte, y compris son titre et sa date, ouvre la même séance ; le parcours ne dépend plus d’une petite flèche. Les données affichées sont toujours issues du carnet, sans activité ajoutée pour remplir un écran.

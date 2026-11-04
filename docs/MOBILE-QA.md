@@ -2,7 +2,7 @@
 
 ## Résultat de cette exécution
 
-90 tests navigateur réussis sur les cinq configurations ci-dessous, ainsi que 41 tests unitaires. Les cinq onglets passent les contrôles automatisés de débordement, de cibles tactiles visibles de 44 px minimum et d’accessibilité axe. Les captures produites ont été examinées. Le contrôle JavaScript/catalogue, le build web et la synchronisation Capacitor vers les projets iOS et Android réussissent également ; cette synchronisation n’est pas une compilation native.
+115 tests navigateur réussis sur les cinq configurations ci-dessous, ainsi que 41 tests unitaires. Les cinq onglets passent les contrôles automatisés de débordement, de cibles tactiles visibles de 44 px minimum et d’accessibilité axe. Les captures produites ont été examinées. Le contrôle JavaScript/catalogue, le build web et la synchronisation Capacitor vers les projets iOS et Android réussissent également ; cette synchronisation n’est pas une compilation native.
 
 ## Ce qui est testé
 
@@ -18,7 +18,7 @@ La suite `npm run test:mobile` lance l’application dans de vrais moteurs de na
 
 Les scénarios réduisent aussi la hauteur à 430 px, passent en paysage 844 × 390, simulent des marges de sécurité de 47/34 px et agrandissent le texte à 150 %. Cela ne simule pas un véritable clavier iOS/Android, ses suggestions ou sa barre d’accessoires système.
 
-Dix-huit scénarios par configuration, soit 90 tests :
+Vingt-trois scénarios par configuration, soit 115 tests :
 
 - Les cinq onglets : débordement horizontal, dimensions des commandes visibles et audit axe des règles WCAG 2 A/AA et 2.1 AA automatisables.
 - Accueil, routines et textes longs.
@@ -38,6 +38,11 @@ Dix-huit scénarios par configuration, soit 90 tests :
 - Sommaire de séance, progression par exercice et accès à la prochaine série sans modification des données.
 - Détails des routines, menu des programmes, désactivation puis réactivation.
 - Mise en avant et lancement de la routine suivant la dernière séance effectuée.
+- Exercice terminé replié, navigation entre onglets puis réouverture depuis le sommaire, sans altération des séries ni du repos.
+- Saisie invalide empêchant le repli, accès à la gestion des séries et ajout d’une nouvelle série.
+- Historique sur deux mois, ouverture depuis le titre ou la date de la carte.
+- Recherche visible après défilement et retour au premier résultat dans la bibliothèque et le sélecteur.
+- Bouton Démarrer de la routine recommandée visible au-dessus de la navigation dès l’arrivée sur le petit écran.
 
 Les captures d’écran sont inspectées visuellement ; elles ne servent pas de références figées de comparaison pixel par pixel. Le rapport Playwright, les traces d’échec et les captures sont dans `artifacts/mobile/` (non versionné). Les tests unitaires restent indépendants.
 
