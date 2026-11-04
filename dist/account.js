@@ -1,7 +1,8 @@
 import {createClient} from '@supabase/supabase-js';
 import {emptyState,validateState,STORAGE_KEY} from './domain.js';
 const url=process.env.SUPABASE_URL, key=process.env.SUPABASE_PUBLISHABLE_KEY;
-let client,user,revision=0,queue=Promise.resolve(),failed=false,pending=0;
+let client,user,revision=0,queue=Promise.resolve(),failed=false,pending=0,localKey,localRecord;
+function cache(record){localStorage.setItem(localKey,JSON.stringify(record));localRecord=record;}
 const status=text=>{const el=document.querySelector('#save-status');if(el)el.textContent=text;};
 const message=text=>{document.querySelector('#account-message').textContent=text;};
 export async function connectAccount(ids){
@@ -20,17 +21,44 @@ export async function connectAccount(ids){
   });
   form.addEventListener('submit',e=>{e.preventDefault();action(async()=>{
     const result=recovery?await client.auth.updateUser({password:password.value}):await client.auth.signInWithPassword({email:email.value,password:password.value});
-    if(result.error)throw new Error(recovery?'Le mot de passe n’a pas pu être changé. Demande un nouveau lien.':'Email ou mot de passe incorrect, ou email non confirmé.');
+    if(result.error)throw new Error(recovery?'Le mot de passe n’a pas pu être changé. Demande un nouveau lien.':'Email ou mot de passe incorrect.');
     location.replace(location.pathname);
   });});
-  form.querySelector('#signup').onclick=()=>action(async()=>{if(!form.reportValidity())return;const {error}=await client.auth.signUp({email:email.value,password:password.value,options:{emailRedirectTo:location.origin}});if(error)throw error;message('Consulte ta boîte mail pour confirmer ton inscription, puis connecte-toi.');});
+  form.querySelector('#signup').onclick=()=>action(async()=>{
+    if(!form.reportValidity())return;
+    const {data,error}=await client.auth.signUp({email:email.value,password:password.value,options:{emailRedirectTo:location.origin}});
+    if(error)throw error;
+    if(data?.session){
+      location.replace(location.pathname);
+      return;
+    }
+    const signIn=await client.auth.signInWithPassword({email:email.value,password:password.value});
+    if(signIn.data?.session){
+      location.replace(location.pathname);
+      return;
+    }
+    message('Compte créé ! Connecte-toi ou vérifie ta boîte mail si la confirmation est activée.');
+  });
   form.querySelector('#reset-password').onclick=()=>action(async()=>{if(!email.reportValidity())return;const {error}=await client.auth.resetPasswordForEmail(email.value,{redirectTo:location.origin});if(error)throw error;message('Si ce compte existe, un lien de réinitialisation sera envoyé.');});
-  const {data:{session},error}=await client.auth.getSession();if(error)throw error;
+  // Offline access only opens this device's cached notebook; server writes still
+  // require Supabase authentication and RLS when connectivity returns.
+  let session;
+  if(!navigator.onLine){
+    try{session=JSON.parse(localStorage.getItem(`sb-${new URL(url).hostname.split('.')[0]}-auth-token`)||'null');}catch{}
+  }
+  if(!session?.user){const result=await client.auth.getSession();if(result.error)throw result.error;session=result.data.session;}
   if(!session||recovery)await new Promise(()=>{});
   user=session.user;
-  const {data:row,error:readError}=await client.from('workout_notebooks').select('data,revision').eq('user_id',user.id).maybeSingle();
-  if(readError){message('Impossible de charger ton carnet. Vérifie la configuration de la base ou réessaie plus tard.');await new Promise(()=>{});}
-  let data=row?validateState(row.data,ids):emptyState();revision=row?.revision||0;
+  localKey=`serie.offline.${new URL(url).hostname}.${user.id}`;
+  try{localRecord=JSON.parse(localStorage.getItem(localKey)||'null');}catch{}
+  const {data:row,error:readError}=navigator.onLine?await client.from('workout_notebooks').select('data,revision').eq('user_id',user.id).maybeSingle():{data:null,error:new Error('Hors ligne')};
+  if(readError&&!localRecord){message('Impossible de charger ton carnet. Reconnecte-toi au réseau pour la première ouverture.');await new Promise(()=>{});}
+  revision=localRecord?.dirty?localRecord.revision:row?.revision||localRecord?.revision||0;
+  let data=validateState(localRecord?.dirty||readError?localRecord.data:row?.data||emptyState(),ids);
+  if(!localRecord?.dirty)try{cache({data,revision,dirty:false});}catch{}
+  window.addEventListener('online',()=>{if(localRecord?.dirty)saveAccount(localRecord.data);});
+  setInterval(()=>{if(localRecord?.dirty&&!pending&&navigator.onLine)saveAccount(localRecord.data);},15000);
+  if(localRecord?.dirty)setTimeout(()=>saveAccount(data),0);
   overlay.remove();
   const account=document.createElement('button');account.className='settings-link';account.textContent='Se déconnecter';account.onclick=async()=>{
     await queue;if(failed&&!window.confirm('Certaines modifications ne sont pas synchronisées. Exporte ton carnet avant de quitter. Te déconnecter quand même ?'))return;
@@ -39,19 +67,36 @@ export async function connectAccount(ids){
   if(!row&&localStorage.getItem(STORAGE_KEY)){
     const notice=document.createElement('p');notice.className='storage-alert';notice.textContent='Un ancien carnet existe sur cet appareil. Pour le transférer, exporte-le depuis l’ancienne version puis utilise « Sauvegardes & réglages » → « Restaurer un fichier ». Aucun transfert automatique entre comptes.';document.querySelector('#main').before(notice);
   }
-  window.addEventListener('beforeunload',e=>{if(pending||failed){e.preventDefault();e.returnValue='';}});
-  status('Connecté · '+user.email);
+  window.addEventListener('beforeunload',e=>{if(failed){e.preventDefault();e.returnValue='';}});
+  status(navigator.onLine?'Connecté · '+user.email:'Hors ligne · carnet enregistré sur ce téléphone');
   return data;
 }
 export function saveAccount(data){
-  const snapshot=structuredClone(data);pending++;status('Synchronisation…');
-  queue=queue.then(async()=>{
-    if(failed)throw new Error('Synchronisation suspendue. Exporte le carnet puis recharge pour récupérer la dernière version.');
-    let result;
-    if(!revision)result=await client.from('workout_notebooks').insert({user_id:user.id,data:snapshot,revision:1}).select('revision').single();
-    else result=await client.from('workout_notebooks').update({data:snapshot,revision:revision+1}).eq('user_id',user.id).eq('revision',revision).select('revision').maybeSingle();
-    if(result.error||!result.data)throw new Error('Sauvegarde impossible ou carnet modifié ailleurs. Exporte tes données puis recharge avant de continuer.');
-    revision=result.data.revision;
-  }).catch(e=>{failed=true;status('Non synchronisé');const box=document.querySelector('#storage-alert');box.hidden=false;box.textContent=e.message+' Tu peux exporter ton carnet dans les réglages.';}).finally(()=>{pending--;if(!failed&&!pending)status('Synchronisé avec ton compte');});
+  const snapshot=structuredClone(data);
+  try{cache({data:snapshot,revision,dirty:true});failed=false;}
+  catch{failed=true;status('Stockage local indisponible — garde cette page ouverte');return false;}
+  status('Enregistré sur ce téléphone');
+  if(pending||!navigator.onLine)return true;
+  pending++;
+  queue=(async()=>{
+    while(localRecord.dirty&&navigator.onLine){
+      const sent=structuredClone(localRecord.data);
+      const remote=await client.from('workout_notebooks').select('data,revision').eq('user_id',user.id).maybeSingle();
+      if(remote.error)throw remote.error;
+      if((remote.data?.revision||0)!==revision){
+        if(JSON.stringify(remote.data?.data)===JSON.stringify(sent)){
+          revision=remote.data.revision;
+          cache({data:localRecord.data,revision,dirty:JSON.stringify(localRecord.data)!==JSON.stringify(sent)});continue;
+        }
+        status('Conflit entre appareils — copie locale conservée');
+        const box=document.querySelector('#storage-alert');box.hidden=false;box.textContent='Le carnet a été modifié sur un autre appareil. Exporte cette copie depuis les réglages avant de résoudre le conflit. Aucune donnée distante écrasée.';return;
+      }
+      const result=revision?await client.from('workout_notebooks').update({data:sent,revision:revision+1}).eq('user_id',user.id).eq('revision',revision).select('revision').maybeSingle():await client.from('workout_notebooks').insert({user_id:user.id,data:sent,revision:1}).select('revision').single();
+      if(result.error||!result.data)throw new Error('Écriture à réessayer');
+      revision=result.data.revision;
+      cache({data:localRecord.data,revision,dirty:JSON.stringify(localRecord.data)!==JSON.stringify(sent)});
+    }
+    status(localRecord.dirty?'Enregistré sur ce téléphone':'Synchronisé avec ton compte');
+  })().catch(()=>status('Enregistré sur ce téléphone · synchronisation à réessayer')).finally(()=>pending--);
   return true;
 }
