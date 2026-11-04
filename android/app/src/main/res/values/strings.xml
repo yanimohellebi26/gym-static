@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">SÉRIE.</string>
+    <string name="title_activity_main">SÉRIE.</string>
+    <string name="package_name">com.serie.carnet</string>
+    <string name="custom_url_scheme">com.serie.carnet</string>
+</resources>

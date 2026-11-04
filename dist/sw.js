@@ -1,11 +1,14 @@
-const CACHE_NAME = 'serie-pwa-v2';
-const IMAGE_CACHE = 'serie-images-v1';
+const CACHE_NAME = 'serie-pwa-v5';
+const IMAGE_CACHE = 'serie-images-v2';
 
 const CORE_ASSETS = [
   './',
   './index.html',
   './styles.css',
   './app.js',
+  './domain.js',
+  './dashboard.js',
+  './pose-coach.js',
   './manifest.webmanifest',
   './data/exercises.json',
   './assets/favicon.svg',

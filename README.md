@@ -1,6 +1,8 @@
 # SÉRIE. — Ton carnet de salle
 
-Application en français avec 30 exercices illustrés, suivi des séries, répétitions, charges, repos, historique et progression.
+Application en français avec 646 exercices, dont 30 essentiels illustrés localement, suivi des séries, répétitions, charges, repos, historique et progression.
+
+L’écran Entraînement donne accès à la séance libre et aux routines. L’interface claire utilise des listes d’exercices, un tableau de séries et une navigation basse sur mobile. L’activité de la semaine est dans Historique ; les records et graphiques sont dans Progression. Voir [les choix UX et les références](docs/UX.md).
 
 ## Comptes et hébergement
 
