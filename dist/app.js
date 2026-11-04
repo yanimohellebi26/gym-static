@@ -140,8 +140,27 @@ async function triggerPwaInstall(){
   }
 }
 
+function hapticTap(pattern=10){
+  try { globalThis.navigator?.vibrate?.(pattern); } catch {}
+}
+
+let wakeLockSentinel=null;
+async function syncWakeLock(){
+  try {
+    const navObj = globalThis.navigator;
+    if (!navObj?.wakeLock) return;
+    if (activeSession() && !wakeLockSentinel) {
+      wakeLockSentinel = await navObj.wakeLock.request('screen');
+      wakeLockSentinel.addEventListener?.('release', () => { wakeLockSentinel = null; });
+    } else if (!activeSession() && wakeLockSentinel) {
+      await wakeLockSentinel.release();
+      wakeLockSentinel = null;
+    }
+  } catch {}
+}
+
 function playRestCompleteFeedback(){
-  try { navigator.vibrate?.([220, 100, 220]); } catch {}
+  hapticTap([220, 100, 220]);
   try {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return;
@@ -195,6 +214,8 @@ function dateBadge(){return `<span class="date-badge">${icon('calendar')}${esc(f
 function render(){
   document.body.dataset.view=view;
   document.body.classList.toggle('is-training',view==='session'&&!!activeSession());
+  hideQuickStepper();
+  syncWakeLock();
   $('#desktop-nav').innerHTML=navMarkup();$('#mobile-nav').innerHTML=navMarkup();$('#breadcrumb-current').textContent=nav.find(n=>n[0]===view)?.[3]||'';
   $('#main').innerHTML=view==='session'?(activeSession()?workoutPage():homePage()):view==='programs'?programsPage():view==='exercises'?catalogPage():view==='history'?historyPage():progressPage();
   document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon));updateTimer();
@@ -594,7 +615,7 @@ function catalogResults(){
 }
 
 function openModal(title,body,actions='',eyebrow='TON CARNET',kind='other'){
-  modalKind=kind;$('#modal').dataset.kind=kind;$('#modal-content').innerHTML=`<header class="modal-header"><div><h2 id="modal-title">${title}</h2></div><button class="icon-button" data-action="close-modal" aria-label="Fermer">${icon('close')}</button></header><div class="modal-body">${body}</div>${actions?`<footer class="modal-actions">${actions}</footer>`:''}`;
+  modalKind=kind;$('#modal').dataset.kind=kind;$('#modal-content').innerHTML=`<header class="modal-header"><div class="sheet-grabber" aria-hidden="true"></div><div><h2 id="modal-title">${title}</h2></div><button class="icon-button" data-action="close-modal" aria-label="Fermer">${icon('close')}</button></header><div class="modal-body">${body}</div>${actions?`<footer class="modal-actions">${actions}</footer>`:''}`;
   if(!$('#modal').open)$('#modal').showModal();$('#modal').scrollTop=0;
 }
 function closeModal(){stopPoseCoach();$('#modal').close();$('#modal-content').innerHTML='';modalKind=null;confirmAction=null;pendingImport=null;returnToScanner=false;}
@@ -1044,9 +1065,64 @@ async function analyzeMachinePhoto(dataUrl, mimeType='image/jpeg'){
 }
 
 function weightLabel(ex){return ex.weightMode==='per-dumbbell'?'kg / haltère':ex.weightMode==='bodyweight'?'kg ajoutés':'kg';}
+let activeSetInput=null;
+function hideQuickStepper(){
+  activeSetInput=null;
+  const el=$('#quick-stepper');
+  if(el){el.hidden=true;el.innerHTML='';}
+}
+function showQuickStepper(input){
+  if(!input?.dataset?.set)return;
+  activeSetInput=input;
+  const field=input.dataset.field;
+  const isWeight=field==='weight';
+  const el=$('#quick-stepper');
+  if(!el)return;
+  const deltas=isWeight?[-2.5,-1,1,2.5,5]:[-2,-1,1,2,5];
+  const unit=isWeight?' kg':' reps';
+  el.innerHTML=`<div class="quick-stepper-inner">
+    <span class="quick-stepper-label">${isWeight?'Charge':'Reps'}</span>
+    <div class="quick-stepper-buttons">
+      ${deltas.map(d=>`<button type="button" class="quick-step-btn" data-action="quick-step" data-delta="${d}">${d>0?'+'+fmt(d):fmt(d)}${d===5||d===-2.5||d===2.5?unit:''}</button>`).join('')}
+      ${isWeight?`<button type="button" class="quick-step-btn next" data-action="quick-next-field">Reps →</button>`:''}
+      <button type="button" class="quick-step-btn validate" data-action="quick-validate-set">${icon('check')}Valider</button>
+    </div>
+  </div>`;
+  el.hidden=false;
+}
+function applyQuickDelta(delta){
+  if(!activeSetInput)return;
+  const entry=getEntry(activeSetInput.dataset.entry),s=entry?.sets.find(v=>v.id===activeSetInput.dataset.set);
+  if(!s)return;
+  const field=activeSetInput.dataset.field;
+  const current=Number.isFinite(s[field])?s[field]:0;
+  const next=field==='reps'?Math.max(0,Math.round(current+delta)):Math.max(0,Math.round((current+delta)*100)/100);
+  s[field]=next;
+  activeSetInput.value=field==='weight'?fmt(next).replace(/\s/g,''):String(next);
+  activeSetInput.setAttribute('aria-invalid','false');
+  activeSetInput.setCustomValidity?.('');
+  hapticTap(8);
+  changed();
+  activeSetInput.focus?.();
+}
+function copyPreviousSet(entryId,setId,weight,reps){
+  const entry=getEntry(entryId),s=entry?.sets.find(v=>v.id===setId);
+  if(!s)return;
+  if(Number.isFinite(weight))s.weight=weight;
+  if(Number.isInteger(reps))s.reps=reps;
+  const row=document.querySelector(`[data-set-row="${setId}"]`);
+  const wInput=row?.querySelector('[data-field="weight"]');
+  const rInput=row?.querySelector('[data-field="reps"]');
+  if(wInput&&Number.isFinite(weight)){wInput.value=fmt(weight).replace(/\s/g,'');wInput.setAttribute('aria-invalid','false');}
+  if(rInput&&Number.isInteger(reps)){rInput.value=String(reps);rInput.setAttribute('aria-invalid','false');}
+  hapticTap(12);
+  changed();
+  toast('Valeurs de la dernière séance copiées.');
+}
 function setRow(s,index,entry,ex,previous){
   const p=previous?.sets[index];
-  return `<div class="set-row ${s.completed?'completed':''}" data-set-row="${s.id}"><span class="set-number">${index+1}</span><span class="previous-set">${p?`${fmt(p.weight)} × ${p.reps}`:'—'}</span><input type="text" inputmode="decimal" data-set="${s.id}" data-field="weight" data-entry="${entry.id}" aria-label="Charge en ${weightLabel(ex)}, série ${index+1}, ${esc(ex.name)}" value="${s.weight===null?'':fmt(s.weight).replace(/\s/g,'')}" placeholder="${ex.weightMode==='bodyweight'?'0':'—'}" autocomplete="off"><input type="text" inputmode="numeric" data-set="${s.id}" data-field="reps" data-entry="${entry.id}" aria-label="Répétitions, série ${index+1}, ${esc(ex.name)}" value="${s.reps??''}" placeholder="—" autocomplete="off"><button class="complete-set" data-action="complete-set" data-entry="${entry.id}" data-set="${s.id}" aria-label="Valider la série ${index+1} de ${esc(ex.name)}" aria-pressed="${s.completed}">${icon('check')}</button><button class="remove-set" data-action="remove-set" data-entry="${entry.id}" data-set="${s.id}" aria-label="Supprimer la série ${index+1} de ${esc(ex.name)}">${icon('close')}</button></div>`;
+  const prevCell=p?`<button type="button" class="previous-set copyable" data-action="copy-prev-set" data-entry="${entry.id}" data-set="${s.id}" data-weight="${p.weight}" data-reps="${p.reps}" title="Toucher pour copier ${fmt(p.weight)} × ${p.reps}">${fmt(p.weight)} × ${p.reps}</button>`:`<span class="previous-set">—</span>`;
+  return `<div class="set-row ${s.completed?'completed':''}" data-set-row="${s.id}"><span class="set-number">${index+1}</span>${prevCell}<input type="text" inputmode="decimal" data-set="${s.id}" data-field="weight" data-entry="${entry.id}" aria-label="Charge en ${weightLabel(ex)}, série ${index+1}, ${esc(ex.name)}" value="${s.weight===null?'':fmt(s.weight).replace(/\s/g,'')}" placeholder="${ex.weightMode==='bodyweight'?'0':'—'}" autocomplete="off"><input type="text" inputmode="numeric" data-set="${s.id}" data-field="reps" data-entry="${entry.id}" aria-label="Répétitions, série ${index+1}, ${esc(ex.name)}" value="${s.reps??''}" placeholder="—" autocomplete="off"><button class="complete-set" data-action="complete-set" data-entry="${entry.id}" data-set="${s.id}" aria-label="Valider la série ${index+1} de ${esc(ex.name)}" aria-pressed="${s.completed}">${icon('check')}</button><button class="remove-set" data-action="remove-set" data-entry="${entry.id}" data-set="${s.id}" aria-label="Supprimer la série ${index+1} de ${esc(ex.name)}">${icon('close')}</button></div>`;
 }
 function workoutCard(entry){const ex=byId.get(entry.exerciseId),previous=lastPerformance(state.sessions,ex.id,activeSession().id);return `<section class="workout-card panel"><div class="workout-card-header"><button data-action="exercise" data-id="${ex.id}" aria-label="Démonstration de ${esc(ex.name)}" style="padding:0"><img src="${media(ex)}" alt=""></button><div><button class="workout-name" data-action="exercise" data-id="${ex.id}">${esc(ex.name)}</button><p>${esc(ex.group)} · ${esc(ex.equipment)}${ex.weightMode==='bodyweight'?' · 0 kg = poids du corps':''}</p></div><div class="workout-card-actions"><button class="button secondary small pose-card-btn" data-action="pose-coach" data-id="${ex.id}" data-entry="${entry.id}" title="Filmer ma série avec suivi posture et flèches vertes/rouges">${icon('camera')}Coach Live</button><button class="icon-button" data-action="remove-exercise" data-id="${entry.id}" aria-label="Retirer ${esc(ex.name)}">${icon('trash')}</button></div></div><div class="set-header"><span>SÉRIE</span><span>PRÉCÉDENTE</span><span>${weightLabel(ex).toUpperCase()}</span><span>REPS</span><span>FAIT</span><span></span></div>${entry.sets.map((s,i)=>setRow(s,i,entry,ex,previous)).join('')}<button class="add-set" data-action="add-set" data-id="${entry.id}">${icon('plus')}Ajouter une série</button></section>`;}
 function restCard(){return `<aside class="rest-card panel"><span class="eyebrow">Repos</span><div class="timer-ring"><div class="timer-center"><span class="timer-value" data-timer-value>${timeFormat(state.settings.restSeconds)}</span><span class="timer-label" data-timer-label>REPOS ENTRE LES SÉRIES</span></div></div><div class="timer-controls"><button class="button secondary small" data-action="timer-toggle" aria-label="Démarrer ou mettre en pause le repos">${icon('play')}</button><button class="button ghost small" data-action="timer-add">+30 s</button><button class="icon-button" data-action="timer-stop" aria-label="Arrêter le repos">${icon('close')}</button></div><div class="timer-presets">${[60,90,120].map(n=>`<button data-action="rest-preset" data-seconds="${n}" class="${state.settings.restSeconds===n?'active':''}">${n<60?n+' s':n/60+' min'}</button>`).join('')}</div><label class="auto-rest-label"><input id="auto-rest" type="checkbox" ${state.settings.autoRest?'checked':''}>Démarrer après chaque série</label></aside>`;}
@@ -1094,8 +1170,9 @@ function validateVisibleFields(){const invalid=document.querySelector('[data-set
 function toggleSet(entryId,setId){
   const entry=getEntry(entryId),s=entry?.sets.find(s=>s.id===setId);if(!s)return;
   if(!validateVisibleFields())return;
-  if(!s.completed&&!validSet(s)){toast('Indique une charge (0 pour le poids du corps) et au moins une répétition.');const row=document.querySelector(`[data-set-row="${setId}"]`);row?.querySelector(`[data-field="${s.weight===null?'weight':'reps'}"]`)?.focus();return;}
+  if(!s.completed&&!validSet(s)){hapticTap([30,40,30]);toast('Indique une charge (0 pour le poids du corps) et au moins une répétition.');const row=document.querySelector(`[data-set-row="${setId}"]`);row?.querySelector(`[data-field="${s.weight===null?'weight':'reps'}"]`)?.focus();return;}
   s.completed=!s.completed;
+  hapticTap(s.completed?[15,40,25]:10);
   if(s.completed&&!editing&&state.settings.autoRest)state.timer=startTimer(state.settings.restSeconds);
   changed();
   const row=document.querySelector(`[data-set-row="${setId}"]`);
@@ -1105,10 +1182,11 @@ function toggleSet(entryId,setId){
 }
 function finishSession(){
   if(!validateVisibleFields())return;
-  const s=activeSession();if(!completedSets(s).length){toast('Valide au moins une série pour enregistrer ta séance.');return;}
+  const s=activeSession();if(!completedSets(s).length){hapticTap([30,40,30]);toast('Valide au moins une série pour enregistrer ta séance.');return;}
+  hapticTap([30,60,40,60,80]);
   s.name=s.name.trim()||'Ma séance';
   if(editing){const index=state.sessions.findIndex(v=>v.id===s.id);if(index<0)return;state.sessions[index]=structuredClone(s);editing=null;editingDirty=false;persist();toast('Les modifications sont enregistrées.');go('history');}
-  else{s.endedAt=new Date().toISOString();state.sessions.push(s);state.draft=null;state.timer=null;persist();toast('Séance enregistrée.');go('history');}
+  else{s.endedAt=new Date().toISOString();state.sessions.push(s);state.draft=null;state.timer=null;persist();toast('Séance enregistrée. Bravo pour ta séance !');go('history');}
 }
 function historyItem(s,compact=false){const sets=completedSets(s),trainedGroups=[...new Set(s.exercises.filter(e=>e.sets.some(v=>v.completed)).map(e=>byId.get(e.exerciseId)?.group).filter(Boolean))];return `<article class="history-item panel"><div class="history-date"><strong>${new Date(s.date+'T12:00:00').getDate()}</strong><small>${formatDate(s.date,{month:'short'}).replace('.','')}</small></div><div class="history-body"><h3>${esc(s.name)}</h3><p>${s.exercises.length} exercices · ${sets.length} séries réalisées${compact?'':' · '+s.date.slice(0,4)}</p>${compact?'':`<div class="history-groups">${trainedGroups.map(g=>`<span>${esc(g)}</span>`).join('')}</div>`}</div><div class="history-actions"><button class="${compact?'icon-button':'button ghost small'}" data-action="history-detail" data-id="${s.id}" aria-label="Voir la séance ${esc(s.name)} du ${esc(formatDate(s.date))}">${compact?icon('chevron'):'Voir la séance '+icon('arrow')}</button></div></article>`;}
 function historyPage(){const sessions=[...state.sessions].sort((a,b)=>b.date.localeCompare(a.date)||b.startedAt.localeCompare(a.startedAt));return `${heading('Historique', `${sessions.length} séance${sessions.length>1?'s':''} dans ton carnet.`,sessions.length?`<button class="button ghost small" data-action="export">${icon('download')}Exporter</button>`:'')}${weekMarkup()}${sessions.length?`<div class="history-list">${sessions.map(s=>historyItem(s)).join('')}</div>`:emptyPanel('history','Aucune séance enregistrée','Les séances terminées apparaîtront ici.','Commencer une séance','start')}`;}
@@ -1278,7 +1356,26 @@ document.addEventListener('click',event=>{
     case 'picker-group':pickerFilters.group=button.dataset.group;pickerFilters.limit=60;$('#picker-results').innerHTML=pickerResults();document.querySelectorAll('[data-action="picker-group"]').forEach(el=>{const on=el.dataset.group===pickerFilters.group;el.classList.toggle('active',on);el.setAttribute('aria-pressed',on);});break;
     case 'picker-scope':pickerFilters.scope=button.dataset.scope;pickerFilters.limit=60;$('#picker-results').innerHTML=pickerResults();document.querySelectorAll('[data-action="picker-scope"]').forEach(el=>el.classList.toggle('active',el.dataset.scope===pickerFilters.scope));break;
     case 'picker-more':pickerFilters.limit+=60;$('#picker-results').innerHTML=pickerResults();break;
-    case 'add-set':{const entry=getEntry(id);if(entry.sets.length>=100){toast('Cette séance contient déjà 100 séries pour cet exercice.');break;}const last=entry.sets.at(-1);entry.sets.push({...newSet(byId.get(entry.exerciseId).weightMode),weight:last.weight,reps:last.reps});changed();render();break;}
+    case 'add-set':{hapticTap(10);const entry=getEntry(id);if(entry.sets.length>=100){toast('Cette séance contient déjà 100 séries pour cet exercice.');break;}const last=entry.sets.at(-1);entry.sets.push({...newSet(byId.get(entry.exerciseId).weightMode),weight:last.weight,reps:last.reps});changed();render();break;}
+    case 'copy-prev-set':copyPreviousSet(button.dataset.entry,button.dataset.set,Number(button.dataset.weight),Number(button.dataset.reps));break;
+    case 'quick-step':applyQuickDelta(Number(button.dataset.delta));break;
+    case 'quick-next-field':{
+      if(!activeSetInput)break;
+      const row=activeSetInput.closest('.set-row');
+      const repsInput=row?.querySelector('[data-field="reps"]');
+      if(repsInput){repsInput.focus();repsInput.select?.();}
+      break;
+    }
+    case 'quick-validate-set':{
+      if(!activeSetInput)break;
+      const entryId=activeSetInput.dataset.entry,setId=activeSetInput.dataset.set;
+      const entry=getEntry(entryId),s=entry?.sets.find(v=>v.id===setId);
+      if(s&&!s.completed)toggleSet(entryId,setId);
+      else if(s?.completed)hapticTap(10);
+      hideQuickStepper();
+      activeSetInput?.blur?.();
+      break;
+    }
     case 'complete-set':toggleSet(button.dataset.entry,button.dataset.set);break;
     case 'remove-set':{const entry=getEntry(button.dataset.entry),s=entry?.sets.find(s=>s.id===button.dataset.set);if(!s)return;const remove=()=>{if(entry.sets.length===1)activeSession().exercises=activeSession().exercises.filter(e=>e.id!==entry.id);else entry.sets=entry.sets.filter(v=>v.id!==s.id);changed();render();};if(s.completed)confirm('Supprimer cette série ?','Cette série réalisée sera retirée de la séance.',remove,'Supprimer la série');else remove();break;}
     case 'remove-exercise':{const entry=getEntry(id);confirm('Retirer cet exercice ?',`Les ${entry.sets.length} séries de cet exercice seront retirées de la séance.`,()=>{activeSession().exercises=activeSession().exercises.filter(e=>e.id!==id);changed();render();},'Retirer l’exercice');break;}
@@ -1344,6 +1441,77 @@ document.addEventListener('change',async event=>{
 });
 $('#modal').addEventListener('cancel',event=>{event.preventDefault();closeModal();});
 $('#modal').addEventListener('click',event=>{if(event.target===$('#modal')){const r=event.target.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)closeModal();}});
+
+// Auto-select & Quick Stepper on workout set inputs
+document.addEventListener('focusin',event=>{
+  const el=event.target;
+  if(el?.dataset?.set){
+    setTimeout(()=>{try{el.select?.();}catch{}},20);
+    showQuickStepper(el);
+  }
+});
+document.addEventListener('focusout',event=>{
+  if(event.target?.dataset?.set){
+    setTimeout(()=>{
+      const active=document.activeElement;
+      if(!active?.dataset?.set && !active?.closest?.('#quick-stepper'))hideQuickStepper();
+    },150);
+  }
+});
+
+// Pull-down to dismiss Bottom Sheet modal + Horizontal swipe between main tabs
+let sheetDrag={active:false,startY:0,dy:0};
+$('#modal').addEventListener('touchstart',event=>{
+  const t=event.touches?.[0];if(!t)return;
+  const inHeader=!!event.target.closest('.modal-header');
+  if(inHeader || $('#modal').scrollTop<=0){
+    sheetDrag={active:true,startY:t.clientY,dy:0,inHeader};
+  }else{
+    sheetDrag.active=false;
+  }
+},{passive:true});
+$('#modal').addEventListener('touchmove',event=>{
+  if(!sheetDrag.active)return;
+  const t=event.touches?.[0];if(!t)return;
+  const dy=t.clientY-sheetDrag.startY;
+  if(dy>0&&(sheetDrag.inHeader||$('#modal').scrollTop<=0)){
+    sheetDrag.dy=dy;
+    $('#modal').style.transform=`translateY(${Math.min(dy*0.75,260)}px)`;
+    $('#modal').style.transition='none';
+  }else if(dy<0){
+    sheetDrag.active=false;
+    $('#modal').style.transform='';
+  }
+},{passive:true});
+$('#modal').addEventListener('touchend',()=>{
+  if(!sheetDrag.active)return;
+  const dy=sheetDrag.dy;
+  sheetDrag.active=false;
+  $('#modal').style.transition='transform .2s ease';
+  $('#modal').style.transform='';
+  if(dy>85){hapticTap(10);closeModal();}
+},{passive:true});
+
+let tabSwipe={x:0,y:0,valid:false};
+document.addEventListener('touchstart',event=>{
+  if(modalKind||event.target.closest('input,textarea,select,.chips,.prog-tabs-list,.table-wrap,dialog'))return;
+  const t=event.touches?.[0];if(!t)return;
+  tabSwipe={x:t.clientX,y:t.clientY,valid:true};
+},{passive:true});
+document.addEventListener('touchend',event=>{
+  if(!tabSwipe.valid||modalKind)return;
+  tabSwipe.valid=false;
+  const t=event.changedTouches?.[0];if(!t)return;
+  const dx=t.clientX-tabSwipe.x,dy=t.clientY-tabSwipe.y;
+  if(Math.abs(dx)>75&&Math.abs(dx)>Math.abs(dy)*1.8){
+    const idx=nav.findIndex(n=>n[0]===view);
+    const nextIdx=dx<0?idx+1:idx-1;
+    if(nextIdx>=0&&nextIdx<nav.length){
+      hapticTap(8);
+      go(nav[nextIdx][0]);
+    }
+  }
+},{passive:true});
 window.addEventListener('hashchange',()=>{
   const next=location.hash.slice(1),target=nav.some(n=>n[0]===next)?next:'session';
   if(editingDirty&&target!=='session'){history.replaceState(null,'','#session');confirm('Quitter la modification ?','Les changements de cette séance ne sont pas enregistrés.',()=>{editing=null;editingDirty=false;go(target);},'Quitter sans enregistrer');return;}

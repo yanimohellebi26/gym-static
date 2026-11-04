@@ -661,6 +661,158 @@ html { scroll-padding-bottom: 180px; }
 .pwa-perks-list li svg { width: 18px; height: 18px; color: var(--success); flex-shrink: 0; }
 .pwa-manual-guide { padding: 14px; border-radius: 8px; background: var(--accent-soft); border: 1px solid #cdddf6; font-size: 13px; }
 .pwa-manual-guide p { margin-bottom: 8px; }
+
+/* Native Mobile App Interactive Polish */
+html, body {
+  overscroll-behavior-y: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+input, textarea {
+  -webkit-user-select: text;
+  user-select: text;
+}
+.button, .icon-button, .complete-set, .add-set, .add-round, .chip, .scope-tab, .mobile-nav .nav-link, .routine-card, .picker-item, .quick-step-btn, .previous-set.copyable {
+  transition: transform 0.12s cubic-bezier(0.2, 0, 0, 1), background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+.button:active:not(:disabled),
+.icon-button:active:not(:disabled),
+.complete-set:active:not(:disabled),
+.add-set:active:not(:disabled),
+.add-round:active:not(:disabled),
+.chip:active:not(:disabled),
+.scope-tab:active:not(:disabled),
+.quick-step-btn:active:not(:disabled),
+.previous-set.copyable:active {
+  transform: scale(0.94);
+}
+.mobile-nav .nav-link:active {
+  transform: scale(0.91);
+}
+.mobile-nav {
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 -2px 16px rgba(18, 28, 45, 0.05);
+}
+.mobile-nav .nav-link.active svg {
+  transform: translateY(-1px) scale(1.06);
+}
+.set-row {
+  transition: background-color 0.2s ease, transform 0.18s ease;
+}
+.set-row.completed {
+  animation: set-complete-pop 0.24s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+@keyframes set-complete-pop {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.015); }
+  100% { transform: scale(1); }
+}
+.previous-set.copyable {
+  background: #f3f5f8;
+  border-radius: 6px;
+  padding: 6px 4px;
+  min-height: 34px;
+  color: #495260;
+  font-weight: 500;
+  border: 1px dashed #d5dbe3;
+}
+.previous-set.copyable:hover,
+.previous-set.copyable:active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: #b7d0f7;
+}
+dialog[open] {
+  animation: sheet-up 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes sheet-up {
+  from { transform: translateY(48px); opacity: 0.4; }
+  to { transform: translateY(0); opacity: 1; }
+}
+.modal-header {
+  position: sticky;
+  top: 0;
+  padding-top: 22px;
+}
+.sheet-grabber {
+  position: absolute;
+  top: 7px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 38px;
+  height: 4px;
+  border-radius: 99px;
+  background: #d3d8e0;
+}
+.quick-stepper {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(66px + env(safe-area-inset-bottom));
+  width: 100%;
+  max-width: var(--phone-width);
+  z-index: 25;
+  background: rgba(255, 255, 255, 0.97);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-top: 1px solid #d5dfef;
+  box-shadow: 0 -6px 24px rgba(20, 35, 60, 0.1);
+  padding: 8px 12px;
+  animation: sheet-up 0.16s ease-out;
+}
+.quick-stepper-inner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.quick-stepper-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--accent);
+  min-width: 44px;
+}
+.quick-stepper-buttons {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.quick-stepper-buttons::-webkit-scrollbar { display: none; }
+.quick-step-btn {
+  min-height: 38px;
+  padding: 6px 11px;
+  border-radius: 8px;
+  background: var(--panel2);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.quick-step-btn.next {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.quick-step-btn.validate {
+  margin-left: auto;
+  background: var(--success);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 12px;
+}
+.quick-step-btn.validate svg {
+  width: 16px;
+  height: 16px;
+}
+
 @media (max-width: 360px) {
   .app-shell { padding-left: 12px; padding-right: 12px; }
 }
