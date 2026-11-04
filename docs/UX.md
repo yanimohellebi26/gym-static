@@ -70,7 +70,7 @@ Validation de cette itération : 39 tests réussis, contrôle du catalogue et du
 
 Prochaines améliorations proposées :
 
-1. Favoris et exercices récents dans le sélecteur, pour retrouver les mouvements habituels.
+1. Favoris dans le sélecteur ; les exercices récents sont désormais disponibles.
 2. Séries d’échauffement et supersets, avec transitions adaptées entre exercices.
 3. Thème sombre automatique, avec vérification des contrastes et des démonstrations.
 4. Affichage persistant de la séance sur l’écran verrouillé, au-delà de la notification ponctuelle déjà présente. Cela nécessite une intégration spécifique à chaque plateforme.
@@ -80,3 +80,11 @@ Prochaines améliorations proposées :
 Une nouvelle revue a comparé les captures publiques de [routines Hevy](https://www.hevyapp.com/features/track-workouts/) et de [graphiques FitHero](https://fithero.app/) au rendu local. Les routines affichent maintenant un aperçu compact ; le nom et la date de séance s’éditent dans un panneau. La recherche reste en tête du sélecteur, les filtres se déplient à la demande, et le bouton d’ajout indique la sélection. La barre de saisie ne défile plus horizontalement. Les graphiques sont dimensionnés pour le téléphone et les performances détaillées forment une liste. Les contrastes et les commandes tactiles ont été corrigés après mesure.
 
 Le navigateur intégré reste indisponible, mais une suite locale isolée permet désormais de tester Chrome et WebKit et d’inspecter leurs captures. Le [rapport de méthode et les limites](MOBILE-QA.md) détaillent les configurations, les scénarios et les défauts corrigés. Les contrôles physiques restent distincts de cette validation par émulation.
+
+## Hiérarchie des routines et raccourcis de séance
+
+L’accueil met en avant la prochaine routine du programme actif, puis présente les autres en lignes compactes. Le programme affiche une liste de séances ; toucher une séance ouvre ses exercices. Personnalisation, partage et désactivation restent accessibles dans le menu du programme.
+
+La bibliothèque et le sélecteur proposent les vingt derniers exercices distincts réellement effectués, dans l’ordre de dernière utilisation. Aucune activité n’est inventée pour un carnet vide. Le sélecteur ouvre les récents par défaut si certains ne sont pas encore dans la séance. La recherche parcourt tout le catalogue en conservant les filtres de muscles et de matériel ; l’onglet Tous reflète cette portée. Effacer la recherche retrouve la sélection précédente. Choisir un onglet efface le texte de recherche pour appliquer cet onglet sans ambiguïté. Les exercices choisis restent visibles dans le pied du panneau, avec retrait individuel avant ajout.
+
+Le bouton Séance en cours ouvre un sommaire des exercices avec leurs séries réalisées. Il permet de retrouver un exercice ou la prochaine série, sans modifier de valeur ni ouvrir le clavier. Le compteur principal reste dans les statistiques ; sa répétition dans l’en-tête a été retirée. Le sommaire et les nouveaux parcours font partie des 90 tests navigateur décrits dans le rapport mobile.

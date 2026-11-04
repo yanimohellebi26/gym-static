@@ -2,7 +2,7 @@
 
 ## Résultat de cette exécution
 
-60 tests navigateur réussis sur les cinq configurations ci-dessous, ainsi que 40 tests unitaires. Les cinq onglets passent les contrôles automatisés de débordement, de cibles tactiles visibles de 44 px minimum et d’accessibilité axe. Les captures produites ont été examinées. Le contrôle JavaScript/catalogue, le build web et la synchronisation Capacitor vers les projets iOS et Android réussissent également ; cette synchronisation n’est pas une compilation native.
+90 tests navigateur réussis sur les cinq configurations ci-dessous, ainsi que 41 tests unitaires. Les cinq onglets passent les contrôles automatisés de débordement, de cibles tactiles visibles de 44 px minimum et d’accessibilité axe. Les captures produites ont été examinées. Le contrôle JavaScript/catalogue, le build web et la synchronisation Capacitor vers les projets iOS et Android réussissent également ; cette synchronisation n’est pas une compilation native.
 
 ## Ce qui est testé
 
@@ -18,7 +18,7 @@ La suite `npm run test:mobile` lance l’application dans de vrais moteurs de na
 
 Les scénarios réduisent aussi la hauteur à 430 px, passent en paysage 844 × 390, simulent des marges de sécurité de 47/34 px et agrandissent le texte à 150 %. Cela ne simule pas un véritable clavier iOS/Android, ses suggestions ou sa barre d’accessoires système.
 
-Douze scénarios par configuration, soit 60 tests :
+Dix-huit scénarios par configuration, soit 90 tests :
 
 - Les cinq onglets : débordement horizontal, dimensions des commandes visibles et audit axe des règles WCAG 2 A/AA et 2.1 AA automatisables.
 - Accueil, routines et textes longs.
@@ -32,6 +32,12 @@ Douze scénarios par configuration, soit 60 tests :
 - Valeur invalide, validation bloquée et correction par copie précédente.
 - Position de défilement retrouvée après changement d’onglet.
 - Texte agrandi à 150 %, sans débordement global.
+- Exercices récents dédupliqués, tri par dernière utilisation, recherche et état réel des filtres.
+- Catalogue récent vide avec accès à la bibliothèque.
+- Sélection visible entre deux recherches, retrait d’un choix et ajout du lot restant.
+- Sommaire de séance, progression par exercice et accès à la prochaine série sans modification des données.
+- Détails des routines, menu des programmes, désactivation puis réactivation.
+- Mise en avant et lancement de la routine suivant la dernière séance effectuée.
 
 Les captures d’écran sont inspectées visuellement ; elles ne servent pas de références figées de comparaison pixel par pixel. Le rapport Playwright, les traces d’échec et les captures sont dans `artifacts/mobile/` (non versionné). Les tests unitaires restent indépendants.
 

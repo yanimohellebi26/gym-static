@@ -1484,7 +1484,7 @@ function workoutPage(){
   const s=activeSession();
   const isShared=s.visibility==='shared';
   return `<div class="session-toolbar"><button class="session-outline-trigger" data-action="session-outline" aria-label="Voir les exercices de la séance">${icon('layers')}<span>${editing?'Modifier la séance':'Séance en cours'}</span>${icon('chevron')}</button><div>${editing?'<button class="text-button" data-action="cancel-edit">Annuler</button>':''}<button class="button primary small" data-action="${editing?'save-edit':'finish'}">${editing?'Enregistrer':'Terminer'}</button></div></div>
-    <div class="page-heading session-heading"><div><h1 class="session-name-heading"><button data-action="session-details" aria-label="Modifier le nom et la date de la séance"><span id="workout-session-name">${esc(s.name)}</span>${icon('edit')}</button></h1><div class="session-meta"><span id="workout-session-date">${esc(formatDate(s.date,{weekday:'short',day:'numeric',month:'short'}))}</span><span><span id="session-count">${completedSets(s).length}</span> séries validées</span><button type="button" class="visibility-pill ${isShared?'is-shared':''}" data-action="share-current-session">${icon(isShared?'globe':'lock')}${isShared?'Partagée · Code':'Privée · Partager'}</button></div></div></div>
+    <div class="page-heading session-heading"><div><h1 class="session-name-heading"><button data-action="session-details" aria-label="Modifier le nom et la date de la séance"><span id="workout-session-name">${esc(s.name)}</span>${icon('edit')}</button></h1><div class="session-meta"><span id="workout-session-date">${esc(formatDate(s.date,{weekday:'short',day:'numeric',month:'short'}))}</span><button type="button" class="visibility-pill ${isShared?'is-shared':''}" data-action="share-current-session">${icon(isShared?'globe':'lock')}${isShared?'Partagée · Code':'Privée · Partager'}</button></div></div></div>
     ${workoutProgressMarkup(s)}
     <div class="workout-layout"><div><div class="workout-list">${s.exercises.length?s.exercises.map(workoutCard).join(''):`<section class="workout-empty"><h2>Aucun exercice</h2><p>Ajoute les exercices de ta séance ou entre un code reçu d’un ami.</p><div class="workout-empty-actions"><button class="button primary" data-action="picker">${icon('plus')}Ajouter des exercices</button><button class="button secondary" data-action="open-import-code">${icon('share')}Entrer un code</button></div></section>`}</div>
     ${s.exercises.length?`<div class="workout-add-row"><button class="button secondary" data-action="picker">${icon('plus')}Ajouter un exercice</button><button class="text-button" data-action="scanner">${icon('camera')}Scanner une machine</button></div>`:''}
@@ -1517,13 +1517,13 @@ function jumpToExercise(entryId){
 }
 function workoutProgressMarkup(s){
   const {done,total,percent}=sessionCompletion(s),reps=completedSets(s).reduce((n,v)=>n+v.reps,0);
-  return `<div class="workout-progress"><div class="session-metrics"><div><span>Durée</span><strong data-session-elapsed>${timeFormat(sessionElapsed(s))}</strong></div><div><span>Répétitions</span><strong id="summary-reps">${reps}</strong></div><div><span>Séries</span><strong><span id="workout-done">${done}</span> / <span id="workout-total">${total}</span></strong></div></div><progress id="workout-progress-bar" value="${done}" max="${total||1}" aria-label="Séries réalisées">${percent}%</progress></div>`;
+  return `<div class="workout-progress"><div class="session-metrics"><div><span>Durée</span><strong data-session-elapsed>${timeFormat(sessionElapsed(s))}</strong></div><div><span>Répétitions</span><strong id="summary-reps">${reps}</strong></div><div><span>Séries</span><strong><span id="session-count">${done}</span> / <span id="workout-total">${total}</span></strong></div></div><progress id="workout-progress-bar" value="${done}" max="${total||1}" aria-label="Séries réalisées">${percent}%</progress></div>`;
 }
 function updateSessionSummary(){
   const s=activeSession();if(!s)return;
   const sets=completedSets(s),completion=sessionCompletion(s),bar=$('#workout-progress-bar');
   if(bar){bar.max=completion.total||1;bar.value=completion.done;}
-  for(const [selector,value] of [['#workout-done',completion.done],['#workout-total',completion.total],['#session-count',sets.length],['#summary-reps',sets.reduce((n,v)=>n+v.reps,0)]])if($(selector))$(selector).textContent=value;
+  for(const [selector,value] of [['#workout-total',completion.total],['#session-count',sets.length],['#summary-reps',sets.reduce((n,v)=>n+v.reps,0)]])if($(selector))$(selector).textContent=value;
 }
 
 function addExercise(id, stayInScanner=false){
