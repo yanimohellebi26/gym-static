@@ -7,7 +7,7 @@
 - Le nouveau parcours sépare connexion, inscription, confirmation, renvoi du lien et récupération. La récupération survit à un rechargement ; une lecture du carnet qui échoue propose de réessayer. Les mots de passe existants de moins de huit caractères restent utilisables à la connexion ; la création et le changement demandent au moins huit caractères.
 - Les tests navigateur d’authentification utilisent le vrai module et le SDK Supabase avec des réponses HTTP isolées. Ils ne prouvent pas la réception réelle d’un email. Les autres tests d’interface conservent leur carnet de test local.
 - Validation de cette correction : 80 scénarios Auth réussis sur cinq formats Chrome/WebKit, 115 scénarios d’interface existants réussis, 41 tests métier réussis, contrôle du catalogue, build et synchronisation Capacitor réussis.
-- **Point externe restant : vérifier/configurer un SMTP de production, puis tester inscription → email reçu → confirmation → carnet, et récupération → email reçu → nouveau mot de passe avec une boîte contrôlée.** Aucun SMTP ni secret de fournisseur n’est configuré dans ce dépôt. Le connecteur Supabase disponible ne donne pas accès aux réglages Auth/SMTP, et le navigateur distant est indisponible.
+- **SMTP de production activé le 5 novembre 2026 : Resend remplace le service d’envoi par défaut.** L’inscription, la confirmation, la connexion et la récupération ont été testées sur le site publié avec un compte temporaire. Les deux emails ont le statut `delivered` dans Resend. Voir les paramètres et les limites ci-dessous.
 
 La commande `npm run check:auth` contrôle les paramètres publics et les redirections de confirmation/récupération sans créer de compte ni envoyer d’email. On peut passer une autre destination : `npm run check:auth -- https://exemple.fr/`.
 
@@ -31,7 +31,7 @@ Le fournisseur Google était désactivé au contrôle du 5 novembre. Le bouton v
 6. Pour les versions Capacitor, ajouter `com.serie.carnet://auth/callback**` aux Redirect URLs Supabase. Le suffixe autorise les paramètres de retour ; l’application vérifie strictement le schéma, l’hôte, le chemin, un identifiant de tentative aléatoire et son délai de dix minutes. Les schémas sont déclarés dans les projets Android/iOS. Google s’ouvre via le plugin Browser (Safari/Chrome Custom Tabs), puis la session est validée par Supabase. Les liens d’email restent dirigés vers la version web.
 7. Vérifier `npm run check:auth -- --require-google`, puis effectuer un vrai parcours Google avec un compte contrôlé sur le site. Tester aussi l’annulation, la reprise et le retour sur les versions installées avant leur distribution.
 
-Les tests HTTP isolés et les tests des événements natifs ne remplacent pas une authentification réelle Google ou un essai sur un téléphone installé. Aucun compte Google n’a été connecté et aucun réglage OAuth distant n’a été modifié tant que les accès à Google Cloud et aux réglages Auth ne sont pas disponibles.
+Les tests HTTP isolés et les tests des événements natifs ne remplacent pas une authentification réelle Google ou un essai sur un téléphone installé. Le fournisseur Google reste désactivé : la création du client OAuth dans Google Cloud et son branchement restent à terminer. L’outil de configuration Supabase est désormais connecté ; aucun secret Google n’a été fourni et aucun compte Google n’a été connecté.
 
 Validation de l’ajout Google : 115 scénarios d’authentification réussis sur cinq formats Chrome/WebKit (dont 35 Google), 115 autres scénarios d’interface réussis, 50 tests unitaires réussis (dont neuf pour Google et les retours natifs). Les déclarations de liens Android/iOS, le build et la synchronisation Capacitor sont également contrôlés.
 
@@ -48,30 +48,39 @@ Références : [Supabase Google](https://supabase.com/docs/guides/auth/social-si
 - Isolation de deux utilisateurs et refus des révisions périmées vérifiés en transaction SQL annulée lors de la mise en place.
 - Email/password et confirmation d’email activés, inscriptions autorisées.
 
-### Reste à terminer avant ouverture des inscriptions
+### Emails d’authentification — Resend actif
 
-La redirection de production est corrigée. Pour tester localement les emails, ajouter explicitement `http://localhost:4173/` dans https://supabase.com/dashboard/project/obpmyeuvjxujhtfjjixj/auth/url-configuration.
+Brevo avait un expéditeur validé mais son relais transactionnel était désactivé. L’utilisateur a autorisé son remplacement et accepté l’installation Resend dans Vercel. Le service **`serie-auth`** est maintenant provisionné sur l’offre **Free**, en région **Irlande (`eu-west-1`)** : 3 000 emails par mois, 100 par jour, sans moyen de paiement requis au moment de l’installation. Aucune offre payante ni option de dépassement n’a été activée.
 
-Configurer le SMTP de production dans https://supabase.com/dashboard/project/obpmyeuvjxujhtfjjixj/auth/smtp : expéditeur validé par le fournisseur, hôte, port, utilisateur et mot de passe SMTP. Saisir les secrets directement dans Supabase, jamais dans le code client ou Git. Le service par défaut est limité aux membres de l’organisation et à un très petit nombre d’emails : https://supabase.com/docs/guides/auth/auth-smtp.
+- Installation Vercel : `icfg_bCInAoFD52wgSVoh0U59s93c` ; ressource : `ir_UNKhbmzwtvVoFjGU`.
+- Domaine d’envoi : `serie.yanimohellebi.tech`, domaine Resend `60c4daf2-8424-43f4-b3c9-6989301d0322`.
+- Les enregistrements DNS générés par l’intégration sont vérifiés dans Resend et résolus publiquement. Les autres enregistrements du domaine sont conservés.
+- Le suivi des ouvertures et des clics est désactivé pour ces emails d’authentification.
+- Clé dédiée **`SERIE Supabase Auth SMTP`**, limitée à `sending_access` sur ce domaine. Sa valeur est enregistrée dans Supabase, jamais dans le dépôt ou le navigateur.
+- L’intégration est reliée uniquement à l’environnement Development du projet Vercel pour sa gestion. Supabase envoie lui-même les emails Auth ; aucun secret Resend n’est ajouté au bundle du site.
 
-Le fournisseur choisi est **Brevo** ; l’utilisateur a créé son compte et installé le plugin. Ses outils de compte ne sont pas encore exposés dans la session de travail, donc aucun expéditeur, domaine ou réglage SMTP Brevo n’a été validé à distance. Voici les valeurs à appliquer lorsque cet accès est disponible :
+Configuration appliquée et relue dans [Supabase → SMTP](https://supabase.com/dashboard/project/obpmyeuvjxujhtfjjixj/auth/smtp) :
 
 | Champ Supabase SMTP | Valeur |
 | --- | --- |
-| Enable custom SMTP | Activé, une fois tous les champs renseignés |
+| Enable custom SMTP | Activé |
 | Sender name | `SÉRIE.` |
-| Sender email address | Adresse d’expéditeur validée dans le compte Brevo |
-| Host | `smtp-relay.brevo.com` |
-| Port | `587` |
-| Username | Identifiant SMTP affiché dans Brevo → SMTP & API |
-| Password | Clé **SMTP** Brevo, à saisir directement dans Supabase |
+| Sender email address | `connexion@serie.yanimohellebi.tech` |
+| Host | `smtp.resend.com` |
+| Port | `465` |
+| Username | `resend` |
+| Password | Clé Resend dédiée, valeur confidentielle stockée dans Supabase |
 | Minimum interval per user | `60` secondes |
 
-Une clé API Brevo et une clé SMTP sont différentes. Aucun secret n’est requis dans Vercel pour ce branchement : Supabase envoie lui-même les messages Auth. Après activation, tester une inscription et une récupération avec une boîte contrôlée et vérifier les journaux transactionnels Brevo. [Procédure officielle](https://developers.brevo.com/docs/supabase-smtp-integration).
+Application avec Supabase CLI `3.0.0`, sur le projet explicitement ciblé `obpmyeuvjxujhtfjjixj`. La prévisualisation et la relecture confirment que seuls les sept paramètres SMTP ont changé. La confirmation d’email reste obligatoire et les URL de retour sont conservées. Les autres réglages Auth, base et stockage sont identiques à leur état précédent.
 
-Régler également le minimum serveur à huit caractères dans Authentication. Ne pas désactiver la confirmation d’email pour contourner une panne d’envoi.
+Validation réelle autorisée par l’utilisateur : douze contrôles réussis, dont inscription sans session prématurée, lien de confirmation jusqu’au carnet, connexion/rechargement sur Chrome et WebKit mobiles, récupération depuis une session vierge, rechargement du formulaire, nouveau mot de passe accepté, ancien refusé, déconnexion et révocation des sessions. Deux emails seulement ont été envoyés ; Resend confirme `delivered` pour chacun. Ce statut confirme l’acceptation par le serveur destinataire, pas le placement dans la boîte principale plutôt que les indésirables. Le compte temporaire et ses sessions ont été nettoyés après les essais.
 
-Les parcours réels de confirmation et de récupération restent à tester après ces réglages. Les tests SQL et les réponses HTTP simulées ne remplacent pas ces essais de bout en bout.
+La première exécution de l’automate a nécessité une reprise après un délai de navigation ; les vérifications restantes ont été réalisées avec le même compte, sans nouvel email. Rapport local ignoré par Git : `artifacts/mobile/production/resend-auth-e2e.json`.
+
+Pour une future modification SMTP, utiliser une configuration CLI minimale et vérifier `supabase config diff` avant `config push --remote=obpmyeuvjxujhtfjjixj`. Les secrets restent dans l’environnement du processus ou les réglages du fournisseur. Pour tester localement les emails, autoriser explicitement `http://localhost:4173/` dans les URL de retour Supabase.
+
+Références : [Resend avec Supabase SMTP](https://resend.com/docs/send-with-supabase-smtp), [offres Resend](https://resend.com/pricing), [installation Vercel](https://resend.com/docs/guides/vercel-marketplace-integration).
 
 ## 1. Supabase
 

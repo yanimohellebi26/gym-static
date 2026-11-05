@@ -25,5 +25,5 @@ for(const type of ['signup','recovery']){
   ok&&=matches;
   console.log(`Retour ${type} : ${matches?'OK':'ERREUR'} (${target?target.origin+target.pathname:'aucune redirection'})`);
 }
-console.log('Réception des emails : à vérifier avec une boîte de test après configuration SMTP.');
+console.log('Livraison des emails : non vérifiée par ce contrôle public ; un test SMTP distinct est nécessaire.');
 if(!ok)process.exitCode=1;
