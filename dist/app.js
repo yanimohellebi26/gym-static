@@ -2171,6 +2171,7 @@ $('#modal').addEventListener('touchend',()=>{
 
 const tabScrollPositions=new Map();
 window.addEventListener('hashchange',()=>{
+  if(!appConnected)return;
   const next=location.hash.slice(1),target=nav.some(n=>n[0]===next)?next:'session';
   if(editingDirty&&target!=='session'){history.replaceState(null,'','#session');confirm('Quitter la modification ?','Les changements de cette séance ne sont pas enregistrés.',()=>{editing=null;editingDirty=false;go(target);},'Quitter sans enregistrer');return;}
   tabScrollPositions.set(view,window.scrollY);view=target;if(view!=='session')editing=null;render();window.scrollTo({top:tabScrollPositions.get(view)||0,behavior:'instant'});$('#main').focus({preventScroll:true});

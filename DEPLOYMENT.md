@@ -1,23 +1,36 @@
 # Déployer SÉRIE sur Vercel avec Supabase
 
-## État au 3 novembre 2026
+## Authentification — diagnostic du 5 novembre 2026
+
+- Les journaux Auth montraient des erreurs `email_not_confirmed`, `over_email_send_rate_limit` et `invalid_credentials`. L’ancienne interface masquait ces causes derrière un message d’identifiants incorrects et tentait de connecter immédiatement les nouveaux comptes non confirmés.
+- L’URL de retour était encore `http://localhost:3000`. L’utilisateur a corrigé Site URL et Redirect URLs vers `https://gym-static-kohl.vercel.app/`. Les réponses HTTP de Supabase confirment maintenant cette destination, avec et sans `redirect_to`.
+- Le nouveau parcours sépare connexion, inscription, confirmation, renvoi du lien et récupération. La récupération survit à un rechargement ; une lecture du carnet qui échoue propose de réessayer. Les mots de passe existants de moins de huit caractères restent utilisables à la connexion ; la création et le changement demandent au moins huit caractères.
+- Les tests navigateur d’authentification utilisent le vrai module et le SDK Supabase avec des réponses HTTP isolées. Ils ne prouvent pas la réception réelle d’un email. Les autres tests d’interface conservent leur carnet de test local.
+- Validation de cette correction : 80 scénarios Auth réussis sur cinq formats Chrome/WebKit, 115 scénarios d’interface existants réussis, 41 tests métier réussis, contrôle du catalogue, build et synchronisation Capacitor réussis.
+- **Point externe restant : vérifier/configurer un SMTP de production, puis tester inscription → email reçu → confirmation → carnet, et récupération → email reçu → nouveau mot de passe avec une boîte contrôlée.** Aucun SMTP ni secret de fournisseur n’est configuré dans ce dépôt. Le connecteur Supabase disponible ne donne pas accès aux réglages Auth/SMTP, et le navigateur distant est indisponible.
+
+La commande `npm run check:auth` contrôle les paramètres publics et les redirections de confirmation/récupération sans créer de compte ni envoyer d’email. On peut passer une autre destination : `npm run check:auth -- https://exemple.fr/`.
+
+## Infrastructure
 
 - Dépôt privé : https://github.com/yanimohellebi26/gym-static (branche `main`).
 - Projet Vercel : `gym-static` (`prj_KgMMJ1j2XC6HRylpy751KfHsbARV`).
-- Production : https://gym-static-kohl.vercel.app — déploiement `dpl_EjhLsTiAqDXvVF6dMCZ6Kcej9pPa`, commit `2d6faa6`, statut READY.
+- Production : https://gym-static-kohl.vercel.app — branche `main`, déploiement Vercel par Git.
 - Supabase : `serie`, référence `obpmyeuvjxujhtfjjixj`, organisation `yanimohellebi26's Org`, région Paris (`eu-west-3`), offre gratuite.
-- Migration `create_workout_notebooks` appliquée ; RLS activée, quatre politiques, accès anonyme révoqué. Aucun avertissement du conseiller sécurité.
+- Migration `create_workout_notebooks` appliquée ; RLS activée, quatre politiques, accès anonyme révoqué.
 - Variables publiques Supabase renseignées dans Vercel pour Production et Development. Preview n'est pas configuré.
-- Contrôles réussis : 10 tests métier, catalogue et médias, HTTP 200 sur le site et ses fichiers, paramètres Supabase présents dans le bundle. Isolation de deux utilisateurs et refus des révisions périmées vérifiés en transaction SQL annulée.
+- Isolation de deux utilisateurs et refus des révisions périmées vérifiés en transaction SQL annulée lors de la mise en place.
 - Email/password et confirmation d’email activés, inscriptions autorisées.
 
 ### Reste à terminer avant ouverture des inscriptions
 
-Dans https://supabase.com/dashboard/project/obpmyeuvjxujhtfjjixj/auth/url-configuration : définir Site URL sur `https://gym-static-kohl.vercel.app` et autoriser cette origine ainsi que `http://localhost:4173` pour les redirections.
+La redirection de production est corrigée. Pour tester localement les emails, ajouter explicitement `http://localhost:4173/` dans https://supabase.com/dashboard/project/obpmyeuvjxujhtfjjixj/auth/url-configuration.
 
-Configurer le SMTP de production et un mot de passe minimal de 8 caractères dans Authentication. Ces réglages n’ont pas pu être modifiés : le connecteur disponible ne fournit pas la configuration Auth, le navigateur est indisponible et aucune authentification CLI Supabase n’est présente.
+Configurer le SMTP de production dans https://supabase.com/dashboard/project/obpmyeuvjxujhtfjjixj/auth/smtp : expéditeur validé par le fournisseur, hôte, port, utilisateur et mot de passe SMTP. Saisir les secrets directement dans Supabase, jamais dans le code client ou Git. Le service par défaut est limité aux membres de l’organisation et à un très petit nombre d’emails : https://supabase.com/docs/guides/auth/auth-smtp.
 
-Les parcours réels de confirmation, récupération de mot de passe et connexion dans un navigateur restent à tester après ces réglages. Les tests SQL ne remplacent pas ces essais de bout en bout.
+Régler également le minimum serveur à huit caractères dans Authentication. Ne pas désactiver la confirmation d’email pour contourner une panne d’envoi.
+
+Les parcours réels de confirmation et de récupération restent à tester après ces réglages. Les tests SQL et les réponses HTTP simulées ne remplacent pas ces essais de bout en bout.
 
 ## 1. Supabase
 
@@ -48,6 +61,6 @@ L’ancien site Sites reste disponible. Exporter son carnet depuis « Sauvegarde
 
 ## Synchronisation
 
-Chaque compte possède une ligne JSON versionnée contenant son carnet. Les écritures sont sérialisées et utilisent une révision pour empêcher l’écrasement silencieux entre appareils. En cas de réseau indisponible ou de conflit, les changements restent en mémoire et un avertissement propose l’export ; recharger récupère la version du serveur. Ne pas quitter une page indiquant « Non synchronisé » sans exporter les modifications.
+Chaque compte possède une ligne JSON versionnée contenant son carnet. Les écritures sont sérialisées et utilisent une révision pour empêcher l’écrasement silencieux entre appareils. Chaque modification est d’abord enregistrée sur ce téléphone, dans un cache propre au compte. Hors ligne, ce cache permet de reprendre une séance ; la synchronisation reprend au retour du réseau. En cas de conflit, aucune donnée distante n’est écrasée et un avertissement propose d’exporter la copie locale.
 
 Cette version vise un petit groupe ; « moins de 100 utilisateurs » est une estimation de capacité, pas un quota d’inscription imposé.

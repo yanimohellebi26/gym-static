@@ -18,10 +18,18 @@ const bundle=await build({entryPoints:['dist/app.js'],bundle:true,write:false,fo
     `,resolveDir:root}));
   }
 }]});
+// Auth tests exercise the real account code and SDK. Only HTTP responses are
+// intercepted by Playwright; this test-only build never contacts production.
+const authBundle=await build({entryPoints:['dist/app.js'],bundle:true,write:false,format:'esm',define:{
+  'process.env.SUPABASE_URL':JSON.stringify('https://auth.serie.test'),
+  'process.env.SUPABASE_PUBLISHABLE_KEY':JSON.stringify('sb_publishable_isolated_auth_test')
+}});
 const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.jpg':'image/jpeg','.png':'image/png','.woff2':'font/woff2','.webmanifest':'application/manifest+json'};
 http.createServer(async(req,res)=>{
   const url=new URL(req.url,'http://127.0.0.1');
   if(url.pathname==='/app.js'){res.writeHead(200,{'Content-Type':'text/javascript','Cache-Control':'no-store'}).end(bundle.outputFiles[0].contents);return;}
+  if(url.pathname==='/auth-app.js'){res.writeHead(200,{'Content-Type':'text/javascript','Cache-Control':'no-store'}).end(authBundle.outputFiles[0].contents);return;}
+  if(url.pathname==='/auth.html'){const html=(await fs.readFile(path.join(root,'index.html'),'utf8')).replace('./app.js','./auth-app.js');res.writeHead(200,{'Content-Type':'text/html','Cache-Control':'no-store'}).end(html);return;}
   const file=path.resolve(root,'.'+(url.pathname==='/'?'/index.html':url.pathname));
   if(!file.startsWith(root+path.sep)){res.writeHead(403).end();return;}
   try{const content=await fs.readFile(file);res.writeHead(200,{'Content-Type':types[path.extname(file)]||'application/octet-stream','Cache-Control':'no-store'}).end(content);}catch{res.writeHead(404).end();}

@@ -456,14 +456,32 @@ dialog::backdrop { background: #1b243a66; }
 .storage-alert button { text-decoration: underline; }
 .loading-state { padding: 80px 16px; text-align: center; color: var(--muted); }
 .toast { position: fixed; left: calc(50% + 104px); transform: translateX(-50%); bottom: 24px; max-width: calc(100vw - 32px); width: max-content; z-index: 120; background: #303641; color: #fff; padding: 13px 18px; border-radius: 8px; font-size: 13px; box-shadow: 0 4px 16px #0002; }
-.account-gate { position: fixed; inset: 0; z-index: 100; background: #fff; display: grid; place-items: center; padding: 24px; overflow: auto; }
-.account-form { width: min(380px,100%); display: grid; gap: 18px; padding: 20px 0; border: 0; }
-.account-form .brand { color: var(--accent); margin-bottom: 14px; font-size: 26px; }
-.account-form h1 { font-size: 26px; }
-.account-form p { font-size: 14px; color: var(--muted); line-height: 1.6; }
-.account-form label { display: grid; gap: 7px; font-size: 13px; color: #555e6b; }
-.account-form input { width: 100%; font-size: 16px; min-height: 48px; }
-.account-form .text-button { justify-content: center; }
+.account-open { overflow: hidden; }
+.account-gate { position: fixed; inset: 0; z-index: 140; background: #fff; overflow-y: auto; overscroll-behavior: contain; padding: max(28px,var(--safe-top)) max(24px,var(--safe-right)) max(24px,var(--safe-bottom)) max(24px,var(--safe-left)); scroll-padding-block: 24px; }
+.account-content { width: min(380px,100%); margin: auto; display: grid; gap: 24px; padding-bottom: var(--keyboard-inset,0px); }
+.account-brand { font-size: 25px; min-height: 44px; }
+.account-tabs { display: flex; padding: 4px; border-radius: 12px; background: var(--panel2); }
+.account-tabs button { flex: 1; min-height: 44px; padding: 10px 12px; border-radius: 9px; color: var(--muted); font-weight: 600; }
+.account-tabs button[aria-pressed=true] { background: #fff; color: var(--text); box-shadow: 0 1px 4px #18233212; }
+.account-heading { display: grid; gap: 10px; }
+.account-heading h1 { font-size: 28px; line-height: 1.2; outline: none; }
+.account-heading p, .account-email-sent p { font-size: 14px; color: var(--muted); line-height: 1.6; }
+.account-form { display: grid; gap: 18px; min-width: 0; }
+.account-form label, .account-field { display: grid; gap: 8px; font-size: 14px; font-weight: 550; color: var(--text); }
+.account-form input { width: 100%; min-width: 0; font-size: 16px; min-height: 52px; border: 1px solid var(--line); border-radius: 10px; background: #fff; scroll-margin-block: 24px; user-select: text; }
+.account-password { position: relative; }
+.account-password input { padding-right: 84px; }
+.account-password button { position: absolute; right: 4px; top: 4px; min-height: 44px; min-width: 74px; color: var(--accent); font-size: 13px; font-weight: 600; border-radius: 7px; }
+.account-field small { color: var(--muted); font-size: 12px; font-weight: 400; }
+.account-form .account-forgot { justify-self: end; margin-top: -12px; }
+.account-gate .button { min-height: 52px; border-radius: 10px; font-size: 15px; }
+.account-links { display: grid; gap: 6px; margin-top: -12px; }
+.account-message { padding: 12px 14px; border-radius: 10px; color: #184b92; background: var(--accent-soft); font-size: 14px; line-height: 1.55; overflow-wrap: anywhere; }
+.account-message.is-error { background: #fff0f1; color: #a52732; }
+.account-email-sent { display: grid; gap: 14px; padding: 20px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); text-align: center; }
+.account-email-sent strong { overflow-wrap: anywhere; font-size: 16px; user-select: text; }
+.account-mail-icon { display: grid; place-items: center; width: 52px; height: 52px; margin-inline: auto; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-size: 28px; }
+.account-footer { color: var(--muted); text-align: center; font-size: 12px; padding-block: 8px; }
 /* Tablet and phone */
 @media (max-width: 1100px) {
   .app-shell { padding: 0 28px; }
@@ -621,7 +639,6 @@ dialog::backdrop { background: #1b243a66; }
   .scanner-key-row input { flex-basis: 100%; }
   .settings-field { font-size: 12px; }
   .toast { left: 50%; bottom: calc(146px + var(--safe-bottom)); font-size: 13px; }
-  .account-gate { padding: 28px; }
 }
 @media (max-width: 360px) {
   .app-shell { padding-left: 12px; padding-right: 12px; }
