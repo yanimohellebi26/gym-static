@@ -466,6 +466,12 @@ dialog::backdrop { background: #1b243a66; }
 .account-heading { display: grid; gap: 10px; }
 .account-heading h1 { font-size: 28px; line-height: 1.2; outline: none; }
 .account-heading p, .account-email-sent p { font-size: 14px; color: var(--muted); line-height: 1.6; }
+.account-social { display: grid; gap: 18px; }
+.account-gate .google-button { display: grid; grid-template-columns: 20px 1fr 20px; gap: 12px; width: 100%; padding-inline: 16px; border: 1px solid #747775; border-radius: 10px; background: #fff; color: #1f1f1f; font-weight: 500; letter-spacing: .1px; }
+.account-gate .google-button:hover { background: #f8faff; }
+.google-mark { display: block; width: 20px; height: 20px; background: url('./assets/google-signin.png') center / 40px 40px no-repeat; }
+.account-divider { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 12px; }
+.account-divider::before, .account-divider::after { content: ''; flex: 1; height: 1px; background: var(--line); }
 .account-form { display: grid; gap: 18px; min-width: 0; }
 .account-form label, .account-field { display: grid; gap: 8px; font-size: 14px; font-weight: 550; color: var(--text); }
 .account-form input { width: 100%; min-width: 0; font-size: 16px; min-height: 52px; border: 1px solid var(--line); border-radius: 10px; background: #fff; scroll-margin-block: 24px; user-select: text; }

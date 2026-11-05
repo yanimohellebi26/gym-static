@@ -1,4 +1,4 @@
-const CACHE_NAME = 'serie-pwa-v11';
+const CACHE_NAME = 'serie-pwa-v12';
 const IMAGE_CACHE = 'serie-images-v2';
 
 const CORE_ASSETS = [
@@ -12,6 +12,7 @@ const CORE_ASSETS = [
   './manifest.webmanifest',
   './data/exercises.json',
   './assets/favicon.svg',
+  './assets/google-signin.png',
   './assets/icon-192.png',
   './assets/icon-512.png',
   './assets/apple-touch-icon.png',

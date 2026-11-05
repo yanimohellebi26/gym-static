@@ -13,7 +13,7 @@ export async function connectAccount(ids){
   client.auth.onAuthStateChange((event,session)=>{
     if(user&&(event==='SIGNED_OUT'||session?.user?.id&&session.user.id!==user.id))location.reload();
   });
-  const gate=createAccountGate(client,{authUrl,storageKey:`sb-${new URL(url).hostname.split('.')[0]}-auth-token`});
+  const gate=createAccountGate(client,{authUrl,projectUrl:url,publishableKey:key,storageKey:`sb-${new URL(url).hostname.split('.')[0]}-auth-token`});
   const session=await gate.session;
   try{
     user=session.user;

@@ -24,7 +24,15 @@ async function setup(page){
     const name=url.pathname.split('/').at(-1);
     const call={name,method:request.method(),url,body:request.postDataJSON(),headers:request.headers()};calls.push(call);
     const handler=handlers.get(name);
-    if(handler){const response=await handler(call);if(response==='abort')return route.abort();if(response)return route.fulfill({json:response.body,status:response.status||200,headers:{'x-supabase-api-version':'2024-01-01','access-control-expose-headers':'x-supabase-api-version'}});}
+    if(handler){
+      const response=await handler(call);
+      if(response==='abort')return route.abort();
+      // WebKit's interception API cannot fulfill a 302. This isolated consent
+      // page returns to the same callback URL, exercising real SDK initialization.
+      if(response?.returnTo)return route.fulfill({contentType:'text/html',body:`<!doctype html><title>OAuth test</title><script>location.replace(${JSON.stringify(response.returnTo).replace(/</g,'\\u003c')})</script>`});
+      if(response)return route.fulfill({json:response.body,status:response.status||200,headers:{'x-supabase-api-version':'2024-01-01','access-control-expose-headers':'x-supabase-api-version',...response.headers}});
+    }
+    if(name==='settings')return route.fulfill({json:{external:{email:true,google:true},disable_signup:false}});
     if(name==='token')return route.fulfill({json:session()});
     if(name==='signup')return route.fulfill({json:{...user,email_confirmed_at:null,identities:[{provider:'email'}]}});
     if(name==='user')return route.fulfill({json:user});
@@ -235,6 +243,77 @@ test('connexion existante hors ligne : seul le carnet en cache de ce compte s’
   await page.reload();await expect(page.locator('#main .page-heading')).toBeVisible();
   await expect(page.locator('#save-status')).toContainText('Hors ligne');
   expect(calls.filter(call=>call.name==='workout_notebooks')).toHaveLength(reads);
+});
+
+function googleSuccess(call){
+  const current=session(),returned=new URL(call.url.searchParams.get('redirect_to'));
+  returned.hash=new URLSearchParams({access_token:current.access_token,refresh_token:current.refresh_token,expires_in:'3600',token_type:'bearer'}).toString();
+  return {returnTo:returned.href};
+}
+for(const mode of ['Connexion','Inscription'])test(`Google depuis ${mode} : accès au carnet sans mot de passe ni email de confirmation`,async({page})=>{
+  const {calls,handlers}=await setup(page);handlers.set('authorize',googleSuccess);
+  await page.goto('/auth.html');
+  if(mode==='Inscription')await page.getByRole('button',{name:mode,exact:true}).click();
+  await page.getByRole('button',{name:'Continuer avec Google'}).click();
+  await expect(page.locator('#main .page-heading')).toBeVisible();
+  await expect(page.locator('#account-gate')).toHaveCount(0);
+  await expect(page).toHaveURL(/auth\.html$/);
+  const authorize=calls.find(call=>call.name==='authorize');
+  expect(authorize.url.searchParams.get('provider')).toBe('google');
+  expect(authorize.url.searchParams.get('prompt')).toBe('select_account');
+  expect(authorize.url.searchParams.get('scopes')).toBeNull();
+  expect(calls.find(call=>call.name==='workout_notebooks').url.searchParams.get('user_id')).toBe('eq.'+user.id);
+  expect(calls.filter(call=>['signup','resend','recover','token'].includes(call.name))).toHaveLength(0);
+});
+
+test('Google désactivé : rester dans l’application et permettre une nouvelle tentative après activation',async({page})=>{
+  const {calls,handlers}=await setup(page);handlers.set('settings',()=>({body:{external:{google:false}}}));
+  await page.goto('/auth.html');await page.getByRole('button',{name:'Continuer avec Google'}).click();
+  await expect(page.locator('#account-message')).toContainText('Google n’est pas encore activée');
+  await expect(page.getByRole('button',{name:'Se connecter',exact:true})).toBeEnabled();
+  expect(calls.filter(call=>call.name==='authorize')).toHaveLength(0);
+  handlers.delete('settings');handlers.set('authorize',googleSuccess);
+  await page.getByRole('button',{name:'Continuer avec Google'}).click();
+  await expect(page.locator('#main .page-heading')).toBeVisible();
+});
+
+test('Google sans réseau : message clair et formulaire email toujours utilisable',async({page})=>{
+  const {calls,handlers}=await setup(page);handlers.set('settings',()=> 'abort');
+  await page.goto('/auth.html');await page.getByRole('button',{name:'Continuer avec Google'}).click();
+  await expect(page.locator('#account-message')).toContainText('Vérifie ton réseau');
+  await expect(page.getByRole('button',{name:'Continuer avec Google'})).toBeEnabled();
+  expect(calls.filter(call=>call.name==='authorize')).toHaveLength(0);
+  await signIn(page);await expect(page.locator('#main .page-heading')).toBeVisible();
+});
+
+test('annulation Google : retour à la connexion, sans message serveur injecté',async({page})=>{
+  const {calls}=await setup(page);
+  await page.goto('/auth.html?auth=google#error=access_denied&error_description='+encodeURIComponent('<img src=x onerror=alert(1)>'));
+  await expect(page.getByRole('heading',{name:'Connexion',exact:true})).toBeVisible();
+  await expect(page.locator('#account-message')).toContainText('Connexion Google annulée');
+  await expect(page.locator('#account-gate img')).toHaveCount(0);
+  await expect(page.getByRole('button',{name:'Continuer avec Google'})).toBeEnabled();
+  await expect(page).toHaveURL(/auth\.html$/);
+  expect(calls.filter(call=>call.name==='workout_notebooks')).toHaveLength(0);
+});
+
+test('échec du retour Google : ne pas ouvrir un ancien compte ni afficher une erreur de lien email',async({page})=>{
+  const {calls}=await setup(page);
+  await page.addInitScript(current=>localStorage.setItem('sb-auth-auth-token',JSON.stringify(current)),session());
+  await page.goto('/auth.html?auth=google#error=server_error&error_code=unexpected_failure');
+  await expect(page.locator('#account-message')).toContainText('La connexion Google n’a pas abouti');
+  await expect(page.getByRole('heading',{name:'Connexion',exact:true})).toBeVisible();
+  expect(calls.filter(call=>call.name==='workout_notebooks')).toHaveLength(0);
+});
+
+test('retour navigateur depuis Google : les boutons sont de nouveau disponibles',async({page})=>{
+  const {handlers}=await setup(page);
+  handlers.set('authorize',()=>({body:{page:'Isolated Google consent placeholder'}}));
+  await page.goto('/auth.html');await page.getByRole('button',{name:'Continuer avec Google'}).click();
+  await expect(page).toHaveURL(/auth\.serie\.test\/auth\/v1\/authorize/);
+  await page.goBack();
+  await expect(page.getByRole('button',{name:'Continuer avec Google'})).toBeEnabled();
+  await expect(page.getByRole('button',{name:'Se connecter',exact:true})).toBeEnabled();
 });
 
 test('auth mobile : écrans accessibles, cibles tactiles et absence de débordement',async({page},testInfo)=>{

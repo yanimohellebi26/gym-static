@@ -1,4 +1,5 @@
 import {Capacitor} from '@capacitor/core';
+import {createGoogleSignIn,googleReturnMessage} from './google-auth.js';
 
 const RECOVERY_KEY='serie.auth.recovery';
 const COOLDOWN_MS=60_000;
@@ -18,6 +19,11 @@ const copy={
 
 export function authErrorMessage(error){
   const messages={
+    google_not_configured:'La connexion Google n’est pas encore activée. Tu peux réessayer plus tard.',
+    google_unavailable:'La connexion Google est momentanément indisponible. Réessaie dans un instant.',
+    google_network:'Connexion à Google impossible. Vérifie ton réseau, puis réessaie.',
+    google_cancelled:'Connexion Google annulée. Tu peux réessayer quand tu veux.',
+    google_failed:'La connexion Google n’a pas abouti. Réessaie ou utilise ton adresse email.',
     invalid_credentials:'Email ou mot de passe incorrect. Vérifie ta saisie ou utilise « Mot de passe oublié ».',
     email_not_confirmed:'Confirme ton adresse email avant de te connecter.',
     email_address_invalid:'Cette adresse email n’est pas valide. Vérifie ta saisie.',
@@ -59,9 +65,10 @@ export async function accountFetch(input,options={}){
 function readStorage(key){try{return JSON.parse(sessionStorage.getItem(key)||'null');}catch{return null;}}
 function writeStorage(key,value){try{if(value===null)sessionStorage.removeItem(key);else sessionStorage.setItem(key,JSON.stringify(value));}catch{}}
 
-export function createAccountGate(client,{storageKey,authUrl=new URL(location.href)}){
+export function createAccountGate(client,{storageKey,projectUrl,publishableKey,authUrl=new URL(location.href)}){
   const params=new URLSearchParams(authUrl.hash.slice(1));
   const callbackError=params.has('error')||params.has('error_code')||params.has('error_description');
+  const googleCallback=authUrl.searchParams.get('auth')==='google';
   let recovery=params.get('type')==='recovery';
   let recoverySession=null,mode='loading',busy=false,initializing=true,accepted=false,closed=false,retryResolve;
   let emailValue='',cooldownTimer;
@@ -77,6 +84,7 @@ export function createAccountGate(client,{storageKey,authUrl=new URL(location.hr
     <div class="brand account-brand" aria-label="SÉRIE"><span class="brand-icon" aria-hidden="true">Ⅱ</span>SÉRIE<span class="brand-dot">.</span></div>
     <div class="account-tabs" aria-label="Accès au compte"><button type="button" data-mode="signin">Connexion</button><button type="button" data-mode="signup">Inscription</button></div>
     <header class="account-heading"><h1 id="account-title" tabindex="-1"></h1><p id="account-description"></p></header>
+    <div class="account-social"><button class="button google-button" id="google-signin" type="button"><span class="google-mark" aria-hidden="true"></span><span>Continuer avec Google</span></button><div class="account-divider"><span>ou avec ton email</span></div></div>
     <form class="account-form" aria-labelledby="account-title" novalidate>
       <label id="account-email-label" for="account-email">Adresse email<input id="account-email" name="email" type="email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="toi@exemple.fr" enterkeyhint="next"></label>
       <div id="account-password-field" class="account-field"><label for="account-password">Mot de passe</label><div class="account-password"><input id="account-password" name="password" type="password" autocomplete="current-password" enterkeyhint="go"><button type="button" id="toggle-password" aria-label="Afficher le mot de passe" aria-pressed="false">Afficher</button></div><small id="account-password-hint" hidden>Au moins 8 caractères.</small></div>
@@ -126,6 +134,7 @@ export function createAccountGate(client,{storageKey,authUrl=new URL(location.hr
     $('#account-title').textContent=copy[mode][0];$('#account-description').textContent=copy[mode][1];
     document.title=copy[mode][0]+' · SÉRIE.';
     $('.account-tabs').hidden=!['signin','signup'].includes(mode);
+    $('.account-social').hidden=!['signin','signup'].includes(mode);
     overlay.querySelectorAll('.account-tabs button').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.mode===mode)));
     $('#account-email-label').hidden=!hasEmail;email.required=hasEmail;email.disabled=!hasEmail;email.value=emailValue;
     email.enterKeyHint=hasPassword?'next':'go';
@@ -157,7 +166,8 @@ export function createAccountGate(client,{storageKey,authUrl=new URL(location.hr
   }
   function clearCallback(){
     const current=new URL(location.href);
-    if(params.has('access_token')||callbackError||params.has('type')){
+    if(googleCallback)current.searchParams.delete('auth');
+    if(params.has('access_token')||callbackError||params.has('type')||googleCallback){
       current.hash='';history.replaceState(history.state,'',current.pathname+current.search);
     }
   }
@@ -189,6 +199,19 @@ export function createAccountGate(client,{storageKey,authUrl=new URL(location.hr
     const {error}=await client.auth.signOut({scope:'local'});if(error)throw error;
     writeStorage(RECOVERY_KEY,null);location.reload();
   });
+  const google=createGoogleSignIn(client,{projectUrl,publishableKey,authUrl,request:accountFetch,
+    onPending:()=>{if(!closed){busy=true;controls();}},
+    onSession:accept,
+    onError:error=>{if(!closed){busy=false;render('signin');message(authErrorMessage(error),true);}},
+    onCancel:()=>{if(!closed){busy=false;render('signin');message(authErrorMessage({code:'google_cancelled'}));}}
+  });
+  $('#google-signin').onclick=()=>action(async()=>{
+    await google.start();
+    if(Capacitor.isNativePlatform()&&!closed)message('Choisis ton compte dans Google pour continuer.');
+  });
+  // A browser Back navigation may restore the page with its previous busy state.
+  const restore=event=>{if(event.persisted&&!closed){busy=false;controls();}};
+  window.addEventListener('pageshow',restore);
   form.addEventListener('submit',event=>{
     event.preventDefault();if(busy)return;
     if(mode==='link-error'){history.replaceState(history.state,'',authUrl.href);location.reload();return;}
@@ -230,6 +253,8 @@ export function createAccountGate(client,{storageKey,authUrl=new URL(location.hr
   (async()=>{
     let current;
     try{
+      await google.ready.catch(()=>{});
+      if(accepted||closed)return;
       // Offline access is only to this device's cached notebook. RLS still guards server data.
       if(!navigator.onLine&&!params.has('access_token')&&!callbackError){try{current=JSON.parse(localStorage.getItem(storageKey)||'null');}catch{}}
       if(!current?.user){
@@ -237,25 +262,27 @@ export function createAccountGate(client,{storageKey,authUrl=new URL(location.hr
         // Check the callback result before offering to change that account's password.
         const {error}=await client.auth.initialize();
         if(error&&(params.has('access_token')||callbackError)){
+          if(googleCallback){initializing=false;clearCallback();render('signin');message(googleReturnMessage(params),true);return;}
           const retryable=error.name==='AuthRetryableFetchError';
           initializing=false;clearCallback();render(retryable?'link-error':'expired');return;
         }
         if(error)throw error;
       }
       if(!current?.user){const {data,error}=await client.auth.getSession();if(error)throw error;current=data.session;}
+      if(accepted||closed)return;
       initializing=false;
-      if(callbackError){clearCallback();render('expired');return;}
+      if(callbackError){clearCallback();render(googleCallback?'signin':'expired');if(googleCallback)message(googleReturnMessage(params),true);return;}
       if(recovery||current?.user.id===readStorage(RECOVERY_KEY)){
         clearCallback();
         if(current)enterRecovery(current);else{writeStorage(RECOVERY_KEY,null);render('expired');}
       }else if(current){clearCallback();accept(current);}
-      else render('signin',{focus:false});
+      else{clearCallback();render('signin',{focus:false});}
     }catch(error){initializing=false;clearCallback();render('signin',{focus:false});message(authErrorMessage(error),true);}
   })();
 
   return {
     session,
     retry(){busy=false;render('unavailable');return new Promise(resolve=>{retryResolve=resolve;});},
-    close(){closed=true;clearInterval(cooldownTimer);subscription.unsubscribe();overlay.remove();background.forEach(({el,inert})=>el.inert=inert);document.body.classList.remove('account-open');document.title=originalTitle;}
+    close(){closed=true;clearInterval(cooldownTimer);subscription.unsubscribe();google.dispose();window.removeEventListener('pageshow',restore);overlay.remove();background.forEach(({el,inert})=>el.inert=inert);document.body.classList.remove('account-open');document.title=originalTitle;}
   };
 }

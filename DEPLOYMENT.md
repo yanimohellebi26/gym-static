@@ -11,6 +11,32 @@
 
 La commande `npm run check:auth` contrôle les paramètres publics et les redirections de confirmation/récupération sans créer de compte ni envoyer d’email. On peut passer une autre destination : `npm run check:auth -- https://exemple.fr/`.
 
+## Connexion et création de compte avec Google
+
+Le bouton « Continuer avec Google » est présent sur les deux écrans. Supabase crée le compte au premier passage et retrouve son identifiant aux passages suivants. Les rapprochements d’identités avec la même adresse vérifiée restent gérés par Supabase, jamais par une recherche d’email côté navigateur. Aucune portée Gmail n’est demandée.
+
+Le fournisseur Google était désactivé au contrôle du 5 novembre. Le bouton vérifie le paramétrage avant de quitter l’application ; il affiche une indisponibilité explicite tant que Google n’est pas activé. L’activation serveur prend effet à la tentative suivante, sans reconstruire le site.
+
+1. Dans [Google Auth Platform](https://console.cloud.google.com/auth/overview), créer ou sélectionner le projet de l’application. Configurer le nom `SÉRIE.`, l’adresse d’assistance et l’audience externe. En mode de test, ajouter les comptes de test ; ouvrir l’audience avant de proposer la connexion à tous.
+2. Dans **Clients**, créer un client OAuth de type **Application Web** avec les valeurs suivantes :
+
+| Champ Google | Valeur |
+| --- | --- |
+| Origines JavaScript autorisées | `https://gym-static-kohl.vercel.app` |
+| URI de redirection autorisées | `https://obpmyeuvjxujhtfjjixj.supabase.co/auth/v1/callback` |
+
+3. Les seules portées nécessaires sont `openid`, `userinfo.email` et `userinfo.profile`. Le carnet n’utilise pas l’API Gmail, et ne demande aucun accès à la boîte mail.
+4. Dans [Supabase → Google](https://supabase.com/dashboard/project/obpmyeuvjxujhtfjjixj/auth/providers?provider=Google), activer Google et renseigner le Client ID et le Client Secret issus de ce client Web. Saisir le secret directement dans Supabase ; aucun secret Google ne doit être ajouté au dépôt ou au bundle.
+5. Conserver l’URL du site déjà corrigée. Le retour web `https://gym-static-kohl.vercel.app/?auth=google` a été vérifié avec la configuration actuelle.
+6. Pour les versions Capacitor, ajouter `com.serie.carnet://auth/callback**` aux Redirect URLs Supabase. Le suffixe autorise les paramètres de retour ; l’application vérifie strictement le schéma, l’hôte, le chemin, un identifiant de tentative aléatoire et son délai de dix minutes. Les schémas sont déclarés dans les projets Android/iOS. Google s’ouvre via le plugin Browser (Safari/Chrome Custom Tabs), puis la session est validée par Supabase. Les liens d’email restent dirigés vers la version web.
+7. Vérifier `npm run check:auth -- --require-google`, puis effectuer un vrai parcours Google avec un compte contrôlé sur le site. Tester aussi l’annulation, la reprise et le retour sur les versions installées avant leur distribution.
+
+Les tests HTTP isolés et les tests des événements natifs ne remplacent pas une authentification réelle Google ou un essai sur un téléphone installé. Aucun compte Google n’a été connecté et aucun réglage OAuth distant n’a été modifié tant que les accès à Google Cloud et aux réglages Auth ne sont pas disponibles.
+
+Validation de l’ajout Google : 115 scénarios d’authentification réussis sur cinq formats Chrome/WebKit (dont 35 Google), 115 autres scénarios d’interface réussis, 50 tests unitaires réussis (dont neuf pour Google et les retours natifs). Les déclarations de liens Android/iOS, le build et la synchronisation Capacitor sont également contrôlés.
+
+Références : [Supabase Google](https://supabase.com/docs/guides/auth/social-sign-in/auth-google), [association des identités](https://supabase.com/docs/guides/auth/auth-identity-linking), [retour mobile](https://supabase.com/docs/guides/auth/native-mobile-deep-linking).
+
 ## Infrastructure
 
 - Dépôt privé : https://github.com/yanimohellebi26/gym-static (branche `main`).
@@ -27,6 +53,21 @@ La commande `npm run check:auth` contrôle les paramètres publics et les redire
 La redirection de production est corrigée. Pour tester localement les emails, ajouter explicitement `http://localhost:4173/` dans https://supabase.com/dashboard/project/obpmyeuvjxujhtfjjixj/auth/url-configuration.
 
 Configurer le SMTP de production dans https://supabase.com/dashboard/project/obpmyeuvjxujhtfjjixj/auth/smtp : expéditeur validé par le fournisseur, hôte, port, utilisateur et mot de passe SMTP. Saisir les secrets directement dans Supabase, jamais dans le code client ou Git. Le service par défaut est limité aux membres de l’organisation et à un très petit nombre d’emails : https://supabase.com/docs/guides/auth/auth-smtp.
+
+Le fournisseur choisi est **Brevo** ; l’utilisateur a créé son compte et installé le plugin. Ses outils de compte ne sont pas encore exposés dans la session de travail, donc aucun expéditeur, domaine ou réglage SMTP Brevo n’a été validé à distance. Voici les valeurs à appliquer lorsque cet accès est disponible :
+
+| Champ Supabase SMTP | Valeur |
+| --- | --- |
+| Enable custom SMTP | Activé, une fois tous les champs renseignés |
+| Sender name | `SÉRIE.` |
+| Sender email address | Adresse d’expéditeur validée dans le compte Brevo |
+| Host | `smtp-relay.brevo.com` |
+| Port | `587` |
+| Username | Identifiant SMTP affiché dans Brevo → SMTP & API |
+| Password | Clé **SMTP** Brevo, à saisir directement dans Supabase |
+| Minimum interval per user | `60` secondes |
+
+Une clé API Brevo et une clé SMTP sont différentes. Aucun secret n’est requis dans Vercel pour ce branchement : Supabase envoie lui-même les messages Auth. Après activation, tester une inscription et une récupération avec une boîte contrôlée et vérifier les journaux transactionnels Brevo. [Procédure officielle](https://developers.brevo.com/docs/supabase-smtp-integration).
 
 Régler également le minimum serveur à huit caractères dans Authentication. Ne pas désactiver la confirmation d’email pour contourner une panne d’envoi.
 

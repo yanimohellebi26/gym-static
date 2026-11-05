@@ -41,3 +41,8 @@ ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 OTHER DEALINGS IN THE SOFTWARE.
 
 For more information, please refer to <https://unlicense.org>
+
+GOOGLE SIGN-IN ASSET
+Official Google Identity branding assets, Light / Square / Android + Web, 4x PNG.
+https://developers.google.com/identity/branding-guidelines
+https://developers.google.com/static/identity/images/signin-assets.zip
