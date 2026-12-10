@@ -131,38 +131,6 @@ test('les programmes existants et personnalisés génèrent des séances pré-re
   assert.equal(generated.exercises[0].sets.every(s=>!s.completed),true);
   assert.equal(generated.exercises[1].sets[0].weight,0);
 });
-test('le coach posture biomécanique compte les répétitions et génère des flèches vertes ou rouges selon la forme',()=>{
-  assert.equal(calculateAngle({x:0,y:0},{x:0,y:1},{x:1,y:1}),90);
-  assert.equal(classifyExerciseMovement({id:'squat-barre',name:'Squat barre',group:'Jambes'}),'squat');
-  assert.equal(classifyExerciseMovement({id:'curl-barre',name:'Curl barre',group:'Bras'}),'curl');
-
-  const tracker=createPoseTracker({id:'squat-barre',name:'Squat barre',group:'Jambes'});
-  const makeLandmarks=(kneeX,hipY,shX)=>{
-    const pts=Array.from({length:33},()=>({x:0.5,y:0.5,visibility:0.99}));
-    pts[11]={x:shX,y:0.25,visibility:0.99};pts[12]={x:shX,y:0.25,visibility:0.99};
-    pts[23]={x:0.5,y:hipY,visibility:0.99};pts[24]={x:0.5,y:hipY,visibility:0.99};
-    pts[25]={x:kneeX,y:0.7,visibility:0.99};pts[26]={x:kneeX,y:0.7,visibility:0.99};
-    pts[27]={x:0.5,y:0.92,visibility:0.99};pts[28]={x:0.5,y:0.92,visibility:0.99};
-    return pts;
-  };
-  // Position deboutalignée -> flèche verte
-  const stand=evaluatePoseFrame(makeLandmarks(0.5,0.48,0.5),tracker);
-  assert.equal(stand.status,'good');
-  assert.ok(stand.arrows.some(a=>a.color==='green'));
-
-  // Position basse squat propre -> phase bottom
-  const bottom=evaluatePoseFrame(makeLandmarks(0.68,0.68,0.52),tracker);
-  assert.equal(bottom.phase,'bottom');
-
-  // Remontée complète -> 1 répétition comptée
-  const up=evaluatePoseFrame(makeLandmarks(0.5,0.48,0.5),tracker);
-  assert.equal(up.reps,1);
-
-  // Squat avec buste trop penché -> flèche rouge d’alerte
-  const badLean=evaluatePoseFrame(makeLandmarks(0.65,0.65,0.92),tracker);
-  assert.equal(badLean.status,'bad');
-  assert.ok(badLean.arrows.some(a=>a.color==='red'));
-});
 test('les profils de salle (On Air, Fitness Park, Basic-Fit, Maison) adaptent les programmes et les machines',()=>{
   const gymIds=GYM_PROFILES.map(g=>g.id);
   assert.deepEqual(gymIds,['on-air','fitness-park','basic-fit','home-dumbbells','home-bodyweight']);

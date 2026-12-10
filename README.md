@@ -24,6 +24,8 @@ Les charges des haltères sont saisies par haltère ; 0 kg représente le poids 
 
 Images et licences : `dist/assets/media-credits.txt`. Les vidéos externes nécessitent Internet.
 
+Le **Coach mouvement** analyse la caméra ou une vidéo localement : repères de cadrage, angles visibles et comptage pour les mouvements pris en charge. Les autres exercices disposent de leur guide visuel. Voir [le fonctionnement, la couverture et les limites](docs/POSE-COACH.md).
+
 ## Tests de l’interface mobile
 
 `npm run test:mobile` exécute les parcours tactiles dans Chrome/Chromium et WebKit, avec un carnet fictif isolé. Installer d’abord les navigateurs de test avec `npx playwright install --with-deps chromium webkit`. Le rapport HTML et les captures sont produits dans `artifacts/mobile/`. Voir [la méthode de vérification mobile](docs/MOBILE-QA.md) pour les dimensions, les scénarios et les limites de l’émulation.

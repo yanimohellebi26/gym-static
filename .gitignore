@@ -3,6 +3,9 @@ node_modules/
 .openai/*.tar.gz
 .openai/*.tgz
 artifacts/
+# MediaPipe weights: fetched and checksum-verified by scripts/pose-model.mjs
+dist/models/*.task
+dist/models/*.download
 
 build/
 android/app/src/main/assets/public/

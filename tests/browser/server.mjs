@@ -4,7 +4,9 @@ import {build} from 'esbuild';
 import http from 'node:http';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import {ensurePoseModel} from '../../scripts/pose-model.mjs';
 const root=path.resolve('dist');
+await ensurePoseModel();
 const bundle=await build({entryPoints:['dist/app.js'],bundle:true,write:false,format:'esm',plugins:[{
   name:'isolated-ui-account',setup(builder){
     builder.onResolve({filter:/^\.\/account\.js$/},()=>({path:'ui-account',namespace:'fixture'}));
@@ -24,9 +26,16 @@ const authBundle=await build({entryPoints:['dist/app.js'],bundle:true,write:fals
   'process.env.SUPABASE_URL':JSON.stringify('https://auth.serie.test'),
   'process.env.SUPABASE_PUBLISHABLE_KEY':JSON.stringify('sb_publishable_isolated_auth_test')
 }});
-const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.jpg':'image/jpeg','.png':'image/png','.woff2':'font/woff2','.webmanifest':'application/manifest+json'};
+const types={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.wasm':'application/wasm','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.jpg':'image/jpeg','.png':'image/png','.woff2':'font/woff2','.webmanifest':'application/manifest+json'};
 http.createServer(async(req,res)=>{
   const url=new URL(req.url,'http://127.0.0.1');
+  if(url.pathname.startsWith('/vendor/mediapipe/')){
+    const vendorRoot=path.resolve('node_modules/@mediapipe/tasks-vision');
+    const file=path.resolve(vendorRoot,url.pathname.slice('/vendor/mediapipe/'.length));
+    if(!file.startsWith(vendorRoot+path.sep)){res.writeHead(403).end();return;}
+    try{const content=await fs.readFile(file);res.writeHead(200,{'Content-Type':types[path.extname(file)]||'application/octet-stream'}).end(content);}catch{res.writeHead(404).end();}
+    return;
+  }
   if(url.pathname==='/app.js'){res.writeHead(200,{'Content-Type':'text/javascript','Cache-Control':'no-store'}).end(bundle.outputFiles[0].contents);return;}
   if(url.pathname==='/auth-app.js'){res.writeHead(200,{'Content-Type':'text/javascript','Cache-Control':'no-store'}).end(authBundle.outputFiles[0].contents);return;}
   if(url.pathname==='/auth.html'){const html=(await fs.readFile(path.join(root,'index.html'),'utf8')).replace('./app.js','./auth-app.js');res.writeHead(200,{'Content-Type':'text/html','Cache-Control':'no-store'}).end(html);return;}

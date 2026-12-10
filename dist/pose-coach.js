@@ -1,336 +1,220 @@
-import { createPoseTracker, evaluatePoseFrame } from './domain.js';
+import {createPoseTracker,evaluatePoseFrame,resetPoseTracking} from './pose-analysis.js';
 
-const VISION_BUNDLE_URL = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs';
-const VISION_WASM_URL = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm';
-const POSE_MODEL_URL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
-
-const SKELETON_PAIRS = [
-  [11, 12], [11, 13], [13, 15], [12, 14], [14, 16],
-  [11, 23], [12, 24], [23, 24],
-  [23, 25], [25, 27], [24, 26], [26, 28]
-];
-
-let landmarkerPromise = null;
-let activeSession = null;
-
-async function getPoseLandmarker() {
-  if (!landmarkerPromise) {
-    landmarkerPromise = (async () => {
-      const vision = await import(VISION_BUNDLE_URL);
-      const fileset = await vision.FilesetResolver.forVisionTasks(VISION_WASM_URL);
-      return vision.PoseLandmarker.createFromOptions(fileset, {
-        baseOptions: {
-          modelAssetPath: POSE_MODEL_URL,
-          delegate: 'GPU'
-        },
-        runningMode: 'VIDEO',
-        numPoses: 1,
-        minPoseDetectionConfidence: 0.5,
-        minPosePresenceConfidence: 0.5,
-        minTrackingConfidence: 0.5
-      });
-    })().catch((err) => {
-      landmarkerPromise = null;
-      throw err;
-    });
-  }
-  return landmarkerPromise;
+const PAIRS=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]];
+let assetsPromise=null;
+let activeSession=null;
+function deadline(promise,ms,message) {
+  let timer;
+  return Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(message)),ms);})]).finally(()=>clearTimeout(timer));
 }
-
-function speakFrench(text, tracker, force = false) {
-  if (!text || !('speechSynthesis' in window)) return;
-  const now = Date.now();
-  const isRepNumber = /^\d+$/.test(text);
-  if (!force && !isRepNumber && (now - tracker.lastVoiceTimestamp < 4200 || tracker.lastVoiceMessage === text)) {
-    return;
+async function getAssets() {
+  if (!assetsPromise) {
+    assetsPromise=(async()=>{
+      const root=new URL('./',document.baseURI);
+      const bundle=new URL('vendor/mediapipe/vision_bundle.mjs',root).href;
+      const vision=await deadline(import(bundle),25000,'Le moteur de suivi n’a pas pu être chargé. Réessaie avec une connexion Internet.');
+      const [fileset,response]=await Promise.all([
+        deadline(vision.FilesetResolver.forVisionTasks(new URL('vendor/mediapipe/wasm',root).href),25000,'Le moteur de suivi ne répond pas.'),
+        fetch(new URL('models/pose_landmarker_lite.task',root),{signal:AbortSignal.timeout(30000)})
+      ]);
+      if (!response.ok) throw new Error('Modèle de suivi indisponible. Réessaie après avoir actualisé l’application.');
+      return {vision,fileset,model:new Uint8Array(await response.arrayBuffer())};
+    })().catch(error=>{assetsPromise=null;throw error;});
   }
+  return assetsPromise;
+}
+async function createLandmarker(session,delegate='GPU') {
+  const {vision,fileset,model}=await getAssets();
+  if (!session.running) return null;
+  const create=async selected=>{
+    const pending=vision.PoseLandmarker.createFromOptions(fileset,{
+      baseOptions:{modelAssetBuffer:model,delegate:selected},runningMode:'VIDEO',numPoses:1,
+      minPoseDetectionConfidence:0.6,minPosePresenceConfidence:0.6,minTrackingConfidence:0.6
+    });
+    let expired=false;
+    pending.then(value=>{if(expired || !session.running)value.close();},()=>{});
+    let result;
+    try {result=await deadline(pending,30000,'Initialisation trop longue. Réessaie ou utilise un autre navigateur.');}
+    catch(error){expired=true;throw error;}
+    if(!session.running)return null;
+    session.delegate=selected;
+    return result;
+  };
+  try {return await create(delegate);}
+  catch(error){
+    if(delegate==='CPU'||!session.running)throw error;
+    session.onStatus?.('loading','Adaptation du suivi à cet appareil…');
+    return create('CPU');
+  }
+}
+function say(text,session) {
+  if (!session.voiceEnabled || !text || !window.speechSynthesis) return;
+  const now=performance.now(),tracker=session.tracker;
+  if (now-tracker.lastVoiceTimestamp<4000 && !/^\d+$/.test(text)) return;
   try {
     window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(text);
-    utter.lang = 'fr-FR';
-    utter.rate = 1.1;
-    window.speechSynthesis.speak(utter);
-    tracker.lastVoiceTimestamp = now;
-    tracker.lastVoiceMessage = text;
+    const utterance=new SpeechSynthesisUtterance(text);
+    utterance.lang='fr-FR';utterance.rate=1;
+    window.speechSynthesis.speak(utterance);tracker.lastVoiceTimestamp=now;
   } catch {}
 }
-
-function drawArrow(ctx, fromX, fromY, toX, toY, color, label, mirrored) {
-  const dx = toX - fromX;
-  const dy = toY - fromY;
-  const len = Math.hypot(dx, dy);
-  if (len < 6) return;
-
-  const angle = Math.atan2(dy, dx);
-  const headLen = Math.min(20, Math.max(12, len * 0.32));
-  const strokeColor = color === 'red' ? '#ff5a52' : '#c8f36b';
-  const glowColor = color === 'red' ? 'rgba(255, 90, 82, 0.35)' : 'rgba(200, 243, 107, 0.35)';
-
-  ctx.save();
-  ctx.strokeStyle = glowColor;
-  ctx.lineWidth = 12;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(fromX, fromY);
-  ctx.lineTo(toX, toY);
-  ctx.stroke();
-
-  ctx.strokeStyle = strokeColor;
-  ctx.fillStyle = strokeColor;
-  ctx.lineWidth = 5;
-  ctx.beginPath();
-  ctx.moveTo(fromX, fromY);
-  ctx.lineTo(toX, toY);
-  ctx.stroke();
-
-  ctx.beginPath();
-  ctx.moveTo(toX, toY);
-  ctx.lineTo(toX - headLen * Math.cos(angle - Math.PI / 6), toY - headLen * Math.sin(angle - Math.PI / 6));
-  ctx.lineTo(toX - headLen * Math.cos(angle + Math.PI / 6), toY - headLen * Math.sin(angle + Math.PI / 6));
-  ctx.closePath();
-  ctx.fill();
-
-  if (label) {
-    ctx.save();
-    if (mirrored) {
-      ctx.translate(toX, toY);
-      ctx.scale(-1, 1);
-      ctx.translate(-toX, -toY);
-    }
-    ctx.font = '700 12px DM, Arial, sans-serif';
-    const textWidth = ctx.measureText(label).width;
-    const padX = 8;
-    const boxW = textWidth + padX * 2;
-    const boxH = 24;
-    const bx = Math.max(8, Math.min(ctx.canvas.width - boxW - 8, toX - boxW / 2));
-    const by = Math.max(8, Math.min(ctx.canvas.height - boxH - 8, toY - 30));
-
-    ctx.fillStyle = color === 'red' ? 'rgba(42, 14, 14, 0.92)' : 'rgba(22, 31, 15, 0.92)';
-    ctx.strokeStyle = strokeColor;
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.roundRect(bx, by, boxW, boxH, 6);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.fillStyle = strokeColor;
-    ctx.textBaseline = 'middle';
-    ctx.fillText(label, bx + padX, by + boxH / 2);
-    ctx.restore();
-  }
-  ctx.restore();
-}
-
-function drawPoseOverlay(ctx, landmarks, evaluation, mirrored) {
-  const w = ctx.canvas.width;
-  const h = ctx.canvas.height;
-  ctx.clearRect(0, 0, w, h);
-  if (!landmarks || !landmarks.length) return;
-
-  ctx.save();
-  if (mirrored) {
-    ctx.translate(w, 0);
-    ctx.scale(-1, 1);
-  }
-
-  // Base skeleton lines
-  ctx.lineWidth = 3;
-  ctx.strokeStyle = 'rgba(241, 243, 233, 0.28)';
-  for (const [a, b] of SKELETON_PAIRS) {
-    const pa = landmarks[a], pb = landmarks[b];
-    if (!pa || !pb || (pa.visibility ?? 1) < 0.3 || (pb.visibility ?? 1) < 0.3) continue;
-    ctx.beginPath();
-    ctx.moveTo(pa.x * w, pa.y * h);
-    ctx.lineTo(pb.x * w, pb.y * h);
-    ctx.stroke();
-  }
-
-  // Highlighted biomechanical segments (green = good alignment, red = fault)
-  for (const seg of evaluation.segments || []) {
-    const pa = landmarks[seg.a], pb = landmarks[seg.b];
-    if (!pa || !pb) continue;
-    ctx.lineWidth = seg.ok ? 6 : 7;
-    ctx.lineCap = 'round';
-    ctx.strokeStyle = seg.ok ? '#c8f36b' : '#ff5a52';
-    ctx.beginPath();
-    ctx.moveTo(pa.x * w, pa.y * h);
-    ctx.lineTo(pb.x * w, pb.y * h);
-    ctx.stroke();
-  }
-
-  // Joints
-  for (const idx of [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28]) {
-    const p = landmarks[idx];
-    if (!p || (p.visibility ?? 1) < 0.3) continue;
-    ctx.fillStyle = '#151912';
-    ctx.strokeStyle = evaluation.status === 'bad' ? '#ff5a52' : '#c8f36b';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.arc(p.x * w, p.y * h, 6, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-  }
-
-  // Green & Red Correction Arrows
-  for (const arrow of evaluation.arrows || []) {
-    drawArrow(
-      ctx,
-      arrow.from.x * w,
-      arrow.from.y * h,
-      arrow.to.x * w,
-      arrow.to.y * h,
-      arrow.color,
-      arrow.label,
-      mirrored
-    );
-  }
-
-  // Live joint angle pill
-  if (evaluation.angleBadge) {
-    const { x, y, angle, label } = evaluation.angleBadge;
-    const px = x * w + 16;
-    const py = y * h;
-    ctx.save();
-    if (mirrored) {
-      ctx.translate(px, py);
-      ctx.scale(-1, 1);
-      ctx.translate(-px, -py);
-    }
-    const text = `${label} ${angle}°`;
-    ctx.font = '700 12px DM, Arial, sans-serif';
-    const tw = ctx.measureText(text).width + 14;
-    ctx.fillStyle = 'rgba(17, 19, 16, 0.88)';
-    ctx.strokeStyle = '#c8f36b';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.roundRect(px, py - 12, tw, 24, 6);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#f1f3e9';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(text, px + 7, py);
-    ctx.restore();
-  }
-
-  ctx.restore();
-}
-
-export function stopPoseCoach() {
-  if (!activeSession) return;
-  activeSession.running = false;
-  if (activeSession.rafId) cancelAnimationFrame(activeSession.rafId);
-  if (activeSession.stream) {
-    activeSession.stream.getTracks().forEach((t) => t.stop());
-  }
-  if (activeSession.videoEl) {
-    activeSession.videoEl.pause();
-    activeSession.videoEl.srcObject = null;
-    if (activeSession.objectUrl) URL.revokeObjectURL(activeSession.objectUrl);
-  }
-  try { window.speechSynthesis?.cancel(); } catch {}
-  activeSession = null;
-}
-
-export async function startPoseCoach({
-  exercise,
-  videoEl,
-  canvasEl,
-  facingMode = 'user',
-  videoFile = null,
-  voiceEnabled = true,
-  onUpdate,
-  onError
-}) {
-  stopPoseCoach();
-
-  const tracker = createPoseTracker(exercise);
-  const session = {
-    running: true,
-    rafId: null,
-    stream: null,
-    videoEl,
-    canvasEl,
-    objectUrl: null,
-    facingMode,
-    mirrored: !videoFile && facingMode === 'user',
-    voiceEnabled,
-    tracker
+// CSS mirrors the video; these mirrored canvas coordinates preserve readable text.
+export function drawPoseOverlay(ctx,landmarks,evaluation,mirrored=false) {
+  const {width:w,height:h}=ctx.canvas;
+  ctx.clearRect(0,0,w,h);
+  if (!landmarks?.length) return;
+  const point=i=>{const p=landmarks[i];return p&&{x:(mirrored?1-p.x:p.x)*w,y:p.y*h};};
+  const visible=i=>landmarks[i] && (landmarks[i].visibility??0)>=0.65;
+  const scale=Math.max(1,w/640);
+  const segment=(a,b,color,lineWidth)=>{
+    if(!visible(a)||!visible(b))return;
+    const pa=point(a),pb=point(b);
+    ctx.beginPath();ctx.moveTo(pa.x,pa.y);ctx.lineTo(pb.x,pb.y);
+    ctx.strokeStyle=color;ctx.lineWidth=lineWidth*scale;ctx.lineCap='round';ctx.stroke();
   };
-  activeSession = session;
-
+  PAIRS.forEach(([a,b])=>segment(a,b,'rgba(235,242,255,.5)',2));
+  for(const s of evaluation.segments||[])segment(s.a,s.b,s.ok?'#70e3ac':'#ffad66',4);
+  for(const i of new Set(PAIRS.flat())){
+    if(!visible(i))continue;
+    const p=point(i);ctx.beginPath();ctx.arc(p.x,p.y,4*scale,0,2*Math.PI);
+    ctx.fillStyle='#fff';ctx.fill();ctx.lineWidth=1.5*scale;ctx.strokeStyle='#172a3b';ctx.stroke();
+  }
+  if(evaluation.angleBadge){
+    const badge=evaluation.angleBadge,text=badge.angle+'°';
+    const x=Math.max(8,Math.min(w-70*scale,(mirrored?1-badge.x:badge.x)*w+12*scale));
+    const y=Math.max(24*scale,Math.min(h-8,badge.y*h));
+    ctx.font='600 '+16*scale+'px sans-serif';ctx.fillStyle='#142434';
+    ctx.fillRect(x,y-24*scale,60*scale,30*scale);ctx.fillStyle='#fff';ctx.fillText(text,x+8*scale,y-3*scale);
+  }
+}
+export function poseCoachErrorMessage(error) {
+  const messages={
+    NotAllowedError:'Accès à la caméra refusé. Autorise la caméra dans les réglages du navigateur, puis réessaie. Tu peux aussi importer une vidéo.',
+    NotFoundError:'Aucune caméra disponible. Branche une caméra ou importe une vidéo.',
+    NotReadableError:'La caméra est déjà utilisée ou indisponible. Ferme les autres applications qui l’utilisent puis réessaie.',
+    OverconstrainedError:'Cette caméra ne prend pas en charge le mode demandé. Essaie l’autre caméra.',
+    SecurityError:'La caméra nécessite une connexion sécurisée (HTTPS). Ouvre la version sécurisée de l’application.',
+    NotSupportedError:'Cette vidéo ne peut pas être lue. Essaie un fichier MP4 ou WebM compatible avec ton navigateur.',
+    TimeoutError:'Le chargement du modèle a expiré. Vérifie ta connexion puis réessaie.'
+  };
+  return messages[error?.name] || error?.message || 'Le suivi a été interrompu. Réessaie ou importe une vidéo.';
+}
+function dispose(session) {
+  if(!session)return;
+  session.running=false;cancelAnimationFrame(session.rafId);
+  session.cleanups.forEach(fn=>fn());session.cleanups=[];
+  session.stream?.getTracks().forEach(track=>track.stop());
+  session.videoEl.pause();session.videoEl.srcObject=null;
+  session.videoEl.removeAttribute('src');session.videoEl.load();
+  if(session.objectUrl)URL.revokeObjectURL(session.objectUrl);
+  try{session.landmarker?.close();}catch{}
+  session.landmarker=null;
+  session.canvasEl.getContext('2d')?.clearRect(0,0,session.canvasEl.width,session.canvasEl.height);
+  try{window.speechSynthesis?.cancel();}catch{}
+  if(activeSession===session)activeSession=null;
+}
+export function stopPoseCoach() {dispose(activeSession);}
+export async function startPoseCoach({exercise,videoEl,canvasEl,facingMode='user',videoFile=null,voiceEnabled=false,onUpdate,onStatus,onError}) {
+  stopPoseCoach();
+  const session={running:true,rafId:0,stream:null,videoEl,canvasEl,objectUrl:null,landmarker:null,
+    delegate:null,voiceEnabled,mirrored:!videoFile&&facingMode==='user',tracker:createPoseTracker(exercise),
+    cleanups:[],onStatus,onUpdate,lastVideoTime:-1,lastFrame:0};
+  activeSession=session;
+  const current=()=>session.running&&activeSession===session;
+  const fail=error=>{if(!current())return;dispose(session);onError?.(error);};
+  const listen=(target,event,fn)=>{target.addEventListener(event,fn);session.cleanups.push(()=>target.removeEventListener(event,fn));};
+  const emitNeutral=()=>onUpdate?.(evaluatePoseFrame(null,session.tracker));
   try {
-    const landmarker = await getPoseLandmarker();
-    if (!session.running) return null;
-
-    if (videoFile) {
-      session.objectUrl = URL.createObjectURL(videoFile);
-      videoEl.srcObject = null;
-      videoEl.src = session.objectUrl;
-      videoEl.loop = true;
-      videoEl.muted = true;
-      await videoEl.play();
+    if(!session.tracker.profile.supported)throw new Error('Utilise le guide visuel pour cet exercice : aucun comptage automatique n’est disponible.');
+    videoEl.muted=true;videoEl.playsInline=true;videoEl.loop=false;videoEl.controls=!!videoFile;
+    videoEl.classList.toggle('is-mirrored',session.mirrored);
+    onStatus?.('loading',videoFile?'Ouverture de la vidéo…':'Autorise l’accès à la caméra…');
+    if(videoFile){
+      if(videoFile.size>250*1024*1024)throw new Error('Choisis une vidéo de moins de 250 Mo.');
+      if(videoFile.type && !videoFile.type.startsWith('video/'))throw new Error('Choisis un fichier vidéo MP4, WebM ou MOV.');
+      session.objectUrl=URL.createObjectURL(videoFile);videoEl.src=session.objectUrl;
     } else {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: {
-          facingMode: { ideal: facingMode },
-          width: { ideal: 1280 },
-          height: { ideal: 720 }
-        },
-        audio: false
-      });
-      if (!session.running) {
-        stream.getTracks().forEach((t) => t.stop());
-        return null;
+      if(!window.isSecureContext)throw new DOMException('HTTPS requis','SecurityError');
+      if(!navigator.mediaDevices?.getUserMedia)throw new DOMException('Caméra indisponible','NotFoundError');
+      const pending=navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facingMode},width:{ideal:640},height:{ideal:480}},audio:false});
+      pending.then(stream=>{if(!current())stream.getTracks().forEach(track=>track.stop());},()=>{});
+      session.stream=await deadline(pending,45000,'Aucune réponse de la caméra. Vérifie son autorisation puis réessaie.');
+      if(!current())return null;
+      videoEl.srcObject=session.stream;
+      session.stream.getVideoTracks().forEach(track=>listen(track,'ended',()=>fail(new Error('La caméra a été déconnectée. Rebranche-la puis réessaie.'))));
+    }
+    listen(videoEl,'error',()=>fail(new DOMException('Vidéo illisible','NotSupportedError')));
+    await deadline(videoEl.play(),15000,'Impossible de démarrer la vidéo. Essaie un fichier MP4 ou une autre caméra.');
+    if(!current())return null;
+    if(videoFile)videoEl.pause();
+    onStatus?.('loading','Chargement du suivi sur cet appareil…');
+    session.landmarker=await createLandmarker(session);
+    if(!current())return null;
+    if(videoFile){
+      // The first inference compiles GPU/WASM kernels and can take seconds.
+      // Keep the clip paused until that warm-up finishes, or the media clock
+      // advances while JS is blocked and the first repetitions disappear.
+      if(videoEl.currentTime!==0){
+        await deadline(new Promise(resolve=>{
+          videoEl.addEventListener('seeked',resolve,{once:true});videoEl.currentTime=0;
+        }),10000,'Impossible de revenir au début de la vidéo.');
       }
-      session.stream = stream;
-      videoEl.srcObject = stream;
-      videoEl.muted = true;
+      if(!current())return null;
+      onStatus?.('loading','Préparation de l’analyse avant la lecture…');
+      try{session.landmarker.detectForVideo(videoEl,performance.now());}
+      catch(error){
+        if(session.delegate!=='GPU')throw error;
+        session.landmarker.close();session.landmarker=await createLandmarker(session,'CPU');
+        if(!current())return null;
+        session.landmarker.detectForVideo(videoEl,performance.now());
+      }
+      if(!current())return null;
       await videoEl.play();
     }
-
-    const ctx = canvasEl.getContext('2d');
-    let lastVideoTime = -1;
-
-    const loop = () => {
-      if (!session.running) return;
-      if (videoEl.readyState >= 2 && videoEl.videoWidth > 0) {
-        if (canvasEl.width !== videoEl.videoWidth || canvasEl.height !== videoEl.videoHeight) {
-          canvasEl.width = videoEl.videoWidth;
-          canvasEl.height = videoEl.videoHeight;
-        }
-        if (videoEl.currentTime !== lastVideoTime) {
-          lastVideoTime = videoEl.currentTime;
-          const result = landmarker.detectForVideo(videoEl, performance.now());
-          const landmarks = result?.landmarks?.[0] || null;
-          const evaluation = evaluatePoseFrame(landmarks, tracker);
-          drawPoseOverlay(ctx, landmarks, evaluation, session.mirrored);
-          if (session.voiceEnabled && evaluation.voiceAlert) {
-            speakFrench(evaluation.voiceAlert, tracker);
-          }
-          onUpdate?.(evaluation);
+    if(!current())return null;
+    const ctx=canvasEl.getContext('2d');
+    if(!ctx)throw new Error('Ce navigateur ne permet pas d’afficher le suivi. Essaie un autre navigateur.');
+    const status=()=>onStatus?.('running',videoFile?'Analyse de la vidéo':'Caméra active');
+    status();
+    listen(videoEl,'seeking',()=>{resetPoseTracking(session.tracker,true);session.lastVideoTime=-1;emitNeutral();ctx.clearRect(0,0,canvasEl.width,canvasEl.height);});
+    listen(videoEl,'pause',()=>{resetPoseTracking(session.tracker);onStatus?.(videoEl.ended?'ended':'paused',videoEl.ended?'Analyse terminée':'Vidéo en pause');});
+    listen(videoEl,'play',status);
+    listen(videoEl,'ended',()=>onStatus?.('ended','Analyse terminée — relire la vidéo remet le compteur à zéro.'));
+    listen(document,'visibilitychange',()=>{if(document.hidden&&current()){dispose(session);onStatus?.('stopped','Suivi arrêté pendant l’absence. Tu peux le relancer.');}});
+    listen(window,'pagehide',()=>dispose(session));
+    const loop=async timestamp=>{
+      if(!current())return;
+      if(!videoEl.paused && videoEl.readyState>=2 && videoEl.videoWidth && videoEl.currentTime!==session.lastVideoTime && timestamp-session.lastFrame>=80){
+        session.lastFrame=timestamp;session.lastVideoTime=videoEl.currentTime;
+        try {
+          videoEl.parentElement.style.aspectRatio=videoEl.videoWidth+'/'+videoEl.videoHeight;
+          if(canvasEl.width!==videoEl.videoWidth||canvasEl.height!==videoEl.videoHeight){canvasEl.width=videoEl.videoWidth;canvasEl.height=videoEl.videoHeight;}
+          const result=session.landmarker.detectForVideo(videoEl,performance.now());
+          const landmarks=result?.landmarks?.[0] || null;
+          const evaluation=evaluatePoseFrame(landmarks,session.tracker,{width:videoEl.videoWidth,height:videoEl.videoHeight,timestamp:videoFile?videoEl.currentTime*1000:timestamp});
+          drawPoseOverlay(ctx,landmarks,evaluation,session.mirrored);
+          say(evaluation.voiceAlert,session);onUpdate?.(evaluation);
+        } catch(error){
+          if(session.delegate==='GPU'){
+            session.landmarker.close();session.landmarker=null;
+            onStatus?.('loading','Adaptation du suivi à cet appareil…');
+            try{session.landmarker=await createLandmarker(session,'CPU');if(!current())return;resetPoseTracking(session.tracker);status();}
+            catch(fallbackError){fail(fallbackError);return;}
+          }else{fail(error);return;}
         }
       }
-      session.rafId = requestAnimationFrame(loop);
+      if(current())session.rafId=requestAnimationFrame(loop);
     };
-
-    session.rafId = requestAnimationFrame(loop);
+    session.rafId=requestAnimationFrame(loop);
     return session;
-  } catch (err) {
-    stopPoseCoach();
-    onError?.(err);
-    return null;
-  }
+  } catch(error){fail(error);return null;}
 }
-
 export function setPoseCoachVoice(enabled) {
-  if (activeSession) activeSession.voiceEnabled = enabled;
+  if(activeSession)activeSession.voiceEnabled=enabled;
+  if(!enabled)try{window.speechSynthesis?.cancel();}catch{}
 }
-
 export function resetPoseCoachCounter() {
-  if (activeSession?.tracker) {
-    activeSession.tracker.reps = 0;
-    activeSession.tracker.phase = 'ready';
-    activeSession.tracker.formScoreSum = 0;
-    activeSession.tracker.formSamples = 0;
-  }
+  if(!activeSession)return;
+  resetPoseTracking(activeSession.tracker,true);
+  activeSession.onUpdate?.(evaluatePoseFrame(null,activeSession.tracker));
 }

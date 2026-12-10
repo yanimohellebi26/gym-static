@@ -1,4 +1,5 @@
-const CACHE_NAME = 'serie-pwa-v12';
+const CACHE_NAME = 'serie-pwa-v13';
+const POSE_CACHE = 'serie-pose-v1-mp01014';
 const IMAGE_CACHE = 'serie-images-v2';
 
 const CORE_ASSETS = [
@@ -9,6 +10,7 @@ const CORE_ASSETS = [
   './domain.js',
   './dashboard.js',
   './pose-coach.js',
+  './pose-analysis.js',
   './manifest.webmanifest',
   './data/exercises.json',
   './assets/favicon.svg',
@@ -31,7 +33,7 @@ self.addEventListener('activate', (event) => {
     caches.keys().then((keys) =>
       Promise.all(
         keys
-          .filter((key) => key !== CACHE_NAME && key !== IMAGE_CACHE)
+          .filter((key) => key !== CACHE_NAME && key !== IMAGE_CACHE && key !== POSE_CACHE)
           .map((key) => caches.delete(key))
       )
     ).then(() => self.clients.claim())
@@ -46,6 +48,19 @@ self.addEventListener('fetch', (event) => {
 
   // Never intercept API routes or Supabase requests
   if (url.pathname.startsWith('/api/') || url.hostname.includes('supabase.co') || url.hostname.includes('googleapis.com')) {
+    return;
+  }
+
+  // Load the large local model lazily, then allow analysis offline. Failed model
+  // requests must stay failures, never become an image placeholder.
+  if (url.origin === self.location.origin && (url.pathname.includes('/models/') || url.pathname.includes('/vendor/mediapipe/'))) {
+    event.respondWith(caches.open(POSE_CACHE).then(async cache => {
+      const cached = await cache.match(request);
+      if (cached) return cached;
+      const response = await fetch(request);
+      if (response.ok) await cache.put(request, response.clone());
+      return response;
+    }));
     return;
   }
 

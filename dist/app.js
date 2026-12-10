@@ -4,7 +4,9 @@ import {exerciseRestSeconds,workoutRecap} from './training.js';
 import {connectAccount,saveAccount} from './account.js';
 import {weekActivity,nextRoutine,sessionCompletion} from './dashboard.js';
 import {STORAGE_KEY,uid,today,emptyState,newSet,newSession,completedSets,numberValue,validSet,lastPerformance,progression,duplicateSession,startTimer,remainingSeconds,pauseTimer,resumeTimer,parseBackup,makeBackup,loadState,normalizeText,buildMachineCatalogIndex,matchRecognizedExercises,validateCustomExercise,BUILTIN_PROGRAMS,sessionFromRoutine,validateProgram,GYM_PROFILES,getGymProfile,getGymMachineLabel,adaptProgramForGym,encodeShareCode,decodeShareCode} from './domain.js';
-import {startPoseCoach,stopPoseCoach,setPoseCoachVoice,resetPoseCoachCounter} from './pose-coach.js';
+import {startPoseCoach,stopPoseCoach,setPoseCoachVoice,resetPoseCoachCounter,poseCoachErrorMessage} from './pose-coach.js';
+
+import {getPoseProfile} from './pose-analysis.js';
 
 const GEMINI_KEY_STORAGE = 'serie.gemini_api_key.v1';
 
@@ -67,7 +69,7 @@ let progPickerFilters={search:'',group:'Tous',scope:'essential'};
 let progDraft=null,progRoutineIndex=0;
 let pendingSharedItem=null,activeShareContext=null;
 let scannerState={status:'idle',imageDataUrl:null,mimeType:'image/jpeg',error:null,missingKey:false,result:null,matchedExercises:[]};
-let poseCoachState={exerciseId:null,entryId:null,facingMode:'user',voiceEnabled:true,reps:0,formScore:100,videoFile:null};
+let poseCoachState={exerciseId:null,entryId:null,facingMode:'user',voiceEnabled:false,reps:0,videoFile:null,status:'idle'};
 let deferredInstallPrompt=null;
 let appConnected=false;
 const PWA_ONBOARDING_KEY='serie_pwa_onboarding_v1';
@@ -115,7 +117,7 @@ function openPwaInstallModal(showManualGuide=false){
       </div>
       <ul class="pwa-perks-list">
         <li>${icon('check')}<span>Ouverture instantanée depuis ton écran d’accueil</span></li>
-        <li>${icon('check')}<span>Coach Posture Live 3D &amp; Scanner IA de machines</span></li>
+        <li>${icon('check')}<span>Coach mouvement 3D &amp; Scanner IA de machines</span></li>
         <li>${icon('check')}<span>Fonctionne même quand le réseau de la salle capte mal</span></li>
       </ul>
       ${showManualGuide ? `<div class="pwa-manual-guide">
@@ -904,6 +906,7 @@ function catalogResults(){
 
 let modalOpener=null;
 function openModal(title,body,actions='',eyebrow='TON CARNET',kind='other'){
+  if(modalKind==='pose-coach')stopPoseCoach();
   if(!$('#modal').open)modalOpener=document.activeElement;
   modalKind=kind;$('#modal').dataset.kind=kind;$('#modal-content').innerHTML=`<header class="modal-header"><div class="sheet-grabber" aria-hidden="true"></div><div><h2 id="modal-title" tabindex="-1">${title}</h2></div><button class="icon-button" data-action="close-modal" aria-label="Fermer">${icon('close')}</button></header><div class="modal-body">${body}</div>${actions?`<footer class="modal-actions">${actions}</footer>`:''}`;
   if(!$('#modal').open)$('#modal').showModal();$('.modal-body').scrollTop=0;$('#modal-title').focus({preventScroll:true});
@@ -960,159 +963,124 @@ function exerciseModal(id, fromScanner=false){
   openModal(
     esc(ex.name),
     `<div id="exercise-media-stage">${exercisePhotosMarkup(ex)}</div><div class="muscle-tags">${ex.muscles.map(m=>`<span>${esc(m)}</span>`).join('')}<span>${esc(ex.equipment)}</span>${ex.englishName && ex.englishName !== ex.name ? `<span class="muted">${esc(ex.englishName)}</span>` : ''}</div><h3>Les bons repères</h3><ol class="steps">${ex.steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol><p class="exercise-tip">${icon('info')}<span>${esc(ex.tip)}</span></p><p class="source-note">Images : <a href="${esc(ex.sourceUrl)}" target="_blank" rel="noopener noreferrer">${esc(ex.sourceName||'Free Exercise DB')}</a> · Instructions en français.</p>`,
-    `${fromScanner?`<button class="button ghost" data-action="back-to-scanner">← Retour machine</button>`:''}<button class="button ghost" data-action="pose-coach" data-id="${ex.id}">${icon('camera')}Coach Posture Live</button><button class="button secondary" data-action="play-video" data-id="${ex.id}">${icon('play')}Voir la vidéo</button><button class="button primary" data-action="quick-add" data-id="${ex.id}">${icon('plus')}Ajouter à ma séance</button>`,
+    `${fromScanner?`<button class="button ghost" data-action="back-to-scanner">← Retour machine</button>`:''}<button class="button ghost" data-action="pose-coach" data-id="${ex.id}">${icon('camera')}Coach mouvement</button><button class="button secondary" data-action="play-video" data-id="${ex.id}">${icon('play')}Voir la vidéo</button><button class="button primary" data-action="quick-add" data-id="${ex.id}">${icon('plus')}Ajouter à ma séance</button>`,
     esc(ex.group).toUpperCase(),
     'exercise'
   );
 }
 
-// --- COACH POSTURE LIVE (CAMÉRA + SQUELETTE + FLÈCHES VERTES/ROUGES) ---
+// Camera coach: explicit setup, local analysis, and exercise-specific guidance.
 function poseCoachModalMarkup(ex){
+  const profile=getPoseProfile(ex);
+  const guide=`<details class="pose-reference" ${profile.supported?'':'open'}><summary>${icon('book')}Les positions de référence${icon('chevron')}</summary><div>${exercisePhotosMarkup(ex)}<ol class="steps">${ex.steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol><p class="exercise-tip">${icon('info')}<span>${esc(ex.tip)}</span></p></div></details>`;
+  if(!profile.supported)return `<div class="pose-coach-shell"><div class="pose-setup"><span class="pose-profile-label">GUIDE VISUEL</span><h3>Les repères pour ce mouvement</h3><p>${esc(profile.cue)}</p><p>Utilise les deux positions et les conseils ci-dessous pour comparer ton exécution.</p></div>${guide}</div>`;
   return `<div class="pose-coach-shell">
-    <div class="pose-toolbar">
-      <div class="pose-legend">
-        <span class="pose-legend-item good"><i class="dot-green"></i>Flèche verte = Bonne trajectoire</span>
-        <span class="pose-legend-item bad"><i class="dot-red"></i>Flèche rouge = Correction à faire</span>
-      </div>
-      <div class="pose-toolbar-actions">
-        <button class="button ghost small" data-action="pose-flip-camera">${icon('repeat')}${poseCoachState.facingMode==='user'?'Caméra avant':'Caméra arrière'}</button>
-        <button class="button ghost small" data-action="pose-upload-video">${icon('upload')}Analyser une vidéo</button>
-        <button class="button ${poseCoachState.voiceEnabled?'secondary':'ghost'} small" data-action="pose-toggle-voice">${poseCoachState.voiceEnabled?'🔊 Voix ON':'🔇 Voix OFF'}</button>
-        <button class="button ghost small" data-action="pose-reset">Réinitialiser</button>
-      </div>
-    </div>
-
+    <div class="pose-setup"><span class="pose-profile-label">${esc(profile.label)} · VUE ${profile.view==='front'?'DE FACE':'DE PROFIL'}</span><h3>Installe ton cadre</h3><p>${esc(profile.setup)}</p><p class="pose-local-note">${icon('lock')}La vidéo reste sur cet appareil.</p></div>
     <div class="pose-stage">
-      <video id="pose-video" playsinline muted></video>
-      <canvas id="pose-canvas"></canvas>
+      <video id="pose-video" playsinline muted aria-label="Aperçu de ton mouvement"></video>
+      <canvas id="pose-canvas" aria-hidden="true"></canvas>
       <div id="pose-loading-overlay" class="pose-loading-overlay">
-        <div class="scanner-spinner"></div>
-        <p>Initialisation de la caméra et du suivi squelette 3D…</p>
+        <span id="pose-spinner" class="scanner-spinner" hidden></span>
+        <span class="pose-camera-mark">${icon('camera')}</span>
+        <p id="pose-stage-message">Prêt quand tu l’es. Active la caméra ou choisis une vidéo.</p>
       </div>
+      <span id="pose-source-label" class="pose-source-label" hidden>Caméra active</span>
     </div>
-
-    <div id="pose-feedback-bar" class="pose-feedback-bar good">
-      <strong>Place-toi dans le cadre</strong> — Recule d’environ 1,5 à 2 mètres pour que tes articulations soient visibles.
+    <div class="pose-controls">
+      <button class="button primary" id="pose-start-btn" data-action="pose-start">${icon('camera')}Activer la caméra</button>
+      <button class="button secondary" data-action="pose-upload-video">${icon('upload')}Importer une vidéo</button>
+      <button class="button secondary" id="pose-stop-btn" data-action="pose-stop" hidden>${icon('pause')}Arrêter le suivi</button>
     </div>
-
+    <div id="pose-error" class="pose-error" role="alert" hidden></div>
+    <div class="pose-toolbar-actions">
+      <button class="button ghost small" data-action="pose-flip-camera">${icon('repeat')}${poseCoachState.facingMode==='user'?'Caméra avant':'Caméra arrière'}</button>
+      <button class="button ghost small" data-action="pose-toggle-voice" aria-pressed="${poseCoachState.voiceEnabled}">Voix ${poseCoachState.voiceEnabled?'activée':'désactivée'}</button>
+      <button class="button ghost small" data-action="pose-reset">Remettre à zéro</button>
+    </div>
+    <div id="pose-feedback-bar" class="pose-feedback-bar neutral" role="status">Le suivi attend le démarrage. ${esc(profile.cue)}</div>
     <div class="pose-metrics-grid">
-      <div class="pose-metric-box">
-        <small>RÉPÉTITIONS VALIDÉES</small>
-        <strong id="pose-reps">0</strong>
-      </div>
-      <div class="pose-metric-box">
-        <small>QUALITÉ POSTURE</small>
-        <strong id="pose-score">100%</strong>
-      </div>
-      <div class="pose-metric-box">
-        <small>AMPLITUDE DU MOUVEMENT</small>
-        <div class="pose-rom-bar"><span id="pose-rom-fill" style="width:0%"></span></div>
-        <strong id="pose-rom-text" style="font-size:13px">0%</strong>
-      </div>
-      <div class="pose-metric-box">
-        <small>ANGLE ARTICULAIRE</small>
-        <strong id="pose-angle">—°</strong>
-      </div>
+      <div class="pose-metric-box"><small>RÉPÉTITIONS DÉTECTÉES</small><strong id="pose-reps">0</strong><span>Cycle complet, aller + retour</span></div>
+      <div class="pose-metric-box"><small>ANGLE OBSERVÉ</small><strong id="pose-angle">—</strong><span id="pose-phase">En attente</span></div>
     </div>
+    <div class="pose-range"><div><span>Progression du mouvement</span><strong id="pose-rom-text">—</strong></div><div class="pose-rom-bar"><span id="pose-rom-fill" style="width:0%"></span></div></div>
+    <ul id="pose-checks" class="pose-checks"></ul>
+    <p class="pose-limit">Le suivi mesure les articulations visibles. Il ne certifie pas la bonne exécution, la position du dos ou la sécurité de la charge.</p>
+    ${guide}
   </div>`;
 }
-
 function updatePoseCoachHud(ev){
-  const loading = $('#pose-loading-overlay');
-  if (loading && !loading.hidden) loading.hidden = true;
-  poseCoachState.reps = ev.reps;
-  poseCoachState.formScore = ev.formScore;
-
-  const repsEl = $('#pose-reps');
-  if (repsEl) repsEl.textContent = String(ev.reps);
-  const scoreEl = $('#pose-score');
-  if (scoreEl) scoreEl.textContent = `${ev.formScore}%`;
-  const romFill = $('#pose-rom-fill');
-  if (romFill) romFill.style.width = `${ev.romPercent}%`;
-  const romText = $('#pose-rom-text');
-  if (romText) romText.textContent = `${ev.romPercent}%`;
-  const angleEl = $('#pose-angle');
-  if (angleEl) angleEl.textContent = ev.detected ? `${ev.angle}°` : '—°';
-
-  const bar = $('#pose-feedback-bar');
-  if (bar) {
-    bar.className = `pose-feedback-bar ${ev.status || 'good'}`;
-    bar.innerHTML = `<strong>${ev.status === 'bad' ? '⚠️ Correction :' : ev.status === 'warn' ? '💡 Repère :' : '✓ Posture OK :'}</strong> ${esc(ev.feedback)}`;
-  }
-  const saveBtn = $('#pose-save-reps-btn');
-  if (saveBtn) {
-    saveBtn.innerHTML = `${icon('check')}Valider ${ev.reps} rép. dans ma série`;
+  if(modalKind!=='pose-coach')return;
+  poseCoachState.reps=ev.reps;
+  const repsEl=$('#pose-reps');if(repsEl)repsEl.textContent=String(ev.reps);
+  const angleEl=$('#pose-angle');if(angleEl)angleEl.textContent=ev.detected?`${ev.angle}°`:'—';
+  const romFill=$('#pose-rom-fill');if(romFill)romFill.style.width=`${ev.romPercent??0}%`;
+  const romText=$('#pose-rom-text');if(romText)romText.textContent=ev.romPercent===null?'—':`${ev.romPercent}%`;
+  const phases={waiting:'Position de départ',calibrating:'Cadrage en cours',ready:'Prêt · commence le mouvement',moving:'Mouvement en cours',target:'Amplitude atteinte · retour'};
+  const phase=$('#pose-phase');if(phase)phase.textContent=phases[ev.phase]||'En attente';
+  const bar=$('#pose-feedback-bar');
+  if(bar){bar.className=`pose-feedback-bar ${ev.status}`;bar.textContent=ev.feedback;}
+  const checks=$('#pose-checks');
+  if(checks)checks.innerHTML=(ev.checks||[]).map(c=>`<li class="${c.ok?'tracked':'attention'}">${icon(c.ok?'check':'info')}${esc(c.label)}</li>`).join('');
+  const saveBtn=$('#pose-save-reps-btn');
+  if(saveBtn){saveBtn.disabled=!Number.isInteger(ev.reps)||ev.reps<1;saveBtn.textContent=`Reporter ${ev.reps} rép. dans ma série`;}
+}
+function updatePoseCoachStatus(status,message){
+  if(modalKind!=='pose-coach')return;
+  poseCoachState.status=status;
+  const busy=status==='loading',active=['loading','running','paused','ended'].includes(status);
+  const loading=$('#pose-loading-overlay');if(loading)loading.hidden=status!=='idle'&&status!=='loading';
+  const spinner=$('#pose-spinner');if(spinner)spinner.hidden=!busy;
+  const mark=$('.pose-camera-mark');if(mark)mark.hidden=busy;
+  const stageMessage=$('#pose-stage-message');if(stageMessage)stageMessage.textContent=message;
+  const source=$('#pose-source-label');if(source){source.hidden=!['running','paused','ended'].includes(status);source.textContent=message;}
+  const start=$('#pose-start-btn');if(start){start.hidden=active;start.textContent=status==='error'?'Réessayer':poseCoachState.videoFile?'Relancer la vidéo':'Activer la caméra';}
+  const stop=$('#pose-stop-btn');if(stop)stop.hidden=!active;
+  if(['stopped','paused','ended'].includes(status)){
+    const bar=$('#pose-feedback-bar');if(bar){bar.className='pose-feedback-bar neutral';bar.textContent=message;}
   }
 }
-
 async function launchPoseCoachStream(){
-  const ex = byId.get(poseCoachState.exerciseId);
-  const videoEl = $('#pose-video');
-  const canvasEl = $('#pose-canvas');
-  if (!ex || !videoEl || !canvasEl) return;
-
-  const loading = $('#pose-loading-overlay');
-  if (loading) loading.hidden = false;
-
+  const ex=byId.get(poseCoachState.exerciseId),videoEl=$('#pose-video'),canvasEl=$('#pose-canvas');
+  if(!ex||!videoEl||!canvasEl)return;
+  const current=()=>modalKind==='pose-coach'&&$('#pose-video')===videoEl;
+  $('#pose-error').hidden=true;
+  updatePoseCoachHud({reps:0,detected:false,angle:null,romPercent:null,phase:'waiting',status:'neutral',feedback:'En attente du suivi…',checks:[]});
   await startPoseCoach({
-    exercise: ex,
-    videoEl,
-    canvasEl,
-    facingMode: poseCoachState.facingMode,
-    videoFile: poseCoachState.videoFile,
-    voiceEnabled: poseCoachState.voiceEnabled,
-    onUpdate: updatePoseCoachHud,
-    onError: (err) => {
-      if (loading) loading.hidden = true;
-      const bar = $('#pose-feedback-bar');
-      if (bar) {
-        bar.className = 'pose-feedback-bar bad';
-        bar.innerHTML = `<strong>Caméra indisponible :</strong> ${esc(err?.message || 'Autorise l’accès à la caméra ou importe une vidéo filmée.')}`;
-      }
+    exercise:ex,videoEl,canvasEl,facingMode:poseCoachState.facingMode,videoFile:poseCoachState.videoFile,voiceEnabled:poseCoachState.voiceEnabled,
+    onStatus:(status,message)=>{if(current())updatePoseCoachStatus(status,message);},
+    onUpdate:ev=>{if(current())updatePoseCoachHud(ev);},
+    onError:error=>{
+      if(!current())return;
+      updatePoseCoachStatus('error','Suivi indisponible');
+      const message=poseCoachErrorMessage(error),errorEl=$('#pose-error');
+      errorEl.textContent=message;errorEl.hidden=false;
+      $('#pose-feedback-bar').textContent='Aucune analyse en cours.';
     }
   });
 }
-
-function openPoseCoachModal(exerciseId, entryId = null, videoFile = null){
-  const ex = byId.get(exerciseId) || scannerState.matchedExercises.find(e => e.id === exerciseId);
-  if (!ex) return;
-  if (!byId.has(ex.id)) registerCustomExercise(ex);
-  poseCoachState = {
-    exerciseId: ex.id,
-    entryId,
-    facingMode: poseCoachState.facingMode || 'user',
-    voiceEnabled: poseCoachState.voiceEnabled ?? true,
-    reps: 0,
-    formScore: 100,
-    videoFile
-  };
+function openPoseCoachModal(exerciseId,entryId=null,videoFile=null){
+  const ex=byId.get(exerciseId)||scannerState.matchedExercises.find(e=>e.id===exerciseId);
+  if(!ex)return;
+  if(!byId.has(ex.id))registerCustomExercise(ex);
+  poseCoachState={exerciseId:ex.id,entryId,facingMode:poseCoachState.facingMode||'user',voiceEnabled:poseCoachState.voiceEnabled??false,reps:0,videoFile,status:'idle'};
+  const supported=getPoseProfile(ex).supported;
   openModal(
-    `Coach Posture · ${esc(ex.name)}`,
-    poseCoachModalMarkup(ex),
-    `<button class="button ghost" data-action="close-modal">Fermer</button>${entryId ? `<button class="button primary" id="pose-save-reps-btn" data-action="pose-save-set">${icon('check')}Valider 0 rép. dans ma série</button>` : `<button class="button primary" data-action="quick-add" data-id="${esc(ex.id)}">${icon('plus')}Ajouter à ma séance</button>`}`,
-    'ANALYSE BIOMÉCANIQUE EN DIRECT',
-    'pose-coach'
+    `Coach mouvement · ${esc(ex.name)}`,poseCoachModalMarkup(ex),
+    `<button class="button ghost" data-action="exercise" data-id="${esc(ex.id)}">Retour à l’exercice</button>${entryId&&supported?`<button class="button primary" id="pose-save-reps-btn" data-action="pose-save-set" disabled>Reporter 0 rép. dans ma série</button>`:!entryId?`<button class="button primary" data-action="quick-add" data-id="${esc(ex.id)}">${icon('plus')}Ajouter à ma séance</button>`:''}`,
+    'TON MOUVEMENT EN DIRECT','pose-coach'
   );
-  launchPoseCoachStream();
+  if(videoFile&&supported)launchPoseCoachStream();
 }
-
 function savePoseCoachRepsToSet(){
-  const entry = getEntry(poseCoachState.entryId);
-  if (!entry) { closeModal(); return; }
-  const targetSet = entry.sets.find(s => !s.completed) || entry.sets.at(-1);
-  if (!targetSet) { closeModal(); return; }
-  const reps = Math.max(1, poseCoachState.reps || 1);
-  targetSet.reps = reps;
-  const ex = byId.get(entry.exerciseId);
-  if (targetSet.weight === null && ex?.weightMode === 'bodyweight') targetSet.weight = 0;
-  if (validSet(targetSet) && !targetSet.completed) {
-    targetSet.completed = true;
-    if (!editing && state.settings.autoRest) state.timer = startTimer(state.settings.restSeconds);
-  }
-  changed();
-  closeModal();
-  render();
-  toast(`${reps} répétition${reps > 1 ? 's' : ''} enregistrée${reps > 1 ? 's' : ''} (score posture : ${poseCoachState.formScore}%).`);
+  const entry=getEntry(poseCoachState.entryId),reps=poseCoachState.reps;
+  if(!entry||!Number.isInteger(reps)||reps<1)return;
+  const targetSet=entry.sets.find(s=>!s.completed);
+  if(!targetSet){toast('Toutes les séries sont déjà terminées. Ajoute une série pour reporter ces répétitions.');return;}
+  targetSet.reps=reps;
+  const ex=byId.get(entry.exerciseId);
+  if(targetSet.weight===null&&ex?.weightMode==='bodyweight')targetSet.weight=0;
+  changed();closeModal();render();
+  toast(`${reps} répétition${reps>1?'s':''} reportée${reps>1?'s':''}. Vérifie puis coche ta série.`);
 }
 
 let pendingExercises=new Set();
@@ -1930,10 +1898,18 @@ document.addEventListener('click',event=>{
     case 'save-program':saveProgramDraft();break;
     case 'exercise':exerciseModal(id,false);break;
     case 'pose-coach':openPoseCoachModal(id,button.dataset.entry||null,null);break;
-    case 'pose-flip-camera':poseCoachState.facingMode=poseCoachState.facingMode==='user'?'environment':'user';poseCoachState.videoFile=null;openPoseCoachModal(poseCoachState.exerciseId,poseCoachState.entryId,null);break;
+    case 'pose-start':launchPoseCoachStream();break;
+    case 'pose-stop':stopPoseCoach();updatePoseCoachStatus('stopped','Suivi arrêté. Les répétitions détectées sont conservées.');break;
+    case 'pose-flip-camera':{
+      const running=['loading','running','paused','ended'].includes(poseCoachState.status);
+      stopPoseCoach();poseCoachState.facingMode=poseCoachState.facingMode==='user'?'environment':'user';poseCoachState.videoFile=null;
+      openPoseCoachModal(poseCoachState.exerciseId,poseCoachState.entryId);
+      if(running)launchPoseCoachStream();
+      break;
+    }
     case 'pose-upload-video':$('#pose-video-file').value='';$('#pose-video-file').click();break;
-    case 'pose-toggle-voice':poseCoachState.voiceEnabled=!poseCoachState.voiceEnabled;setPoseCoachVoice(poseCoachState.voiceEnabled);button.textContent=poseCoachState.voiceEnabled?'🔊 Voix ON':'🔇 Voix OFF';button.classList.toggle('secondary',poseCoachState.voiceEnabled);button.classList.toggle('ghost',!poseCoachState.voiceEnabled);break;
-    case 'pose-reset':resetPoseCoachCounter();poseCoachState.reps=0;$('#pose-reps').textContent='0';break;
+    case 'pose-toggle-voice':poseCoachState.voiceEnabled=!poseCoachState.voiceEnabled;setPoseCoachVoice(poseCoachState.voiceEnabled);button.textContent=poseCoachState.voiceEnabled?'Voix activée':'Voix désactivée';button.setAttribute('aria-pressed',String(poseCoachState.voiceEnabled));break;
+    case 'pose-reset':resetPoseCoachCounter();updatePoseCoachHud({reps:0,detected:false,angle:null,romPercent:null,phase:'waiting',status:'neutral',feedback:'Compteur remis à zéro. Reprends la position de départ.',checks:[]});break;
     case 'pose-save-set':savePoseCoachRepsToSet();break;
     case 'play-video':playExerciseVideo(id);break;
     case 'show-photos':showExercisePhotos(id);break;
@@ -2108,7 +2084,7 @@ document.addEventListener('change',async event=>{
       toast(error.message||'Impossible de charger la photo.');
     }
   }
-  if(el.id==='pose-video-file'&&el.files[0]){
+  if(el.id==='pose-video-file'&&el.files[0]&&modalKind==='pose-coach'){
     openPoseCoachModal(poseCoachState.exerciseId,poseCoachState.entryId,el.files[0]);
   }
 });

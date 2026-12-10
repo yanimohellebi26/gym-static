@@ -1591,3 +1591,57 @@ dialog { border-top-left-radius: 22px; border-top-right-radius: 22px; }
 @media (max-height: 540px) {
   .catalog-controls, #modal .catalog-controls { position: static; }
 }
+
+/* Movement coach */
+#modal[data-kind="pose-coach"] { width: min(680px, calc(100% - 32px)); }
+.pose-coach-shell { gap: 16px; }
+.pose-coach-shell [hidden] { display: none !important; }
+.pose-setup { padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel2); }
+.pose-profile-label { display: block; color: var(--accent); font-size: 10px; font-weight: 700; letter-spacing: .06em; margin-bottom: 8px; }
+.pose-setup h3 { font-size: 18px; margin: 0 0 6px; }
+.pose-setup p { font-size: 13px; line-height: 1.6; color: var(--muted); }
+.pose-local-note { display: flex; align-items: center; gap: 6px; margin-top: 10px; }
+.pose-local-note svg { width: 14px; height: 14px; }
+.pose-stage { min-height: 0; aspect-ratio: 4/3; background: #142434; border-radius: 12px; }
+.pose-stage video { width: 100%; height: 100%; object-fit: contain; }
+.pose-stage video.is-mirrored { transform: scaleX(-1); }
+.pose-loading-overlay { background: #142434d9; gap: 12px; pointer-events: none; }
+.pose-loading-overlay .scanner-spinner { margin: 0; }
+.pose-camera-mark { display: grid; place-items: center; width: 54px; height: 54px; border: 1px solid #668098; border-radius: 50%; color: #c1d6e9; }
+.pose-camera-mark svg { width: 25px; height: 25px; }
+.pose-source-label { position: absolute; top: 10px; left: 10px; right: 10px; width: fit-content; padding: 6px 9px; background: #142434db; color: #fff; border-radius: 6px; font-size: 11px; pointer-events: none; }
+.pose-controls { display: flex; gap: 8px; flex-wrap: wrap; }
+.pose-controls > button { flex: 1 1 180px; }
+.pose-toolbar-actions { gap: 4px; }
+.pose-toolbar-actions .button { font-size: 12px; min-height: 44px; padding: 8px 10px; }
+.pose-feedback-bar { line-height: 1.6; border-left: 3px solid #b3c6db; border-radius: 0 8px 8px 0; }
+.pose-feedback-bar.tracking { background: #eaf4fc; color: #194777; border-color: #3580d0; }
+.pose-feedback-bar.warn { background: #fff4e5; color: #79490f; border-color: #d38b29; }
+.pose-feedback-bar.neutral { background: var(--panel2); color: var(--muted); }
+.pose-error { padding: 14px; border-radius: 8px; color: #8f2732; background: #fff0f1; font-size: 13px; line-height: 1.6; }
+.pose-metrics-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+.pose-metric-box { padding: 15px; border-radius: 10px; }
+.pose-metric-box small { font-size: 10px; line-height: 1.5; }
+.pose-metric-box strong { font-size: 32px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.pose-metric-box > span { display: block; font-size: 11px; color: var(--muted); margin-top: 5px; line-height: 1.5; }
+.pose-range > div:first-child { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--muted); }
+.pose-rom-bar { margin-top: 8px; height: 6px; }
+.pose-rom-bar > span { transition: width .15s linear; }
+.pose-checks { display: flex; flex-wrap: wrap; gap: 8px 14px; list-style: none; padding: 0; margin: 0; }
+.pose-checks:empty { display: none; }
+.pose-checks li { display: flex; align-items: center; gap: 5px; font-size: 12px; }
+.pose-checks li.tracked { color: #246241; }
+.pose-checks li.attention { color: #79490f; }
+.pose-checks svg { width: 15px; height: 15px; }
+.pose-limit { font-size: 11px; line-height: 1.6; color: var(--muted); }
+.pose-reference { border-top: 1px solid var(--line); padding-top: 4px; }
+.pose-reference summary { display: flex; align-items: center; gap: 8px; min-height: 48px; cursor: pointer; font-size: 13px; font-weight: 600; list-style: none; }
+.pose-reference summary::-webkit-details-marker { display: none; }
+.pose-reference summary > svg:last-child { margin-left: auto; width: 16px; }
+.pose-reference[open] summary > svg:last-child { transform: rotate(90deg); }
+.pose-reference > div { padding-top: 8px; }
+@media(max-width:600px) {
+  #modal[data-kind="pose-coach"] { width: 100%; }
+  .pose-controls > button { flex-basis: 100%; }
+  .pose-toolbar-actions .button { flex: 1 1 auto; }
+}
