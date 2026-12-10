@@ -14,7 +14,20 @@ Consulter **[DEPLOYMENT.md](DEPLOYMENT.md)** pour créer la base, configurer les
 
 Installer les dépendances avec `npm install`, copier `.env.example` vers `.env.local`, puis renseigner l’URL Supabase et la clé publique. Lancer `npm run dev`. `npm run build` produit `build/` pour Vercel.
 
-`npm test` vérifie les règles du carnet ; `npm run check` vérifie le catalogue et les médias. Les tests d’authentification et des politiques RLS doivent être exécutés sur le projet Supabase configuré, selon la liste du guide de déploiement.
+Les tests d’authentification et des politiques RLS sur la vraie base doivent être exécutés sur le projet Supabase configuré, selon la liste du guide de déploiement.
+
+## Tests
+
+```sh
+npm ci
+npm test              # 59 tests unitaires (node:test) : carnet, séances, auth Google, hors ligne, coach mouvement
+npm run check         # syntaxe JS, catalogue de 646 exercices, médias, manifeste PWA, empreinte du modèle de pose
+npm run build         # build statique dans build/ (exige SUPABASE_URL et SUPABASE_PUBLISHABLE_KEY)
+npx playwright install --with-deps chromium webkit
+npm run test:mobile   # 57 parcours navigateur × 5 configurations (Chrome 320/360/390/430 px, WebKit 390 px)
+```
+
+Pour une seule configuration : `npx playwright test --project=chrome-390`. Les tests navigateur n’utilisent ni compte ni réseau de production : `tests/browser/server.mjs` remplace le module de compte par un carnet fictif en mémoire, et les échanges Supabase des tests d’authentification sont interceptés.
 
 ## Données
 
@@ -28,4 +41,4 @@ Le **Coach mouvement** analyse la caméra ou une vidéo localement : repères de
 
 ## Tests de l’interface mobile
 
-`npm run test:mobile` exécute les parcours tactiles dans Chrome/Chromium et WebKit, avec un carnet fictif isolé. Installer d’abord les navigateurs de test avec `npx playwright install --with-deps chromium webkit`. Le rapport HTML et les captures sont produits dans `artifacts/mobile/`. Voir [la méthode de vérification mobile](docs/MOBILE-QA.md) pour les dimensions, les scénarios et les limites de l’émulation.
+Le rapport HTML Playwright et les captures sont produits dans `artifacts/mobile/` (non versionné). Voir [la méthode de vérification mobile](docs/MOBILE-QA.md) pour les dimensions, les scénarios et les limites de l’émulation.
