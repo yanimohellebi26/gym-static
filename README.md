@@ -6,6 +6,10 @@ Carnet de musculation pensé pour le téléphone : préparer ses routines, noter
 
 **Démo : [gym-static-kohl.vercel.app](https://gym-static-kohl.vercel.app)** — il faut créer un compte (email ou Google) ; chaque carnet est privé. La démo suit la branche `main`.
 
+![Écrans Entraînement, Séance en cours, Progression et Coach mouvement](docs/images/serie-ecrans.png)
+
+*Captures prises par les tests Playwright (Chrome, 390 px) sur un carnet fictif ; composition : `scripts/readme-images.py`. Sur le dernier écran, le coach détecte la personne d'une photo du catalogue (test du modèle réel) : ce n'est pas une mesure de fiabilité du comptage.*
+
 ## Fonctionnalités
 
 - **Séance** : séries kg × répétitions avec rappel de la séance précédente, validation série par série, minuteur de repos par exercice (notification native sur Android / iOS), sommaire de la séance, bilan et records à la fin.
