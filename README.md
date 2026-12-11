@@ -1,5 +1,7 @@
 # SÉRIE. — Ton carnet de salle
 
+[![CI](https://github.com/yanimohellebi26/gym-static/actions/workflows/ci.yml/badge.svg)](https://github.com/yanimohellebi26/gym-static/actions/workflows/ci.yml)
+
 Application en français avec 646 exercices, dont 30 essentiels illustrés localement, suivi des séries, répétitions, charges, repos, historique et progression.
 
 L’écran Entraînement donne accès à la séance libre et aux routines. L’interface claire utilise des listes d’exercices, un tableau de séries et une navigation basse sur mobile. L’activité de la semaine est dans Historique ; les records et graphiques sont dans Progression. Voir [les choix UX et les références](docs/UX.md).

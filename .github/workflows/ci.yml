@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  push:
+    branches: [main, portfolio-upgrade]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# Public placeholders only: the build refuses anything but an HTTPS URL and an
+# sb_publishable_ key. No real Supabase project is contacted by these jobs.
+env:
+  SUPABASE_URL: https://ci-placeholder.supabase.co
+  SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
+
+jobs:
+  check:
+    name: Unit tests, catalogue check and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Unit tests
+        run: npm test
+      - name: JavaScript, catalogue, media and model checksum
+        run: npm run check
+      - name: Production build
+        run: npm run build
+
+  browser:
+    name: Mobile browser tests (Chrome 390 px)
+    runs-on: ubuntu-latest
+    needs: check
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Playwright browser
+        run: npx playwright install --with-deps chromium
+      - name: Playwright (isolated notebook, no network)
+        run: npx playwright test --project=chrome-390
+      - name: Upload report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: artifacts/mobile/
+          retention-days: 7
