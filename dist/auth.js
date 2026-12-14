@@ -102,10 +102,13 @@ export function createAccountGate(client,{storageKey,projectUrl,publishableKey,a
       <button class="text-button" type="button" id="back-signin" data-mode="signin">Retour à la connexion</button>
       <button class="text-button" type="button" id="account-signout">Se déconnecter</button>
     </div>
+    <button class="button secondary account-visitor" type="button" id="account-visitor">Explorer en visiteur</button>
     <p class="account-footer">Tes séances. Tes progrès. Ton carnet.</p>
   </div>`;
   document.body.append(overlay);
   const $=selector=>overlay.querySelector(selector);
+  // Sans compte : carnet de démonstration (voir demo.js), rien n'est écrit dans Supabase.
+  $('#account-visitor').addEventListener('click',()=>{try{sessionStorage.setItem('serie.visiteur','1');}catch{}location.reload();});
   const form=$('form'),email=form.elements.email,password=form.elements.password,confirmation=form.elements.confirm,submit=$('[type=submit]');
   let resolveSession;
   const session=new Promise(resolve=>{resolveSession=resolve;});

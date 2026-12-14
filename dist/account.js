@@ -1,11 +1,26 @@
 import {createClient} from '@supabase/supabase-js';
 import {emptyState,validateState,STORAGE_KEY} from './domain.js';
 import {createAccountGate,accountFetch} from './auth.js';
+import {visitorRequested,demoState,leaveVisitor} from './demo.js';
 const url=process.env.SUPABASE_URL, key=process.env.SUPABASE_PUBLISHABLE_KEY;
-let client,user,revision=0,queue=Promise.resolve(),failed=false,pending=0,localKey,localRecord;
+let client,user,revision=0,queue=Promise.resolve(),failed=false,pending=0,localKey,localRecord,visitor=false;
 function cache(record){localStorage.setItem(localKey,JSON.stringify(record));localRecord=record;}
 const status=text=>{const el=document.querySelector('#save-status');if(el)el.textContent=text;};
+// Mode visiteur : carnet de démonstration, aucun client Supabase créé, aucune écriture.
+function startVisitor(ids){
+  visitor=true;
+  const banner=document.createElement('p');banner.className='storage-alert visitor-banner';
+  banner.textContent='Mode visiteur : carnet de démonstration. Tes modifications restent dans cet onglet et ne sont envoyées nulle part. ';
+  const signup=document.createElement('button');signup.type='button';signup.className='text-button';signup.textContent='Créer mon compte';signup.onclick=leaveVisitor;
+  banner.append(signup);document.querySelector('#main')?.before(banner);
+  const leave=document.createElement('button');leave.className='settings-link';leave.textContent='Quitter la démo';leave.onclick=leaveVisitor;
+  document.querySelector('.topbar-right')?.append(leave);
+  status('Mode visiteur · rien n’est enregistré');
+  return demoState(ids);
+}
+export const isVisitor=()=>visitor;
 export async function connectAccount(ids){
+  if(visitorRequested())return startVisitor(ids);
   if(!url||!key)throw new Error('Configuration Supabase manquante. Voir DEPLOYMENT.md.');
   // Capture callback details before the SDK consumes and removes the URL tokens.
   const authUrl=new URL(location.href);
@@ -46,6 +61,7 @@ export async function connectAccount(ids){
   }catch(error){gate.close();throw error;}
 }
 export function saveAccount(data){
+  if(visitor){status('Mode visiteur · rien n’est enregistré');return true;}
   const snapshot=structuredClone(data);
   try{cache({data:snapshot,revision,dirty:true});failed=false;}
   catch{failed=true;status('Stockage local indisponible — garde cette page ouverte');return false;}

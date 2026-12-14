@@ -488,6 +488,8 @@ dialog::backdrop { background: #1b243a66; }
 .account-email-sent strong { overflow-wrap: anywhere; font-size: 16px; user-select: text; }
 .account-mail-icon { display: grid; place-items: center; width: 52px; height: 52px; margin-inline: auto; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-size: 28px; }
 .account-footer { color: var(--muted); text-align: center; font-size: 12px; padding-block: 8px; }
+.account-visitor { width: 100%; margin-top: 4px; }
+.visitor-banner .text-button { display: inline; padding: 0; min-height: 0; text-decoration: underline; font: inherit; color: inherit; }
 /* Tablet and phone */
 @media (max-width: 1100px) {
   .app-shell { padding: 0 28px; }

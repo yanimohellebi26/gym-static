@@ -1,7 +1,7 @@
 import {syncRestNotification,enableRestNotifications} from './rest-notifications.js';
 import {isNativeApp,mobileHaptic,installMobileLifecycle} from './native-mobile.js';
 import {exerciseRestSeconds,workoutRecap} from './training.js';
-import {connectAccount,saveAccount} from './account.js';
+import {connectAccount,saveAccount,isVisitor} from './account.js';
 import {weekActivity,nextRoutine,sessionCompletion} from './dashboard.js';
 import {STORAGE_KEY,uid,today,emptyState,newSet,newSession,completedSets,numberValue,validSet,lastPerformance,progression,duplicateSession,startTimer,remainingSeconds,pauseTimer,resumeTimer,parseBackup,makeBackup,loadState,normalizeText,buildMachineCatalogIndex,matchRecognizedExercises,validateCustomExercise,BUILTIN_PROGRAMS,sessionFromRoutine,validateProgram,GYM_PROFILES,getGymProfile,getGymMachineLabel,adaptProgramForGym,encodeShareCode,decodeShareCode} from './domain.js';
 import {startPoseCoach,stopPoseCoach,setPoseCoachVoice,resetPoseCoachCounter} from './pose-coach.js';
@@ -75,6 +75,8 @@ let progressId='',toastTimeout;
 const collapsedExercises=new Set();
 
 function hasSeenPwaOnboarding(){
+  // Le visiteur vient voir l'application, pas l'installer.
+  if(isVisitor())return true;
   try { return localStorage.getItem(PWA_ONBOARDING_KEY) === '1'; } catch { return false; }
 }
 function markPwaOnboardingSeen(){
