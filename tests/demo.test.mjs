@@ -1,0 +1,30 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {demoState} from '../dist/demo.js';
+import {progression} from '../dist/domain.js';
+
+const catalogIds=JSON.parse(fs.readFileSync(new URL('../dist/data/exercises.json',import.meta.url),'utf8')).map(e=>e.id);
+
+test('le carnet de démonstration passe la validation et couvre trois semaines de PPL',()=>{
+  const now=new Date('2026-12-14T12:00:00');
+  const state=demoState(catalogIds,now);
+  assert.equal(state.sessions.length,9);
+  assert.equal(state.draft,null);
+  assert.equal(state.gymProfile,'basic-fit');
+  const dates=state.sessions.map(s=>s.date).sort();
+  assert.equal(dates[0],'2026-11-24');
+  assert.equal(dates.at(-1),'2026-12-12');
+});
+
+test('la démonstration montre une progression des charges',()=>{
+  const points=progression(demoState(catalogIds).sessions,'developpe-couche-barre');
+  assert.deepEqual(points.map(p=>p.weight),[60,62.5,65]);
+});
+
+test('le mode visiteur ne crée aucun client Supabase et n’écrit rien',()=>{
+  const source=fs.readFileSync(new URL('../dist/account.js',import.meta.url),'utf8');
+  const start=source.indexOf('export async function connectAccount');
+  assert.ok(source.indexOf('if(visitorRequested())return startVisitor(ids);',start)<source.indexOf('createClient(',start));
+  assert.match(source,/export function saveAccount\(data\)\{\n  if\(visitor\)\{[^}]*return true;\}/);
+});
