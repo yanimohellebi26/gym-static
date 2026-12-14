@@ -1,5 +1,22 @@
 # Déployer SÉRIE sur Vercel avec Supabase
 
+## Projet Supabase partagé avec MovieCard (14 décembre 2026)
+
+L'offre gratuite de Supabase n'autorise que deux projets actifs par personne. Depuis le 14 décembre 2026, SÉRIE n'a donc plus de projet à elle : elle utilise celui de MovieCard (`ruwbakfbqsixeklqprrb`). L'ancien projet `serie` (`obpmyeuvjxujhtfjjixj`) est en pause. Il reste restaurable depuis le tableau de bord, mais ne sert plus.
+
+- La table `workout_notebooks` et ses règles d'accès sont les mêmes que dans `supabase/schema.sql`. Les deux carnets existants ont été recopiés : celui de Yani est rattaché à son compte MovieCard, qui avait la même adresse e-mail ; l'autre compte a été recopié tel quel, mot de passe compris.
+- Les comptes sont communs aux deux applications : un compte créé sur SÉRIE existe aussi sur MovieCard, et inversement.
+- Sur Vercel, `SUPABASE_URL` et `SUPABASE_PUBLISHABLE_KEY` pointent sur le projet MovieCard.
+- MovieCard appelle le projet deux fois par jour (Vercel Cron, `/api/keepalive`), pour qu'il ne soit plus mis en pause faute d'activité.
+
+Réglages faits sur l'ancien projet et à refaire sur le projet MovieCard, dans le tableau de bord :
+
+1. Authentication → URL Configuration → Redirect URLs : ajouter `https://gym-static-kohl.vercel.app/**` et `com.serie.carnet://auth/callback**`. Garder la Site URL de MovieCard ; SÉRIE envoie toujours sa propre adresse de retour.
+2. Authentication → Providers → Google : activer, avec le même client OAuth. Dans Google Cloud, ajouter `https://ruwbakfbqsixeklqprrb.supabase.co/auth/v1/callback` aux URI de redirection de ce client.
+3. Authentication → SMTP : reprendre les paramètres Resend de l'ancien projet. Sans SMTP personnalisé, Supabase n'envoie les e-mails de confirmation qu'aux membres de l'équipe.
+
+Les sections suivantes décrivent l'ancien projet ; leurs réglages restent valables une fois reportés sur le nouveau.
+
 ## Authentification — diagnostic du 5 novembre 2026
 
 - Les journaux Auth montraient des erreurs `email_not_confirmed`, `over_email_send_rate_limit` et `invalid_credentials`. L’ancienne interface masquait ces causes derrière un message d’identifiants incorrects et tentait de connecter immédiatement les nouveaux comptes non confirmés.
