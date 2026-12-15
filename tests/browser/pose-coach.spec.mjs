@@ -166,7 +166,14 @@ test('a corrupt upload fails visibly and keeps camera and retry controls availab
   await page.locator('[data-action="pose-flip-camera"]').tap();await page.locator('#pose-start-btn').tap();
   await expect(page.locator('#pose-angle')).not.toHaveText('—');
 });
+// GitHub runners have no GPU: WebGL runs on SwiftShader and one MediaPipe frame
+// takes about a second. The coach treats a gap over 600 ms between two frames as
+// a cut, so it never leaves calibration there. Without WebGL, MediaPipe's CPU
+// delegate fails too (it still reads the video through WebGL). The two tests
+// that run the real model are therefore local only.
+const REAL_MODEL_LOCAL_ONLY='real MediaPipe model needs a GPU: about 1 frame/s on CI, slower than the coach\'s 600 ms frame gap';
 test('real bundled model detects a person in the app without any external model requests',async({page},info)=>{
+  test.skip(!!process.env.CI,REAL_MODEL_LOCAL_ONLY);
   test.setTimeout(60000);
   const requests=[],errors=[];page.on('request',req=>requests.push(req.url()));page.on('pageerror',error=>errors.push(error.message));
   await cameraFixture(page,{photo:'/assets/exercises/curl-barre-start.jpg'});
@@ -185,6 +192,7 @@ test('real bundled model detects a person in the app without any external model 
 test.describe('cached local model',()=>{
   test.use({serviceWorkers:'allow'});
   test('the real model works after an offline reload',async({page,context})=>{
+    test.skip(!!process.env.CI,REAL_MODEL_LOCAL_ONLY);
     test.setTimeout(60000);
     await cameraFixture(page,{photo:'/assets/exercises/curl-barre-start.jpg'});
     await openNotebook(page,notebook(),'#exercises');
