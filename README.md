@@ -4,7 +4,7 @@
 
 Carnet de musculation pensé pour le téléphone : préparer ses routines, noter chaque série pendant la séance, suivre ses charges dans le temps. Application web installable (PWA) et applications Android / iOS via Capacitor, comptes Supabase (email ou Google), catalogue de 646 exercices en français.
 
-**Démo : [gym-static-kohl.vercel.app](https://gym-static-kohl.vercel.app)** — il faut créer un compte (email ou Google) ; chaque carnet est privé. La démo suit la branche `main`.
+**Démo : [gym-static-kohl.vercel.app](https://gym-static-kohl.vercel.app)** — sans compte, [ouvrir en visiteur](https://gym-static-kohl.vercel.app/?visiteur) (ou bouton « Explorer en visiteur » sur l'écran de connexion) : un carnet de démonstration de trois semaines, rien n'est envoyé au serveur. Avec un compte (email ou Google), chaque carnet est privé. La démo suit la branche `main`.
 
 ![Écrans Entraînement, Séance en cours, Progression et Coach mouvement](docs/images/serie-ecrans.png)
 
