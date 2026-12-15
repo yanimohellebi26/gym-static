@@ -1,29 +1,129 @@
 # SÉRIE. — Ton carnet de salle
 
-Application en français avec 646 exercices, dont 30 essentiels illustrés localement, suivi des séries, répétitions, charges, repos, historique et progression.
+[![CI](https://github.com/yanimohellebi26/gym-static/actions/workflows/ci.yml/badge.svg)](https://github.com/yanimohellebi26/gym-static/actions/workflows/ci.yml)
 
-L’écran Entraînement donne accès à la séance libre et aux routines. L’interface claire utilise des listes d’exercices, un tableau de séries et une navigation basse sur mobile. L’activité de la semaine est dans Historique ; les records et graphiques sont dans Progression. Voir [les choix UX et les références](docs/UX.md).
+Carnet de musculation pensé pour le téléphone : préparer ses routines, noter chaque série pendant la séance, suivre ses charges dans le temps. Application web installable (PWA) et applications Android / iOS via Capacitor, comptes Supabase (email ou Google), catalogue de 646 exercices en français.
 
-## Comptes et hébergement
+**Démo : [gym-static-kohl.vercel.app](https://gym-static-kohl.vercel.app)** — il faut créer un compte (email ou Google) ; chaque carnet est privé. La démo suit la branche `main`.
 
-Cette version utilise Supabase Auth (email et mot de passe), PostgreSQL avec politiques RLS par utilisateur, et un build statique pour Vercel.
+![Écrans Entraînement, Séance en cours, Progression et Coach mouvement](docs/images/serie-ecrans.png)
 
-Consulter **[DEPLOYMENT.md](DEPLOYMENT.md)** pour créer la base, configurer les emails et déployer. Le schéma SQL est dans `supabase/schema.sql`.
+*Captures prises par les tests Playwright (Chrome, 390 px) sur un carnet fictif ; composition : `scripts/readme-images.py`. Sur le dernier écran, le coach détecte la personne d'une photo du catalogue (test du modèle réel) : ce n'est pas une mesure de fiabilité du comptage.*
 
-## Développement
+## Fonctionnalités
 
-Installer les dépendances avec `npm install`, copier `.env.example` vers `.env.local`, puis renseigner l’URL Supabase et la clé publique. Lancer `npm run dev`. `npm run build` produit `build/` pour Vercel.
+- **Séance** : séries kg × répétitions avec rappel de la séance précédente, validation série par série, minuteur de repos par exercice (notification native sur Android / iOS), sommaire de la séance, bilan et records à la fin.
+- **Catalogue de 646 exercices** : recherche, exercices récents, exercices personnalisés. Les 30 exercices essentiels (5 par groupe musculaire) ont deux photos locales ; une vidéo de démonstration peut être chargée à la demande.
+- **Programmes** : cinq programmes intégrés (Push / Pull / Legs, Full Body, Upper / Lower, Split 4 jours, Focus fessiers et bas du corps), programmes personnels, partage par code (`SERIE-P-…` pour un programme, `SERIE-S-…` pour une séance). Cinq profils de salle (On Air Fitness, Fitness Park, Basic-Fit, maison avec haltères et banc, maison sans matériel) adaptent les machines proposées.
+- **Historique et progression** : séances groupées par mois, record, dernière performance et courbe par exercice, calculés uniquement sur les séries cochées.
+- **Scanner de machine (IA)** : la photo d'une machine est envoyée à une fonction serverless qui interroge Gemini (`gemini-2.5-flash` par défaut) avec une sortie JSON contrainte par un schéma ; les exercices proposés sont ensuite rapprochés du catalogue dans le navigateur.
+- **Coach mouvement (vision sur l'appareil)** : MediaPipe Pose Landmarker Lite tourne dans le navigateur (WASM, GPU puis repli CPU) sur la caméra ou une vidéo importée ; aucune image ne quitte l'appareil. Il vérifie le cadrage, mesure des angles et tente de compter les répétitions pour 26 des 30 exercices essentiels. Fonction expérimentale : voir [Résultats et limites](#résultats-et-limites).
+- **Hors ligne et synchronisation** : service worker, cache local par compte, écriture distante protégée par un numéro de révision (pas d'écrasement silencieux entre deux appareils), import / export JSON.
 
-`npm test` vérifie les règles du carnet ; `npm run check` vérifie le catalogue et les médias. Les tests d’authentification et des politiques RLS doivent être exécutés sur le projet Supabase configuré, selon la liste du guide de déploiement.
+## Architecture
 
-## Données
+```mermaid
+flowchart LR
+  subgraph Phone["Téléphone — PWA ou app Capacitor"]
+    UI["app.js<br/>interface et état du carnet"]
+    Domain["domain.js<br/>règles, programmes, profils de salle"]
+    Pose["pose-coach.js + pose-analysis.js<br/>MediaPipe WASM, analyse locale"]
+    Local[("cache local<br/>par compte")]
+    SW["sw.js<br/>cache hors ligne"]
+  end
+  subgraph Vercel["Vercel"]
+    Static["site statique build/"]
+    Scan["api/recognize-machine.js"]
+    Video["api/exercise-video.js"]
+  end
+  DB[("Supabase<br/>Auth + PostgreSQL, RLS")]
+  Gemini["API Gemini"]
+  YT["YouTube"]
+  Static --> UI
+  UI --> Domain
+  UI --> Pose
+  UI <--> Local
+  UI -- "carnet JSON + révision" --> DB
+  UI -- "photo" --> Scan --> Gemini
+  UI -- "nom de l'exercice" --> Video --> YT
+```
 
-Le carnet est sauvegardé dans le compte connecté. Les anciennes sauvegardes JSON sont importables après confirmation. Les écritures concurrentes sont détectées via une révision. En cas d’erreur de synchronisation, exporter les changements avant de recharger ou de quitter.
+- **Front-end sans framework** : modules ES natifs, regroupés par esbuild au build. `dist/` contient les **sources** de l'application ; `npm run build` les copie dans `build/`, le dossier publié.
+- **Données** : une ligne `jsonb` par compte (`supabase/schema.sql`), protégée par quatre politiques RLS ; l'accès anonyme est révoqué. Le navigateur ne reçoit que l'URL et la clé publique `sb_publishable_…`.
+- **Secrets côté serveur** : clé Gemini dans les variables Vercel (ou saisie par l'utilisateur dans le scanner et conservée sur son appareil), SMTP et OAuth Google dans Supabase. Rien de secret dans le dépôt ni dans le bundle.
 
-Les charges des haltères sont saisies par haltère ; 0 kg représente le poids du corps pour les exercices concernés. Les statistiques utilisent uniquement les séries cochées.
+| Dossier | Contenu |
+| --- | --- |
+| `dist/` | sources de l'application : HTML, CSS, modules JS, catalogue `data/exercises.json`, images, polices |
+| `api/` | fonctions serverless Vercel (scanner Gemini, recherche de vidéo) |
+| `supabase/` | schéma SQL et politiques RLS |
+| `scripts/` | build esbuild, contrôles, serveur local, téléchargement du modèle de pose |
+| `tests/` | tests unitaires (`node:test`) et parcours navigateur (`tests/browser/`, Playwright) |
+| `android/`, `ios/` | projets Capacitor |
+| `docs/` | choix UX, méthode de QA mobile, coach mouvement et sa validation |
 
-Images et licences : `dist/assets/media-credits.txt`. Les vidéos externes nécessitent Internet.
+**Technologies :** JavaScript (ES modules), esbuild, Supabase (Auth, PostgreSQL, RLS), Capacitor 8, MediaPipe Tasks Vision 0.10.14, API Gemini, Vercel (statique + serverless), Playwright, axe-core, GitHub Actions.
 
-## Tests de l’interface mobile
+## Installation
 
-`npm run test:mobile` exécute les parcours tactiles dans Chrome/Chromium et WebKit, avec un carnet fictif isolé. Installer d’abord les navigateurs de test avec `npx playwright install --with-deps chromium webkit`. Le rapport HTML et les captures sont produits dans `artifacts/mobile/`. Voir [la méthode de vérification mobile](docs/MOBILE-QA.md) pour les dimensions, les scénarios et les limites de l’émulation.
+Prérequis : Node.js 22 (vérifié avec 22.19) et un projet Supabase ; [DEPLOYMENT.md](DEPLOYMENT.md) décrit le schéma, l'authentification et les URL de retour.
+
+```sh
+npm ci
+cp .env.example .env.local   # SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY ; GEMINI_API_KEY facultative (scanner)
+npm run dev                  # build puis serveur local sur http://localhost:4173
+```
+
+Le modèle MediaPipe (5,8 Mo, Apache 2.0) n'est pas versionné : `npm run models` le télécharge depuis Google et vérifie son empreinte SHA-256. `npm run build`, `npm run check` et le serveur de test le font automatiquement.
+
+Applications natives : `npm run cap:sync`, puis `npm run cap:android` ou `npm run cap:ios` pour ouvrir Android Studio ou Xcode.
+
+## Utilisation
+
+1. Créer un compte (email ou Google), puis choisir sa salle : les routines et les machines s'adaptent.
+2. **Séance** → démarrer la routine proposée ou une séance libre ; ajouter des exercices depuis le catalogue ou le scanner.
+3. Saisir charge et répétitions, cocher la série : le minuteur de repos démarre. **Terminer** affiche le bilan et les nouveaux records.
+4. **Historique** et **Progrès** relisent les séances passées ; **Plans** gère et partage les programmes.
+5. Depuis la fiche d'un exercice, **Coach mouvement** ouvre la caméra ou importe une vidéo.
+
+### Données
+
+Le carnet est sauvegardé dans le compte connecté. Les anciennes sauvegardes JSON sont importables après confirmation. Les écritures concurrentes sont détectées via une révision. En cas d'erreur de synchronisation, exporter les changements avant de recharger ou de quitter.
+
+Les charges des haltères sont saisies par haltère ; 0 kg représente le poids du corps pour les exercices concernés. Les statistiques utilisent uniquement les séries cochées. Les vidéos externes nécessitent Internet.
+
+## Tests
+
+```sh
+npm ci
+npm test              # 59 tests unitaires (node:test) : carnet, séances, auth Google, hors ligne, coach mouvement
+npm run check         # syntaxe JS, catalogue de 646 exercices, médias, manifeste PWA, empreinte du modèle de pose
+npm run build         # build statique dans build/ (exige SUPABASE_URL et SUPABASE_PUBLISHABLE_KEY)
+npx playwright install --with-deps chromium webkit
+npm run test:mobile   # 57 parcours navigateur × 5 configurations (Chrome 320/360/390/430 px, WebKit 390 px)
+```
+
+Pour une seule configuration : `npx playwright test --project=chrome-390`. Les tests navigateur n'utilisent ni compte ni réseau de production : `tests/browser/server.mjs` remplace le module de compte par un carnet fictif en mémoire, et les échanges Supabase des tests d'authentification sont interceptés. Le rapport HTML et les captures sont produits dans `artifacts/mobile/` (non versionné) ; voir [la méthode de vérification mobile](docs/MOBILE-QA.md).
+
+Le workflow [GitHub Actions](.github/workflows/ci.yml) lance les tests unitaires, `npm run check` et le build (avec des valeurs Supabase factices), puis les parcours Playwright en Chrome 390 px.
+
+Les tests d'authentification et des politiques RLS sur la vraie base se font sur le projet Supabase configuré, selon la liste du guide de déploiement.
+
+## Résultats et limites
+
+- **Tests automatisés** : 59 tests unitaires et 57 parcours navigateur réussis en Chrome 390 px (exécution locale du 11 décembre 2026) ; `npm run check` valide les 646 exercices, dont 30 essentiels avec 60 photos locales.
+- **Comptes** : inscription, confirmation d'email, connexion, récupération du mot de passe et déconnexion ont été vérifiés sur le site de production en Chrome et WebKit mobiles (douze contrôles, détail dans [DEPLOYMENT.md](DEPLOYMENT.md)). L'isolation entre deux comptes et le refus d'une révision périmée ont été vérifiés en SQL.
+- **Coach mouvement — non fiable à ce stade.** Sur six vraies vidéos d'exercice, MediaPipe détecte bien la personne, mais le comptage est le plus souvent faux ou refusé : 0 répétition sur un squat au poids du corps (deux cycles complets) et sur un développé épaules (un cycle), mesure refusée ou instable sur trois clips au cadrage jugé insuffisant (pompes, curls alternés, squat barre) ; seul le cycle complet d'un développé couché a été compté. Les 26 profils sont des heuristiques configurées, pas des classifieurs validés, et l'outil ne certifie ni la technique ni la sécurité d'une charge. Méthode et résultats : [POSE-VIDEO-VALIDATION.md](docs/POSE-VIDEO-VALIDATION.md), fonctionnement : [POSE-COACH.md](docs/POSE-COACH.md).
+- **Interface** : choix UX et références dans [docs/UX.md](docs/UX.md) ; les parcours Playwright incluent des audits axe-core (WCAG 2.1 A et AA) qui exigent zéro violation sur les écrans testés.
+
+## Déploiement
+
+Vercel construit le site avec `npm run build` (`vercel.json`) à partir de `main`. Configuration de Supabase, de la connexion Google, des emails (Resend) et liste des vérifications : [DEPLOYMENT.md](DEPLOYMENT.md).
+
+## Licence et crédits
+
+Code sous licence [MIT](LICENSE). Les contenus tiers gardent leur licence :
+
+- images et données d'exercices : [Free Exercise DB](https://github.com/yuhonas/free-exercise-db) (The Unlicense), détail dans `dist/assets/media-credits.txt` ;
+- polices DM Sans et Barlow Condensed : SIL Open Font License (`dist/assets/fonts/`) ;
+- runtime et modèle MediaPipe : Apache 2.0 (`dist/models/`).

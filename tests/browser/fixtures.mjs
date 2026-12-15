@@ -11,7 +11,9 @@ export async function openNotebook(page,state,path='#session'){
     if(!localStorage.getItem('serie.ui.fixture'))localStorage.setItem('serie.ui.fixture',JSON.stringify(value));
     localStorage.setItem('serie_pwa_onboarding_v1','1');
   },state);
-  await page.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
+  // WebKit routes local blob videos too; compare origins so uploads keep
+  // working while all external account/media requests remain isolated.
+  await page.route('**/*',route=>new URL(route.request().url()).origin==='http://127.0.0.1:4187'?route.continue():route.abort());
   await page.goto('/'+path);
   await page.locator('#main .page-heading, #main .session-toolbar').first().waitFor();
 }

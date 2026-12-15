@@ -9,6 +9,7 @@
     "check": "node scripts/check.mjs",
     "check:auth": "node --env-file-if-exists=.env.local scripts/check-auth.mjs",
     "build": "node --env-file-if-exists=.env.local scripts/build.mjs",
+    "models": "node scripts/pose-model.mjs",
     "cap:sync": "npm run build && npx cap sync",
     "cap:android": "npx cap open android",
     "cap:ios": "npx cap open ios",
@@ -22,6 +23,7 @@
     "@capacitor/haptics": "8.0.2",
     "@capacitor/ios": "^8.6.0",
     "@capacitor/local-notifications": "8.3.1",
+    "@mediapipe/tasks-vision": "0.10.14",
     "@supabase/supabase-js": "^2.118.0"
   },
   "devDependencies": {
