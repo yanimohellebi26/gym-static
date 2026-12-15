@@ -96,7 +96,7 @@ Les charges des haltères sont saisies par haltère ; 0 kg représente le poids 
 
 ```sh
 npm ci
-npm test              # 59 tests unitaires (node:test) : carnet, séances, auth Google, hors ligne, coach mouvement
+npm test              # 62 tests unitaires (node:test) : carnet, séances, auth Google, hors ligne, mode visiteur, coach mouvement
 npm run check         # syntaxe JS, catalogue de 646 exercices, médias, manifeste PWA, empreinte du modèle de pose
 npm run build         # build statique dans build/ (exige SUPABASE_URL et SUPABASE_PUBLISHABLE_KEY)
 npx playwright install --with-deps chromium webkit
@@ -105,15 +105,15 @@ npm run test:mobile   # 57 parcours navigateur × 5 configurations (Chrome 320/3
 
 Pour une seule configuration : `npx playwright test --project=chrome-390`. Les tests navigateur n'utilisent ni compte ni réseau de production : `tests/browser/server.mjs` remplace le module de compte par un carnet fictif en mémoire, et les échanges Supabase des tests d'authentification sont interceptés. Le rapport HTML et les captures sont produits dans `artifacts/mobile/` (non versionné) ; voir [la méthode de vérification mobile](docs/MOBILE-QA.md).
 
-Le workflow [GitHub Actions](.github/workflows/ci.yml) lance les tests unitaires, `npm run check` et le build (avec des valeurs Supabase factices), puis les parcours Playwright en Chrome 390 px.
+Le workflow [GitHub Actions](.github/workflows/ci.yml) lance les tests unitaires, `npm run check` et le build (avec des valeurs Supabase factices), puis les parcours Playwright en Chrome 390 px. Les deux parcours qui font tourner le vrai modèle MediaPipe y sont ignorés : sans GPU, la machine de GitHub analyse environ une image par seconde, au-delà des 600 ms entre deux images que le coach accepte avant de reprendre son calibrage. Ils se lancent en local.
 
 Les tests d'authentification et des politiques RLS sur la vraie base se font sur le projet Supabase configuré, selon la liste du guide de déploiement.
 
 ## Résultats et limites
 
-- **Tests automatisés** : 59 tests unitaires et 57 parcours navigateur réussis en Chrome 390 px (exécution locale du 11 décembre 2026) ; `npm run check` valide les 646 exercices, dont 30 essentiels avec 60 photos locales.
+- **Tests automatisés** : 62 tests unitaires et 57 parcours navigateur réussis en Chrome 390 px (exécution locale du 15 décembre 2026) ; `npm run check` valide les 646 exercices, dont 30 essentiels avec 60 photos locales.
 - **Comptes** : inscription, confirmation d'email, connexion, récupération du mot de passe et déconnexion ont été vérifiés sur le site de production en Chrome et WebKit mobiles (douze contrôles, détail dans [DEPLOYMENT.md](DEPLOYMENT.md)). L'isolation entre deux comptes et le refus d'une révision périmée ont été vérifiés en SQL.
-- **Coach mouvement — non fiable à ce stade.** Sur six vraies vidéos d'exercice, MediaPipe détecte bien la personne, mais le comptage est le plus souvent faux ou refusé : 0 répétition sur un squat au poids du corps (deux cycles complets) et sur un développé épaules (un cycle), mesure refusée ou instable sur trois clips au cadrage jugé insuffisant (pompes, curls alternés, squat barre) ; seul le cycle complet d'un développé couché a été compté. Les 26 profils sont des heuristiques configurées, pas des classifieurs validés, et l'outil ne certifie ni la technique ni la sécurité d'une charge. Méthode et résultats : [POSE-VIDEO-VALIDATION.md](docs/POSE-VIDEO-VALIDATION.md), fonctionnement : [POSE-COACH.md](docs/POSE-COACH.md).
+- **Coach mouvement — non fiable à ce stade.** Sur six vraies vidéos d'exercice, MediaPipe détecte bien la personne, mais le comptage est le plus souvent faux ou refusé : 0 répétition sur un squat au poids du corps (deux cycles complets) et sur un développé épaules (un cycle), mesure refusée ou instable sur trois clips au cadrage jugé insuffisant (pompes, curls alternés, squat barre) ; seul le cycle complet d'un développé couché a été compté. Les 26 profils sont des heuristiques configurées, pas des classifieurs validés, et l'outil ne certifie ni la technique ni la sécurité d'une charge. Sans GPU matériel (WebGL émulé, constaté sur les machines de GitHub Actions), l'analyse tombe à environ une image par seconde et le coach reste bloqué sur « Cadrage trouvé ». Méthode et résultats : [POSE-VIDEO-VALIDATION.md](docs/POSE-VIDEO-VALIDATION.md), fonctionnement : [POSE-COACH.md](docs/POSE-COACH.md).
 - **Interface** : choix UX et références dans [docs/UX.md](docs/UX.md) ; les parcours Playwright incluent des audits axe-core (WCAG 2.1 A et AA) qui exigent zéro violation sur les écrans testés.
 
 ## Déploiement
