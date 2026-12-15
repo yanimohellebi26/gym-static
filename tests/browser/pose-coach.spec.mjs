@@ -166,13 +166,16 @@ test('a corrupt upload fails visibly and keeps camera and retry controls availab
   await page.locator('[data-action="pose-flip-camera"]').tap();await page.locator('#pose-start-btn').tap();
   await expect(page.locator('#pose-angle')).not.toHaveText('—');
 });
+// The two real-model tests run the MediaPipe WASM model on the CPU. On a shared
+// CI runner without a GPU, the first inference can take close to a minute.
+const REAL_MODEL_TEST_TIMEOUT=180000,FIRST_INFERENCE_TIMEOUT=90000;
 test('real bundled model detects a person in the app without any external model requests',async({page},info)=>{
-  test.setTimeout(60000);
+  test.setTimeout(REAL_MODEL_TEST_TIMEOUT);
   const requests=[],errors=[];page.on('request',req=>requests.push(req.url()));page.on('pageerror',error=>errors.push(error.message));
   await cameraFixture(page,{photo:'/assets/exercises/curl-barre-start.jpg'});
   await openNotebook(page,notebook(),'#exercises');await openCoach(page,'developpe-militaire',false);
   await page.locator('#pose-start-btn').tap();
-  await expect(page.locator('#pose-angle')).not.toHaveText('—',{timeout:45000});
+  await expect(page.locator('#pose-angle')).not.toHaveText('—',{timeout:FIRST_INFERENCE_TIMEOUT});
   await expect(page.locator('#pose-error')).toBeHidden();
   await expect(page.locator('#pose-loading-overlay')).toBeHidden();
   await expect(page.locator('#pose-reps')).toHaveText('0');
@@ -185,18 +188,18 @@ test('real bundled model detects a person in the app without any external model 
 test.describe('cached local model',()=>{
   test.use({serviceWorkers:'allow'});
   test('the real model works after an offline reload',async({page,context})=>{
-    test.setTimeout(60000);
+    test.setTimeout(REAL_MODEL_TEST_TIMEOUT);
     await cameraFixture(page,{photo:'/assets/exercises/curl-barre-start.jpg'});
     await openNotebook(page,notebook(),'#exercises');
     await page.evaluate(()=>navigator.serviceWorker.ready);
     await expect.poll(()=>page.evaluate(()=>!!navigator.serviceWorker.controller)).toBe(true);
     await openCoach(page,'developpe-militaire',false);await page.locator('#pose-start-btn').tap();
-    await expect(page.locator('#pose-angle')).not.toHaveText('—',{timeout:30000});
+    await expect(page.locator('#pose-angle')).not.toHaveText('—',{timeout:FIRST_INFERENCE_TIMEOUT});
     await page.locator('#modal [data-action="close-modal"]').tap();await stopped(page);
     await context.setOffline(true);await page.reload();
     await page.locator('#catalog-search').waitFor();
     await openCoach(page,'developpe-militaire',false);await page.locator('#pose-start-btn').tap();
-    await expect(page.locator('#pose-angle')).not.toHaveText('—',{timeout:30000});
+    await expect(page.locator('#pose-angle')).not.toHaveText('—',{timeout:FIRST_INFERENCE_TIMEOUT});
     await expect(page.locator('#pose-error')).toBeHidden();
     await page.locator('#modal [data-action="close-modal"]').tap();await stopped(page);
   });
