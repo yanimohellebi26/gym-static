@@ -392,6 +392,14 @@ dialog::backdrop { background: #1b243a66; }
 .scanner-loading p { font-size: 13px; color: var(--muted); margin-top: 7px; }
 .scanner-spinner { width: 28px; height: 28px; border: 3px solid #dbe6f6; border-top-color: var(--accent); border-radius: 50%; margin: 0 auto 15px; animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
+.scanner-examples-intro h3 { font-size: 17px; }
+.scanner-examples-intro p { font-size: 13px; line-height: 1.6; color: var(--muted); margin-top: 8px; }
+.scanner-examples { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; }
+.scanner-example { display: grid; gap: 8px; padding: 0 0 10px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #fff; text-align: left; font-size: 12px; cursor: pointer; align-content: start; }
+.scanner-example img { width: 100%; height: 120px; object-fit: cover; }
+.scanner-example span { padding: 0 10px; }
+.scanner-credit { display: block; margin-top: 8px; font-size: 11px; line-height: 1.5; }
+.scanner-credit a { text-decoration: underline; }
 .scanner-key-box { padding: 16px; }
 .scanner-key-box h4 { font-size: 14px; margin-bottom: 8px; }
 .scanner-key-box p { font-size: 13px; }
