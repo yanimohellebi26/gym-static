@@ -1,6 +1,16 @@
 const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
 
-const RESPONSE_SCHEMA = {
+// L'index complet des 646 exercices fait environ 65 000 caractères. La marge couvre
+// les exercices personnalisés ; au-delà, on coupe entre deux lignes, jamais au milieu d'un id.
+export const MAX_CATALOG_CHARS = 120000;
+
+export function limitCatalogIndex(value, max = MAX_CATALOG_CHARS) {
+  const text = String(value ?? '');
+  if (text.length <= max) return text;
+  return text.slice(0, Math.max(0, text.lastIndexOf('\n', max)));
+}
+
+export const RESPONSE_SCHEMA = {
   type: 'OBJECT',
   properties: {
     isGymEquipment: { type: 'BOOLEAN' },
@@ -94,6 +104,27 @@ Liste de référence des exercices du catalogue (format: id | nom français | no
 ${catalogIndexText}`;
 }
 
+// Corps de la requête Gemini, partagé avec scripts/scanner/ : les exemples enregistrés
+// et l'évaluation passent par le même prompt et le même schéma que la production.
+export function buildGeminiRequest({ imageBase64, mimeType = 'image/jpeg', catalogIndex = '' }) {
+  return {
+    contents: [
+      {
+        role: 'user',
+        parts: [
+          { text: buildRecognitionPrompt(limitCatalogIndex(catalogIndex)) },
+          { inline_data: { mime_type: mimeType, data: imageBase64 } }
+        ]
+      }
+    ],
+    generationConfig: {
+      temperature: 0.2,
+      responseMimeType: 'application/json',
+      responseSchema: RESPONSE_SCHEMA
+    }
+  };
+}
+
 async function readJsonBody(req) {
   if (req.body && typeof req.body === 'object') return req.body;
   if (typeof req.body === 'string' && req.body) return JSON.parse(req.body);
@@ -137,7 +168,7 @@ export default async function handler(req, res) {
   if (!apiKey) {
     res.statusCode = 503;
     res.end(JSON.stringify({
-      error: 'Clé API Gemini manquante. Ajoute GEMINI_API_KEY dans .env.local (ou Vercel) ou renseigne-la dans le scanner.',
+      error: 'Scanner indisponible pour le moment.',
       missingKey: true
     }));
     return;
@@ -157,27 +188,7 @@ export default async function handler(req, res) {
     const response = await fetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [
-          {
-            role: 'user',
-            parts: [
-              { text: buildRecognitionPrompt(String(catalogIndex).slice(0, 35000)) },
-              {
-                inline_data: {
-                  mime_type: mimeType,
-                  data: cleanBase64
-                }
-              }
-            ]
-          }
-        ],
-        generationConfig: {
-          temperature: 0.2,
-          responseMimeType: 'application/json',
-          responseSchema: RESPONSE_SCHEMA
-        }
-      }),
+      body: JSON.stringify(buildGeminiRequest({ imageBase64: cleanBase64, mimeType, catalogIndex })),
       signal: AbortSignal.timeout(45000)
     });
 

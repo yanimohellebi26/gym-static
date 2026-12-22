@@ -46,3 +46,13 @@ GOOGLE SIGN-IN ASSET
 Official Google Identity branding assets, Light / Square / Android + Web, 4x PNG.
 https://developers.google.com/identity/branding-guidelines
 https://developers.google.com/static/identity/images/signin-assets.zip
+
+SCANNER EXAMPLE PHOTOS (visitor mode, assets/scanner/)
+Resized and recompressed, otherwise unaltered. CC BY-SA 4.0 photos keep that licence.
+https://creativecommons.org/licenses/by-sa/4.0/
+presse.jpg: Teemeah, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Leg_press_machine.jpg
+abducteurs.jpg: Teemeah, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Hip_abductor_machine.jpg
+lombaires.jpg: Teemeah, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Hyper_bench.jpg
+barre-guidee.jpg: Wikideas1, CC0, https://commons.wikimedia.org/wiki/File:Smith_machine.webp
+banc.jpg: Wikideas1, CC0, https://commons.wikimedia.org/wiki/File:Bench_press.webp
+poulies.jpg: Rashed Hossain, CC0, https://wordpress.org/photos/photo/7986a27d89/

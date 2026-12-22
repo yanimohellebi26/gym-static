@@ -1,0 +1,611 @@
+{
+ "model": "gemini-3.5-flash",
+ "recordedAt": "2026-12-22",
+ "examples": [
+  {
+   "id": "presse",
+   "alt": "Presse inclinée",
+   "image": "./assets/scanner/presse.jpg",
+   "author": "Teemeah",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+   "source": "https://commons.wikimedia.org/wiki/File:Leg_press_machine.jpg",
+   "result": {
+    "isGymEquipment": true,
+    "machineName": "Presse à cuisses inclinée",
+    "englishMachineName": "Incline Leg Press",
+    "equipmentCategory": "Machine",
+    "summary": "Cette machine est une presse à cuisses inclinée à 45 degrés (Leg Press), idéale pour cibler l'ensemble du bas du corps (quadriceps, fessiers, ischio-jambiers) de manière sécurisée sans surcharger la colonne vertébrale.",
+    "setupTip": "Ajustez l'inclinaison du dossier pour être confortablement installé, plaquez bien le bas du dos contre le siège, et positionnez vos pieds sur la plateforme avant de déverrouiller les poignées de sécurité latérales.",
+    "searchKeywords": [
+     "presse",
+     "leg press",
+     "cuisses",
+     "presse a cuisses",
+     "quadriceps",
+     "fessiers"
+    ],
+    "exercises": [
+     {
+      "exerciseId": "presse-cuisses",
+      "name": "Presse à cuisses",
+      "englishName": "Leg Press",
+      "group": "Jambes",
+      "muscles": [
+       "Quadriceps",
+       "Fessiers",
+       "Ischio-jambiers"
+      ],
+      "equipment": "Machine",
+      "weightMode": "total",
+      "isPrimary": true,
+      "machineHowTo": "Poussez la plateforme avec vos pieds écartés de la largeur des épaules pour libérer les sécurités, puis contrôlez la descente.",
+      "steps": [
+       "Installez-vous sur le siège, le dos bien plaqué, et placez vos pieds au milieu de la plateforme, écartés de la largeur des épaules.",
+       "Poussez sur vos jambes pour déverrouiller les poignées de sécurité latérales.",
+       "Fléchissez les genoux pour descendre la charge sous contrôle jusqu'à un angle d'environ 90 degrés, puis poussez pour revenir à la position de départ sans verrouiller complètement les genoux."
+      ],
+      "tip": "Gardez toujours le bas du dos et les fesses fermement plaqués contre le dossier pour protéger vos lombaires."
+     },
+     {
+      "exerciseId": "narrow-stance-leg-press",
+      "name": "Presse à cuisses pieds serrés",
+      "englishName": "Narrow Stance Leg Press",
+      "group": "Jambes",
+      "muscles": [
+       "Quadriceps",
+       "Fessiers"
+      ],
+      "equipment": "Machine",
+      "weightMode": "total",
+      "isPrimary": false,
+      "machineHowTo": "Placez vos pieds serrés au centre de la plateforme pour accentuer le travail sur l'extérieur des cuisses (quadriceps).",
+      "steps": [
+       "Positionnez vos pieds serrés (espacés de quelques centimètres seulement) au milieu ou légèrement bas sur la plateforme.",
+       "Déverrouillez la sécurité en poussant légèrement la plateforme.",
+       "Descendez lentement la charge en gardant les genoux alignés avec vos pieds, puis repoussez la plateforme de manière explosive mais contrôlée."
+      ],
+      "tip": "Ne laissez pas vos genoux rentrer vers l'intérieur lors de la phase de poussée."
+     },
+     {
+      "exerciseId": "calf-press-on-the-leg-press-machine",
+      "name": "Mollets à la presse à cuisses",
+      "englishName": "Calf Press On The Leg Press Machine",
+      "group": "Compléments",
+      "muscles": [
+       "Mollets"
+      ],
+      "equipment": "Machine",
+      "weightMode": "total",
+      "isPrimary": false,
+      "machineHowTo": "Placez uniquement la pointe de vos pieds sur le bas de la plateforme pour effectuer des extensions de chevilles.",
+      "steps": [
+       "Installez-vous et placez le bas de vos pieds (les pointes) sur le bord inférieur de la plateforme, les talons dans le vide.",
+       "Poussez la plateforme pour enlever les sécurités (gardez les genoux presque tendus mais non verrouillés).",
+       "Laissez la plateforme descendre en étirant vos mollets, puis poussez sur la pointe des pieds pour contracter fortement les mollets."
+      ],
+      "tip": "Effectuez un mouvement lent et contrôlé, en marquant un temps d'arrêt en position d'étirement maximal pour éviter l'effet rebond."
+     },
+     {
+      "exerciseId": "presse-cuisses-unilaterale",
+      "name": "Presse à cuisses unilatérale",
+      "englishName": "Single-Leg Leg Press",
+      "group": "Jambes",
+      "muscles": [
+       "Quadriceps",
+       "Fessiers",
+       "Ischio-jambiers"
+      ],
+      "equipment": "Machine",
+      "weightMode": "total",
+      "isPrimary": false,
+      "machineHowTo": "Travaillez une jambe à la fois pour corriger les déséquilibres musculaires et maximiser le recrutement des fessiers.",
+      "steps": [
+       "Placez un seul pied sur la plateforme (légèrement décalé vers le milieu) et gardez l'autre pied posé au sol ou sur le cadre de sécurité.",
+       "Déverrouillez la charge avec précaution à l'aide des deux jambes avant d'en retirer une.",
+       "Descendez la charge sous contrôle avec la jambe active, puis repoussez fermement jusqu'à la position de départ."
+      ],
+      "tip": "Veillez à ce que votre bassin reste bien droit et ne pivote pas pendant l'exécution unilatérale."
+     }
+    ]
+   }
+  },
+  {
+   "id": "barre-guidee",
+   "alt": "Cadre avec barre sur rails",
+   "image": "./assets/scanner/barre-guidee.jpg",
+   "author": "Wikideas1",
+   "license": "CC0",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://commons.wikimedia.org/wiki/File:Smith_machine.webp",
+   "result": {
+    "isGymEquipment": true,
+    "machineName": "Smith Machine / Barre guidée",
+    "englishMachineName": "Smith Machine",
+    "equipmentCategory": "Machine",
+    "summary": "La Smith Machine (ou barre guidée) est un équipement extrêmement polyvalent qui sécurise le mouvement de la barre sur un axe vertical fixe, idéal pour travailler l'ensemble du corps en toute sécurité.",
+    "setupTip": "Ajustez les butées de sécurité inférieures à la bonne hauteur avant de charger la barre pour éviter tout risque de blocage.",
+    "searchKeywords": [
+     "smith machine",
+     "barre guidee",
+     "cadre guide",
+     "squat guide",
+     "matrix"
+    ],
+    "exercises": [
+     {
+      "exerciseId": "smith-machine-squat",
+      "name": "Squat à la Smith Machine (Barre guidée)",
+      "englishName": "Smith Machine Squat",
+      "group": "Jambes",
+      "muscles": [
+       "Quadriceps",
+       "Fessiers",
+       "Ischio-jambiers"
+      ],
+      "equipment": "Machine",
+      "weightMode": "total",
+      "isPrimary": true,
+      "machineHowTo": "Placez la barre sur vos trapèzes, avancez légèrement les pieds et descendez en fléchissant les genoux tout en gardant le buste droit.",
+      "steps": [
+       "Positionnez-vous sous la barre, pieds écartés de la largeur des épaules et légèrement avancés par rapport à l'axe de la barre.",
+       "Déverrouillez la barre en effectuant une légère rotation des poignets, puis descendez en contrôlant jusqu'à ce que vos cuisses soient parallèles au sol.",
+       "Poussez fort sur vos talons pour remonter à la position de départ et verrouillez à nouveau la barre en fin de série."
+      ],
+      "tip": "Gardez le dos bien droit et ne laissez pas vos genoux rentrer vers l'intérieur pendant la montée."
+     },
+     {
+      "exerciseId": "smith-single-leg-split-squat",
+      "name": "Fente bulgare à la Smith Machine",
+      "englishName": "Smith Single-Leg Split Squat",
+      "group": "Jambes",
+      "muscles": [
+       "Quadriceps",
+       "Fessiers"
+      ],
+      "equipment": "Machine",
+      "weightMode": "total",
+      "isPrimary": false,
+      "machineHowTo": "Placez un pied sur un banc derrière vous et l'autre vers l'avant, puis descendez verticalement en contrôlant la trajectoire guidée.",
+      "steps": [
+       "Placez un banc plat environ un mètre derrière la barre guidée.",
+       "Positionnez la barre sur vos trapèzes, posez le dessus d'un pied sur le banc derrière vous et avancez l'autre pied.",
+       "Descendez en fléchissant le genou avant jusqu'à former un angle de 90 degrés, puis remontez en poussant sur votre jambe avant."
+      ],
+      "tip": "Veillez à ce que votre genou avant ne dépasse pas la pointe de votre pied pour protéger l'articulation."
+     },
+     {
+      "exerciseId": "smith-machine-bench-press",
+      "name": "Développé couché à la Smith Machine",
+      "englishName": "Smith Machine Bench Press",
+      "group": "Pectoraux",
+      "muscles": [
+       "Pectoraux",
+       "Triceps",
+       "Deltoïde antérieur"
+      ],
+      "equipment": "Machine",
+      "weightMode": "total",
+      "isPrimary": false,
+      "machineHowTo": "Allongez-vous sur un banc plat placé sous la barre guidée et poussez la barre verticalement en alignement avec le milieu de votre poitrine.",
+      "steps": [
+       "Placez un banc plat perpendiculairement sous la barre guidée de manière à ce que la barre descende au niveau du milieu de votre poitrine.",
+       "Saisissez la barre avec une prise légèrement plus large que les épaules, déverrouillez-la et descendez-la lentement vers votre poitrine.",
+       "Poussez la barre vers le haut de manière explosive sans verrouiller complètement les coudes en fin de mouvement."
+      ],
+      "tip": "Gardez les omoplates serrées et bien ancrées dans le banc tout au long de l'exercice."
+     },
+     {
+      "exerciseId": "smith-machine-overhead-shoulder-press",
+      "name": "Développé épaules à la Smith Machine",
+      "englishName": "Smith Machine Overhead Shoulder Press",
+      "group": "Épaules",
+      "muscles": [
+       "Deltoïde antérieur",
+       "Triceps"
+      ],
+      "equipment": "Machine",
+      "weightMode": "total",
+      "isPrimary": false,
+      "machineHowTo": "Asseyez-vous sur un banc redressé sous la barre et développez la barre au-dessus de votre tête en suivant l'axe guidé.",
+      "steps": [
+       "Placez un banc incliné à environ 80-85 degrés directement sous la barre guidée.",
+       "Saisissez la barre avec une prise pronation plus large que les épaules, déverrouillez-la et descendez-la de manière contrôlée jusqu'au niveau du menton.",
+       "Poussez la barre verticalement vers le haut en contractant vos épaules, puis redescendez lentement."
+      ],
+      "tip": "Évitez de cambrer excessivement le bas du dos en gardant les abdominaux bien engagés."
+     }
+    ]
+   }
+  },
+  {
+   "id": "banc",
+   "alt": "Banc plat et barre",
+   "image": "./assets/scanner/banc.jpg",
+   "author": "Wikideas1",
+   "license": "CC0",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://commons.wikimedia.org/wiki/File:Bench_press.webp",
+   "result": {
+    "isGymEquipment": true,
+    "machineName": "Banc de développé couché",
+    "englishMachineName": "Flat Bench Press Station",
+    "equipmentCategory": "Barre",
+    "summary": "Le banc de développé couché classique est l'équipement incontournable pour développer la force et la masse musculaire de la poitrine, des épaules et des triceps à l'aide d'une barre olympique.",
+    "setupTip": "Ajustez la hauteur des crochets pour que vos bras soient presque tendus lorsque vous décrochez la barre, et assurez-vous que vos pieds reposent bien à plat sur le sol.",
+    "searchKeywords": [
+     "banc de developpe couche",
+     "bench press",
+     "developpe couche barre",
+     "pectoraux",
+     "barre olympique"
+    ],
+    "exercises": [
+     {
+      "exerciseId": "developpe-couche-barre",
+      "name": "Développé couché barre",
+      "englishName": "Barbell Bench Press - Medium Grip",
+      "group": "Pectoraux",
+      "muscles": [
+       "Pectoraux",
+       "Triceps",
+       "Deltoïde antérieur"
+      ],
+      "equipment": "Barre",
+      "weightMode": "total",
+      "isPrimary": true,
+      "machineHowTo": "Allongez-vous sur le banc, saisissez la barre avec une prise moyenne et descendez-la de manière contrôlée jusqu'à votre poitrine avant de la repousser.",
+      "steps": [
+       "Allongez-vous sur le dos, les pieds à plat au sol et les yeux alignés sous la barre.",
+       "Saisissez la barre avec une prise légèrement plus large que la largeur des épaules et décrochez-la.",
+       "Descendez lentement la barre jusqu'au milieu de la poitrine, puis poussez puissamment pour revenir à la position de départ."
+      ],
+      "tip": "Gardez les omoplates serrées et ancrées dans le banc tout au long du mouvement pour protéger vos épaules."
+     },
+     {
+      "exerciseId": "wide-grip-barbell-bench-press",
+      "name": "Développé couché barre prise large",
+      "englishName": "Wide-Grip Barbell Bench Press",
+      "group": "Pectoraux",
+      "muscles": [
+       "Pectoraux",
+       "Deltoïde antérieur"
+      ],
+      "equipment": "Barre",
+      "weightMode": "total",
+      "isPrimary": false,
+      "machineHowTo": "Saisissez la barre avec un écartement des mains très large pour mettre l'accent sur la partie externe des pectoraux.",
+      "steps": [
+       "Installez-vous sur le banc et placez vos mains sur la barre nettement plus larges que la largeur de vos épaules.",
+       "Décrochez la barre et descendez-la lentement vers le milieu de la poitrine en contrôlant la trajectoire.",
+       "Poussez la barre vers le haut en contractant fortement les pectoraux sans verrouiller complètement les coudes."
+      ],
+      "tip": "Cette variante sollicite davantage les épaules, veillez à ne pas descendre trop lourd si vous ressentez une gêne."
+     },
+     {
+      "exerciseId": "close-grip-barbell-bench-press",
+      "name": "Développé couché prise serrée",
+      "englishName": "Close-Grip Barbell Bench Press",
+      "group": "Bras",
+      "muscles": [
+       "Triceps",
+       "Pectoraux",
+       "Deltoïde antérieur"
+      ],
+      "equipment": "Barre",
+      "weightMode": "total",
+      "isPrimary": false,
+      "machineHowTo": "Saisissez la barre avec un écartement des mains égal à la largeur des épaules pour cibler principalement les triceps.",
+      "steps": [
+       "Allongez-vous sur le banc et saisissez la barre avec les mains espacées d'environ la largeur de vos épaules.",
+       "Descendez la barre en gardant les coudes serrés le long du corps jusqu'au bas de la poitrine.",
+       "Poussez la barre vers le haut en vous concentrant sur la force de vos triceps."
+      ],
+      "tip": "Ne serrez pas trop les mains pour éviter de stresser inutilement vos poignets et vos coudes."
+     },
+     {
+      "exerciseId": "barbell-guillotine-bench-press",
+      "name": "Développé couché guillotine",
+      "englishName": "Barbell Guillotine Bench Press",
+      "group": "Pectoraux",
+      "muscles": [
+       "Pectoraux",
+       "Deltoïde antérieur"
+      ],
+      "equipment": "Barre",
+      "weightMode": "total",
+      "isPrimary": false,
+      "machineHowTo": "Descendez la barre de manière contrôlée vers le haut de votre poitrine ou le bas du cou avec les coudes écartés.",
+      "steps": [
+       "Allongez-vous sur le banc et prenez une prise large sur la barre.",
+       "Descendez lentement la barre vers le haut de votre poitrine en gardant les coudes bien ouverts à 90 degrés.",
+       "Repoussez la barre vers le haut en contractant le haut des pectoraux."
+      ],
+      "tip": "Utilisez une charge plus légère que votre développé couché classique car cette position étire fortement les épaules."
+     }
+    ]
+   }
+  },
+  {
+   "id": "abducteurs",
+   "alt": "Siège avec coussins latéraux",
+   "image": "./assets/scanner/abducteurs.jpg",
+   "author": "Teemeah",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+   "source": "https://commons.wikimedia.org/wiki/File:Hip_abductor_machine.jpg",
+   "result": {
+    "isGymEquipment": true,
+    "machineName": "Machine à adducteurs / abducteurs",
+    "englishMachineName": "Adductor / Abductor Machine",
+    "equipmentCategory": "Machine",
+    "summary": "Cette machine double fonction permet de cibler spécifiquement l'intérieur des cuisses (adducteurs) et l'extérieur des hanches et fessiers (abducteurs) grâce à ses coussins rotatifs réglables.",
+    "setupTip": "Ajustez l'angle de départ à l'aide de la goupille jaune située à la base de l'assise pour obtenir une amplitude maximale mais confortable, et faites pivoter les coussins selon l'exercice choisi.",
+    "searchKeywords": [
+     "adducteurs",
+     "abducteurs",
+     "cuisses",
+     "fessiers",
+     "thigh adductor",
+     "thigh abductor",
+     "machine hanches"
+    ],
+    "exercises": [
+     {
+      "exerciseId": "thigh-adductor",
+      "name": "Adducteurs assis à la machine (Thigh Adductor)",
+      "englishName": "Thigh Adductor",
+      "group": "Jambes",
+      "muscles": [
+       "Adducteurs"
+      ],
+      "equipment": "Machine",
+      "weightMode": "total",
+      "isPrimary": true,
+      "machineHowTo": "Asseyez-vous, placez l'intérieur de vos genoux contre les coussins et resserrez les jambes vers le centre.",
+      "steps": [
+       "Réglez les coussins vers l'extérieur et sélectionnez une charge adaptée.",
+       "Asseyez-vous le dos bien appuyé contre le dossier et saisissez les poignées latérales.",
+       "Resserrez les cuisses de manière contrôlée jusqu'à ce que les coussins se touchent, puis revenez lentement à la position initiale."
+      ],
+      "tip": "Gardez le buste bien droit et contrôlez la phase de retour pour ne pas laisser les plaques de poids s'entrechoquer brutalement."
+     },
+     {
+      "exerciseId": "thigh-abductor",
+      "name": "Abducteurs assis à la machine (Thigh Abductor)",
+      "englishName": "Thigh Abductor",
+      "group": "Jambes",
+      "muscles": [
+       "Moyen fessier",
+       "Tenseur du fascia lata"
+      ],
+      "equipment": "Machine",
+      "weightMode": "total",
+      "isPrimary": true,
+      "machineHowTo": "Asseyez-vous, placez l'extérieur de vos genoux contre les coussins et poussez vers l'extérieur.",
+      "steps": [
+       "Réglez les coussins serrés au centre et faites-les pivoter pour que l'appui se fasse sur l'extérieur des genoux.",
+       "Asseyez-vous confortablement et poussez vos cuisses vers l'extérieur en ouvrant les jambes au maximum.",
+       "Revenez lentement à la position de départ en maintenant la tension dans les fessiers."
+      ],
+      "tip": "Poussez avec vos genoux et non avec vos pieds pour mieux recruter et isoler les muscles fessiers."
+     },
+     {
+      "exerciseId": "machine-abducteur-buste-penche",
+      "name": "Abducteurs assis buste penché",
+      "englishName": "Leaning Forward Seated Hip Abduction",
+      "group": "Jambes",
+      "muscles": [
+       "Grand fessier",
+       "Moyen fessier"
+      ],
+      "equipment": "Machine",
+      "weightMode": "total",
+      "isPrimary": false,
+      "machineHowTo": "Réalisez le mouvement d'abduction classique en penchant votre buste vers l'avant pour accentuer le travail sur le haut des fessiers.",
+      "steps": [
+       "Installez-vous en position d'abduction avec les coussins serrés au départ.",
+       "Penchez le buste vers l'avant à environ 45 degrés, en gardant le dos bien plat et aligné.",
+       "Poussez les genoux vers l'extérieur de manière explosive mais contrôlée, puis retenez le retour."
+      ],
+      "tip": "Vous pouvez vous tenir légèrement au cadre de la machine devant vous pour stabiliser votre buste durant l'effort."
+     }
+    ]
+   }
+  },
+  {
+   "id": "lombaires",
+   "alt": "Banc avec appuis de cuisses",
+   "image": "./assets/scanner/lombaires.jpg",
+   "author": "Teemeah",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+   "source": "https://commons.wikimedia.org/wiki/File:Hyper_bench.jpg",
+   "result": {
+    "isGymEquipment": true,
+    "machineName": "Banc à lombaires",
+    "englishMachineName": "Hyperextension Bench",
+    "equipmentCategory": "Poids du corps",
+    "summary": "Le banc à lombaires (ou banc d'hyperextension incliné à 45 degrés) est un équipement incontournable pour renforcer la chaîne postérieure, ciblant principalement les muscles érecteurs du rachis (lombaires), les fessiers et les ischio-jambiers.",
+    "setupTip": "Réglez la hauteur du boudin supérieur pour qu'il arrive juste en dessous de la pliure de vos hanches afin de permettre une flexion complète du buste sans bloquer le bassin.",
+    "searchKeywords": [
+     "banc a lombaires",
+     "hyperextension",
+     "banc incliné",
+     "chaise romaine",
+     "lombaires",
+     "back extension"
+    ],
+    "exercises": [
+     {
+      "exerciseId": "hyperextensions-back-extensions",
+      "name": "Extension lombaire au banc (Hyperextension)",
+      "englishName": "Hyperextensions (Back Extensions)",
+      "group": "Compléments",
+      "muscles": [
+       "Lombaires",
+       "Fessiers",
+       "Ischio-jambiers"
+      ],
+      "equipment": "Poids du corps",
+      "weightMode": "bodyweight",
+      "isPrimary": true,
+      "machineHowTo": "Réalisez des extensions de buste contrôlées sur le banc incliné pour renforcer le bas du dos.",
+      "steps": [
+       "Installez-vous sur le banc, les hanches contre les boudins et les pieds calés fermement sur la plateforme.",
+       "Baissez lentement le buste vers le sol en maintenant le dos parfaitement droit.",
+       "Remontez en contractant les fessiers et les lombaires jusqu'à ce que votre corps soit aligné, sans cambrer excessivement."
+      ],
+      "tip": "Gardez le menton légèrement rentré pour maintenir vos cervicales alignées avec le reste de la colonne."
+     },
+     {
+      "exerciseId": "hyperextension-focus-fessiers",
+      "name": "Extension lombaire focus fessiers",
+      "englishName": "Glute-Focused Hyperextension",
+      "group": "Jambes",
+      "muscles": [
+       "Fessiers",
+       "Ischio-jambiers"
+      ],
+      "equipment": "Poids du corps",
+      "weightMode": "bodyweight",
+      "isPrimary": false,
+      "machineHowTo": "Modifiez votre posture en arrondissant légèrement le haut du dos et en ouvrant les pieds pour isoler les fessiers.",
+      "steps": [
+       "Placez le boudin légèrement plus bas que d'habitude et orientez vos pieds à 45 degrés vers l'extérieur.",
+       "Enroulez légèrement le haut du dos et descendez le buste pour étirer les fessiers.",
+       "Remontez en poussant activement vos hanches dans le boudin et en contractant volontairement les fessiers."
+      ],
+      "tip": "Maintenez le haut du dos légèrement arrondi tout au long du mouvement pour désengager les lombaires au profit des fessiers."
+     },
+     {
+      "exerciseId": "hyperextension-laterale-obliques",
+      "name": "Inclinaison latérale sur banc à lombaires",
+      "englishName": "Side Bend on Hyperextension Bench",
+      "group": "Compléments",
+      "muscles": [
+       "Obliques",
+       "Abdominaux"
+      ],
+      "equipment": "Poids du corps",
+      "weightMode": "bodyweight",
+      "isPrimary": false,
+      "machineHowTo": "Installez-vous de profil sur le banc pour effectuer des flexions latérales et cibler la taille.",
+      "steps": [
+       "Placez-vous de profil sur le banc, une hanche calée contre le boudin et les pieds superposés ou l'un devant l'autre.",
+       "Descendez latéralement le buste vers le sol de manière contrôlée.",
+       "Remontez en contractant l'oblique du côté supérieur jusqu'à dépasser légèrement la ligne droite."
+      ],
+      "tip": "Effectuez le mouvement uniquement dans le plan latéral, sans tourner le buste vers l'avant ou vers l'arrière."
+     }
+    ]
+   }
+  },
+  {
+   "id": "poulies",
+   "alt": "Double poulie",
+   "image": "./assets/scanner/poulies.jpg",
+   "author": "Rashed Hossain",
+   "license": "CC0",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://wordpress.org/photos/photo/7986a27d89/",
+   "result": {
+    "isGymEquipment": true,
+    "machineName": "Smith Machine & Poulies",
+    "englishMachineName": "Smith Machine & Cable Crossover Combo",
+    "equipmentCategory": "Machine",
+    "summary": "Cet équipement hybride combine une Smith Machine (barre guidée) et une poulie vis-à-vis (Dual Adjustable Pulley), complétée par une barre de traction supérieure. C'est une station extrêmement polyvalente permettant de travailler l'ensemble du corps en toute sécurité.",
+    "setupTip": "Pour utiliser la barre guidée, ajustez les crochets de sécurité à la hauteur de votre poitrine ou de vos hanches selon l'exercice. Pour les poulies, utilisez les goupilles latérales pour régler la hauteur des chariots de manière symétrique.",
+    "searchKeywords": [
+     "smith machine",
+     "barre guidee",
+     "poulie vis-a-vis",
+     "cable crossover",
+     "cage multifonction"
+    ],
+    "exercises": [
+     {
+      "exerciseId": "smith-machine-squat",
+      "name": "Squat à la Smith Machine (Barre guidée)",
+      "englishName": "Smith Machine Squat",
+      "group": "Jambes",
+      "muscles": [
+       "Quadriceps",
+       "Fessiers",
+       "Ischio-jambiers"
+      ],
+      "equipment": "Machine",
+      "weightMode": "total",
+      "isPrimary": true,
+      "machineHowTo": "Placez-vous sous la barre guidée en la positionnant sur vos trapèzes, puis déverrouillez-la en effectuant une légère rotation des poignets avant de descendre en squat.",
+      "steps": [
+       "Positionnez les pieds à la largeur des épaules, légèrement en avant de la barre.",
+       "Descendez en fléchissant les genoux jusqu'à ce que vos cuisses soient parallèles au sol, en gardant le dos droit.",
+       "Poussez sur vos talons pour remonter à la position initiale et verrouillez la barre en fin de série."
+      ],
+      "tip": "Gardez le buste le plus vertical possible et ne laissez pas vos genoux rentrer vers l'intérieur."
+     },
+     {
+      "exerciseId": "smith-machine-bench-press",
+      "name": "Développé couché à la Smith Machine",
+      "englishName": "Smith Machine Bench Press",
+      "group": "Pectoraux",
+      "muscles": [
+       "Pectoraux",
+       "Triceps",
+       "Deltoïde antérieur"
+      ],
+      "equipment": "Machine",
+      "weightMode": "total",
+      "isPrimary": false,
+      "machineHowTo": "Allongez-vous sur un banc plat placé sous la barre guidée, alignez votre poitrine avec la barre, puis poussez pour la décrocher.",
+      "steps": [
+       "Saisissez la barre avec une prise légèrement plus large que les épaules.",
+       "Descendez lentement la barre jusqu'à effleurer le milieu de votre poitrine.",
+       "Poussez puissamment la barre vers le haut en contractant vos pectoraux sans verrouiller complètement les coudes."
+      ],
+      "tip": "Gardez vos omoplates serrées et ancrées dans le banc tout au long du mouvement pour protéger vos épaules."
+     },
+     {
+      "exerciseId": "cable-crossover",
+      "name": "Écarté poulie vis-à-vis (Cable Crossover)",
+      "englishName": "Cable Crossover",
+      "group": "Pectoraux",
+      "muscles": [
+       "Pectoraux"
+      ],
+      "equipment": "Poulie",
+      "weightMode": "total",
+      "isPrimary": false,
+      "machineHowTo": "Réglez les poulies en position haute, saisissez les poignées et faites un pas en avant pour créer une tension constante sur vos pectoraux.",
+      "steps": [
+       "Penchez légèrement le buste vers l'avant et gardez les coudes légèrement fléchis.",
+       "Ramenez vos mains l'une vers l'autre dans un mouvement d'arc de cercle vers le bas et l'avant.",
+       "Pressez vos pectoraux au point de contraction maximale avant de revenir lentement à la position de départ."
+      ],
+      "tip": "Concentrez-vous sur le rapprochement de vos coudes plutôt que de simplement serrer vos mains pour mieux recruter les pectoraux."
+     },
+     {
+      "exerciseId": "triceps-corde",
+      "name": "Extension triceps corde",
+      "englishName": "Triceps Pushdown - Rope Attachment",
+      "group": "Bras",
+      "muscles": [
+       "Triceps"
+      ],
+      "equipment": "Poulie",
+      "weightMode": "total",
+      "isPrimary": false,
+      "machineHowTo": "Fixez une corde à la poulie haute, saisissez-la à deux mains et gardez vos coudes verrouillés contre vos flancs.",
+      "steps": [
+       "Fléchissez légèrement les genoux et penchez-vous très légèrement en avant.",
+       "Poussez la corde vers le bas en tendant complètement les bras et en écartant les extrémités de la corde en fin de mouvement.",
+       "Remontez lentement en contrôlant la charge jusqu'à ce que vos avant-bras dépassent la parallèle au sol."
+      ],
+      "tip": "Ne laissez pas vos coudes avancer ou s'écarter pendant la phase de descente pour isoler parfaitement les triceps."
+     }
+    ]
+   }
+  }
+ ]
+}

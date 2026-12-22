@@ -1140,6 +1140,33 @@ function setStoredGeminiKey(val){
   } catch {}
 }
 
+// Mode visiteur : photos d'exemple et réponses du modèle enregistrées (scripts/scanner/record-examples.mjs),
+// rapprochées du catalogue par le code normal. Aucun appel à /api/recognize-machine.
+let scannerExamples=null;
+async function loadScannerExamples(){
+  try{
+    const response=await fetch('./data/scanner-examples.json');if(!response.ok)throw new Error();
+    scannerExamples=await response.json();
+  }catch{scannerState.error='Les photos d’exemple ne se chargent pas. Vérifie ta connexion puis rouvre le scanner.';}
+  if(modalKind==='scanner'&&scannerState.status==='idle')renderScannerModal();
+}
+function openScannerExample(id){
+  const example=scannerExamples?.examples.find(e=>e.id===id);if(!example)return;
+  scannerState={...scannerState,status:'done',imageDataUrl:example.image,error:null,missingKey:false,result:example.result,example,matchedExercises:matchRecognizedExercises(example.result,catalog)};
+  renderScannerModal();
+}
+function scannerRecordedNote(){
+  return `Réponse de ${esc(scannerExamples.model)} enregistrée le ${esc(formatDate(scannerExamples.recordedAt,{day:'numeric',month:'long',year:'numeric'}))}, affichée sans retouche.`;
+}
+function scannerExamplesMarkup(){
+  return `<div class="scanner-intro">
+    <div class="scanner-examples-intro"><h3>Choisis une photo d’exemple</h3>
+      <p>En mode visiteur, le scanner rejoue l’analyse de photos déjà soumises au modèle. ${scannerExamples?scannerRecordedNote():''}</p></div>
+    ${scannerState.error?`<div class="storage-alert">${esc(scannerState.error)}</div>`:''}
+    <div class="scanner-examples">${(scannerExamples?.examples||[]).map(e=>`<button class="scanner-example" data-action="scanner-example" data-id="${esc(e.id)}"><img src="${esc(e.image)}" alt=""><span>${esc(e.alt)}</span></button>`).join('')}</div>
+  </div>`;
+}
+
 function scannerMarkup(){
   const selectedIds = new Set(activeSession()?.exercises.map(e => e.exerciseId));
   const savedKey = getStoredGeminiKey();
@@ -1166,6 +1193,7 @@ function scannerMarkup(){
           <h3>${esc(r.machineName || 'Équipement détecté')}</h3>
           ${r.englishMachineName && r.englishMachineName !== r.machineName ? `<small class="muted">${esc(r.englishMachineName)}</small>` : ''}
           <p>${esc(r.summary || '')}</p>
+          ${scannerState.example ? `<small class="scanner-credit muted">${scannerRecordedNote()} Photo : <a href="${esc(scannerState.example.source)}" target="_blank" rel="noopener noreferrer">${esc(scannerState.example.author)}</a>, <a href="${esc(scannerState.example.licenseUrl)}" target="_blank" rel="noopener noreferrer">${esc(scannerState.example.license)}</a>.</small>` : ''}
           ${r.setupTip ? `<div class="scanner-setup-tip">${icon('info')}<span>${esc(r.setupTip)}</span></div>` : ''}
         </div>
       </div>
@@ -1210,6 +1238,8 @@ function scannerMarkup(){
     </div>`;
   }
 
+  if(isVisitor())return scannerExamplesMarkup();
+
   return `<div class="scanner-intro">
     ${scannerState.imageDataUrl ? `<div class="scanner-preview"><img src="${esc(scannerState.imageDataUrl)}" alt="Aperçu de la machine"></div>` : `
       <div class="scanner-dropzone">
@@ -1221,10 +1251,10 @@ function scannerMarkup(){
     ${scannerState.error ? `<div class="storage-alert" style="margin-top:14px">${esc(scannerState.error)}</div>` : ''}
     ${scannerState.missingKey ? `
       <div class="scanner-key-box panel">
-        <h4>Clé API Google Gemini requise pour l’analyse IA</h4>
-        <p class="muted">Ajoute <code>GEMINI_API_KEY</code> dans <code>.env.local</code> sur le serveur, ou colle directement ta clé Gemini ici pour analyser ta photo immédiatement :</p>
+        <h4>Utiliser ta propre clé Gemini</h4>
+        <p class="muted">Si tu as une clé API Google Gemini, colle-la ici pour analyser ta photo. Elle reste enregistrée sur cet appareil.</p>
         <div class="scanner-key-row">
-          <input type="password" id="scanner-gemini-key" placeholder="AIzaSy..." value="${esc(savedKey)}" autocomplete="off">
+          <input type="password" id="scanner-gemini-key" aria-label="Clé API Gemini" placeholder="AIzaSy..." value="${esc(savedKey)}" autocomplete="off">
           <button class="button primary small" data-action="scanner-retry-with-key">Analyser la photo</button>
         </div>
       </div>
@@ -1252,6 +1282,7 @@ function scannerModal(reset=false){
     scannerState = {status:'idle',imageDataUrl:null,mimeType:'image/jpeg',error:null,missingKey:false,result:null,matchedExercises:[]};
   }
   renderScannerModal();
+  if(isVisitor()&&!scannerExamples)loadScannerExamples();
 }
 
 async function compressImageFile(file){
@@ -1288,6 +1319,7 @@ async function compressImageFile(file){
 }
 
 async function analyzeMachinePhoto(dataUrl, mimeType='image/jpeg'){
+  if(isVisitor())return;
   scannerState = {
     ...scannerState,
     status: 'analyzing',
@@ -1620,7 +1652,7 @@ function progressPage(){
 function settingsModal(){
   const savedKey = getStoredGeminiKey();
   const standalone = isStandaloneMode();
-  openModal('Réglages',`<section class="settings-block"><h3>Application mobile</h3><p>${isNativeApp() ? 'SÉRIE. utilise les commandes et les alertes de ton téléphone.' : standalone ? 'SÉRIE. est installée comme application sur cet appareil et fonctionne en plein écran avec accès hors-ligne au catalogue.' : 'Installe SÉRIE. sur ton écran d’accueil pour l’ouvrir en plein écran à la salle, sans barre de navigateur et avec cache hors-ligne.'}</p>${standalone ? '' : `<div class="settings-buttons"><button class="button primary small" data-action="install-pwa">${icon('download')}Installer l’application</button></div><p class="muted" style="font-size:11px;margin-top:8px">Sur iPhone (Safari) : touche <strong>Partager</strong> puis <strong>Sur l’écran d’accueil</strong>.</p>`}</section><section class="settings-block"><h3>Tes séances suivent ton compte.</h3><p>Les séances sont sauvegardées dans ton compte. Garde aussi une copie JSON de ton carnet. En cas de conflit entre appareils, exporte tes changements avant de recharger.</p><div class="settings-buttons"><button class="button primary" data-action="export">${icon('download')}Exporter ma sauvegarde</button><button class="button secondary" data-action="import">${icon('upload')}Restaurer un fichier</button></div></section><section class="settings-block"><h3>Le temps de repos</h3><label class="settings-field">Durée par défaut <input type="number" id="settings-rest" min="15" max="600" step="1" value="${state.settings.restSeconds}"> secondes</label><label class="settings-field"><input type="checkbox" id="settings-auto" ${state.settings.autoRest?'checked':''}>Démarrer par défaut après chaque série réalisée</label><p>Le repos choisi sur un exercice prend le dessus sur ce réglage.</p><button class="text-button" data-action="rest-notifications">Activer les alertes de repos</button></section><section class="settings-block"><h3>Reconnaissance photo des machines (IA)</h3><p>Prends une machine en photo à la salle pour voir les exercices associés. Si aucune clé serveur n’est configurée, tu peux renseigner ta propre clé API Google Gemini :</p><div class="scanner-key-row" style="margin-top:10px"><input type="password" id="settings-gemini-key" placeholder="Clé API Gemini (optionnelle si configurée sur le serveur)" value="${esc(savedKey)}" autocomplete="off"><button class="button secondary small" data-action="save-gemini-key">Enregistrer</button></div></section><section class="settings-block"><h3>Les démonstrations</h3><p>Les 30 exercices essentiels ont leurs images embarquées localement ; la base complète de ${catalog.length} mouvements provient de Free Exercise DB.</p><button class="text-button" data-action="credits">Voir les sources et les licences ${icon('external')}</button></section>`,undefined,'SAUVEGARDES & RÉGLAGES','settings');
+  openModal('Réglages',`<section class="settings-block"><h3>Application mobile</h3><p>${isNativeApp() ? 'SÉRIE. utilise les commandes et les alertes de ton téléphone.' : standalone ? 'SÉRIE. est installée comme application sur cet appareil et fonctionne en plein écran avec accès hors-ligne au catalogue.' : 'Installe SÉRIE. sur ton écran d’accueil pour l’ouvrir en plein écran à la salle, sans barre de navigateur et avec cache hors-ligne.'}</p>${standalone ? '' : `<div class="settings-buttons"><button class="button primary small" data-action="install-pwa">${icon('download')}Installer l’application</button></div><p class="muted" style="font-size:11px;margin-top:8px">Sur iPhone (Safari) : touche <strong>Partager</strong> puis <strong>Sur l’écran d’accueil</strong>.</p>`}</section><section class="settings-block"><h3>Tes séances suivent ton compte.</h3><p>Les séances sont sauvegardées dans ton compte. Garde aussi une copie JSON de ton carnet. En cas de conflit entre appareils, exporte tes changements avant de recharger.</p><div class="settings-buttons"><button class="button primary" data-action="export">${icon('download')}Exporter ma sauvegarde</button><button class="button secondary" data-action="import">${icon('upload')}Restaurer un fichier</button></div></section><section class="settings-block"><h3>Le temps de repos</h3><label class="settings-field">Durée par défaut <input type="number" id="settings-rest" min="15" max="600" step="1" value="${state.settings.restSeconds}"> secondes</label><label class="settings-field"><input type="checkbox" id="settings-auto" ${state.settings.autoRest?'checked':''}>Démarrer par défaut après chaque série réalisée</label><p>Le repos choisi sur un exercice prend le dessus sur ce réglage.</p><button class="text-button" data-action="rest-notifications">Activer les alertes de repos</button></section>${isVisitor()?'':`<section class="settings-block"><h3>Reconnaissance photo des machines (IA)</h3><p>Prends une machine en photo à la salle pour voir les exercices associés. Si le scanner est indisponible, tu peux renseigner ta propre clé API Google Gemini :</p><div class="scanner-key-row" style="margin-top:10px"><input type="password" id="settings-gemini-key" placeholder="Clé API Gemini (facultative)" value="${esc(savedKey)}" autocomplete="off"><button class="button secondary small" data-action="save-gemini-key">Enregistrer</button></div></section>`}<section class="settings-block"><h3>Les démonstrations</h3><p>Les 30 exercices essentiels ont leurs images embarquées localement ; la base complète de ${catalog.length} mouvements provient de Free Exercise DB.</p><button class="text-button" data-action="credits">Voir les sources et les licences ${icon('external')}</button></section>`,undefined,'SAUVEGARDES & RÉGLAGES','settings');
 }
 function creditsModal(){openModal('Sources et licences',`<section class="settings-block"><h3>Images et catalogue (${catalog.length} exercices)</h3><p>Photographies originales de <a href="https://github.com/yuhonas/free-exercise-db" target="_blank" rel="noopener noreferrer">Free Exercise DB</a>, qui publie sa collection sous The Unlicense. Les noms et étapes en français sont adaptés pour ce carnet.</p><p><a href="./assets/media-credits.txt" target="_blank" rel="noopener">Sources détaillées et licence des images</a></p></section><section class="settings-block"><h3>Démonstrations vidéo</h3><p>Liens vers les guides de <a href="https://www.muscleandstrength.com/exercises" target="_blank" rel="noopener noreferrer">Muscle & Strength</a>. Les vidéos restent sur leur site et ne sont pas téléchargées par SÉRIE.</p></section><section class="settings-block"><h3>Typographie</h3><p>DM Sans et Barlow Condensed, intégrées localement sous SIL Open Font License. <a href="./assets/fonts/dm-sans-OFL.txt" target="_blank">Licence DM Sans</a> · <a href="./assets/fonts/barlow-condensed-OFL.txt" target="_blank">Licence Barlow Condensed</a>.</p></section>`,undefined,'LES SOURCES','credits');}
 function download(text,name){const url=URL.createObjectURL(new Blob([text],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);}
@@ -1940,6 +1972,7 @@ document.addEventListener('click',event=>{
     case 'picker':pickerModal();break;
     case 'scanner':scannerModal(false);break;
     case 'scanner-reset':scannerModal(true);break;
+    case 'scanner-example':openScannerExample(id);break;
     case 'scanner-finish':closeModal();go('session');render();break;
     case 'trigger-camera':$('#camera-file').value='';$('#camera-file').click();break;
     case 'trigger-gallery':$('#gallery-file').value='';$('#gallery-file').click();break;

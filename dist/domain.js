@@ -37,9 +37,9 @@ export function resumeTimer(timer, now = Date.now()) {return {...timer,running:t
 
 export const normalizeText = s => String(s ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
 
+// Tout le catalogue, haltères compris : le scanner peut répondre « Haltères ».
 export function buildMachineCatalogIndex(catalog) {
   return catalog
-    .filter(ex => ['Machine', 'Poulie', 'Barre', 'Poids du corps'].includes(ex.equipment))
     .map(ex => `${ex.id} | ${ex.name} | ${ex.englishName || ''} | ${ex.group} | ${ex.equipment}`)
     .join('\n');
 }
