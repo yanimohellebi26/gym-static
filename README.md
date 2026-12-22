@@ -57,7 +57,7 @@ flowchart LR
 | `dist/` | sources de l'application : HTML, CSS, modules JS, catalogue `data/exercises.json`, images, polices |
 | `api/` | fonctions serverless Vercel (scanner Gemini, recherche de vidéo) |
 | `supabase/` | schéma SQL et politiques RLS |
-| `scripts/` | build esbuild, contrôles, serveur local, téléchargement du modèle de pose, évaluation du scanner |
+| `scripts/` | build esbuild, contrôles, serveur local, téléchargement du modèle de pose, évaluation du scanner et du comptage |
 | `tests/` | tests unitaires (`node:test`) et parcours navigateur (`tests/browser/`, Playwright) |
 | `android/`, `ios/` | projets Capacitor |
 | `docs/` | choix UX, méthode de QA mobile, coach mouvement et sa validation, évaluation du scanner |
@@ -96,7 +96,7 @@ Les charges des haltères sont saisies par haltère ; 0 kg représente le poids 
 
 ```sh
 npm ci
-npm test              # 65 tests unitaires (node:test) : carnet, séances, auth Google, hors ligne, mode visiteur, scanner, coach mouvement
+npm test              # 71 tests unitaires (node:test) : carnet, séances, auth Google, hors ligne, mode visiteur, scanner, coach mouvement, comptage
 npm run check         # syntaxe JS, catalogue de 646 exercices, médias, manifeste PWA, empreinte du modèle de pose
 npm run build         # build statique dans build/ (exige SUPABASE_URL et SUPABASE_PUBLISHABLE_KEY)
 npx playwright install --with-deps chromium webkit
@@ -111,10 +111,10 @@ Les tests d'authentification et des politiques RLS sur la vraie base se font sur
 
 ## Résultats et limites
 
-- **Tests automatisés** : 65 tests unitaires et 59 parcours navigateur réussis en Chrome 390 px (exécution locale du 22 décembre 2026) ; `npm run check` valide les 646 exercices, dont 30 essentiels avec 60 photos locales.
+- **Tests automatisés** : 71 tests unitaires et 59 parcours navigateur réussis en Chrome 390 px (exécution locale du 22 décembre 2026) ; `npm run check` valide les 646 exercices, dont 30 essentiels avec 60 photos locales.
 - **Scanner de machine** : sur 106 photos publiques, la machine est bien nommée dans 91 % des cas (intervalle à 95 % : 83 – 95) et les 20 photos hors sujet sont toutes refusées. Donner le catalogue complet au modèle ne change pas ce taux, mais l'exercice montré est alors proposé dans 91 % des cas, contre 45 % sans catalogue (44 photos). Mesuré avec `gemini-3.5-flash`, et non avec le modèle par défaut de la production ; 82 étiquettes sur 126 ont été posées par une IA, sans relecture humaine. Méthode, erreurs et limites : [SCANNER-EVALUATION.md](docs/SCANNER-EVALUATION.md).
 - **Comptes — à reconfigurer.** L'application a changé de projet Supabase le 14 décembre 2026. Au 22 décembre, la connexion par email est active, mais les liens de confirmation renvoient vers une adresse locale et la connexion Google est désactivée : une nouvelle inscription ne peut donc pas aboutir normalement. Les douze contrôles réussis en novembre (inscription, confirmation, connexion, récupération, déconnexion) portaient sur l'ancien projet. Réglages restants : [DEPLOYMENT.md](DEPLOYMENT.md). Le mode visiteur n'est pas concerné.
-- **Coach mouvement — non fiable à ce stade.** Sur six vraies vidéos d'exercice, MediaPipe détecte bien la personne, mais le comptage est le plus souvent faux ou refusé : 0 répétition sur un squat au poids du corps (deux cycles complets) et sur un développé épaules (un cycle), mesure refusée ou instable sur trois clips au cadrage jugé insuffisant (pompes, curls alternés, squat barre) ; seul le cycle complet d'un développé couché a été compté. Les 26 profils sont des heuristiques configurées, pas des classifieurs validés, et l'outil ne certifie ni la technique ni la sécurité d'une charge. Sans GPU matériel (WebGL émulé, constaté sur les machines de GitHub Actions), l'analyse tombe à environ une image par seconde et le coach reste bloqué sur « Cadrage trouvé ». Méthode et résultats : [POSE-VIDEO-VALIDATION.md](docs/POSE-VIDEO-VALIDATION.md), fonctionnement : [POSE-COACH.md](docs/POSE-COACH.md).
+- **Coach mouvement — non fiable à ce stade.** Sur six vraies vidéos d'exercice, MediaPipe détecte bien la personne, mais le comptage est le plus souvent faux ou refusé : 0 répétition sur un squat au poids du corps (deux cycles complets) et sur un développé épaules (un cycle), mesure refusée ou instable sur trois clips au cadrage jugé insuffisant (pompes, curls alternés, squat barre) ; seul le cycle complet d'un développé couché a été compté. Les 26 profils sont des heuristiques configurées, pas des classifieurs validés, et l'outil ne certifie ni la technique ni la sécurité d'une charge. Sans GPU matériel (WebGL émulé, constaté sur les machines de GitHub Actions), l'analyse tombe à environ une image par seconde et le coach reste bloqué sur « Cadrage trouvé ». Méthode et résultats : [POSE-VIDEO-VALIDATION.md](docs/POSE-VIDEO-VALIDATION.md), fonctionnement : [POSE-COACH.md](docs/POSE-COACH.md). Un compteur par pics et creux est à l'essai hors production ; il n'est pas encore évalué : [REP-COUNTING.md](docs/REP-COUNTING.md).
 - **Interface** : choix UX et références dans [docs/UX.md](docs/UX.md) ; les parcours Playwright incluent des audits axe-core (WCAG 2.1 A et AA) qui exigent zéro violation sur les écrans testés.
 
 ## Déploiement
