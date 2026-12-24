@@ -13,7 +13,7 @@ export async function openNotebook(page,state,path='#session'){
   },state);
   // WebKit routes local blob videos too; compare origins so uploads keep
   // working while all external account/media requests remain isolated.
-  await page.route('**/*',route=>new URL(route.request().url()).origin==='http://127.0.0.1:4187'?route.continue():route.abort());
+  await page.route('**/*',route=>new URL(route.request().url()).origin===`http://127.0.0.1:${process.env.UI_TEST_PORT||4187}`?route.continue():route.abort());
   await page.goto('/'+path);
   await page.locator('#main .page-heading, #main .session-toolbar').first().waitFor();
 }

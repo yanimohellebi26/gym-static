@@ -5,7 +5,7 @@ import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {ensurePoseModel,POSE_MODEL_PATH,POSE_MODEL_SHA256} from './pose-model.mjs';
 
-for(const file of ['dist/app.js','dist/account.js','dist/auth.js','dist/google-auth.js','dist/domain.js','dist/dashboard.js','dist/training.js','dist/native-mobile.js','dist/rest-notifications.js','dist/pose-coach.js','dist/pose-analysis.js','dist/sw.js','scripts/serve.mjs','scripts/pose-model.mjs','api/recognize-machine.js','api/exercise-video.js'])execFileSync(process.execPath,['--check',file]);
+for(const file of ['dist/app.js','dist/account.js','dist/auth.js','dist/google-auth.js','dist/domain.js','dist/dashboard.js','dist/training.js','dist/charge.js','dist/native-mobile.js','dist/rest-notifications.js','dist/pose-coach.js','dist/pose-analysis.js','dist/sw.js','scripts/serve.mjs','scripts/pose-model.mjs','api/recognize-machine.js','api/exercise-video.js'])execFileSync(process.execPath,['--check',file]);
 await ensurePoseModel();
 const model=await fs.readFile(POSE_MODEL_PATH);
 assert.ok(model.length>5000000,'Modèle de suivi local absent ou tronqué');

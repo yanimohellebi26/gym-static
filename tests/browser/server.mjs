@@ -5,7 +5,7 @@ import http from 'node:http';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {ensurePoseModel} from '../../scripts/pose-model.mjs';
-const root=path.resolve('dist');
+const root=path.resolve('dist'),port=Number(process.env.UI_TEST_PORT||4187);
 await ensurePoseModel();
 const bundle=await build({entryPoints:['dist/app.js'],bundle:true,write:false,format:'esm',plugins:[{
   name:'isolated-ui-account',setup(builder){
@@ -43,4 +43,4 @@ http.createServer(async(req,res)=>{
   const file=path.resolve(root,'.'+(url.pathname==='/'?'/index.html':url.pathname));
   if(!file.startsWith(root+path.sep)){res.writeHead(403).end();return;}
   try{const content=await fs.readFile(file);res.writeHead(200,{'Content-Type':types[path.extname(file)]||'application/octet-stream','Cache-Control':'no-store'}).end(content);}catch{res.writeHead(404).end();}
-}).listen(4187,'127.0.0.1',()=>console.log('UI tests: http://127.0.0.1:4187'));
+}).listen(port,'127.0.0.1',()=>console.log(`UI tests: http://127.0.0.1:${port}`));

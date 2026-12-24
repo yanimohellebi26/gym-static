@@ -1,6 +1,6 @@
-const CACHE_NAME = 'serie-pwa-v15';
+const CACHE_NAME = 'serie-pwa-v16';
 const POSE_CACHE = 'serie-pose-v1-mp01014';
-const IMAGE_CACHE = 'serie-images-v2';
+const IMAGE_CACHE = 'serie-images-v3';
 
 const CORE_ASSETS = [
   './',
@@ -18,8 +18,7 @@ const CORE_ASSETS = [
   './assets/icon-192.png',
   './assets/icon-512.png',
   './assets/apple-touch-icon.png',
-  './assets/fonts/dm-sans.woff2',
-  './assets/fonts/barlow-condensed.woff2'
+  './assets/fonts/archivo.woff2'
 ];
 
 self.addEventListener('install', (event) => {

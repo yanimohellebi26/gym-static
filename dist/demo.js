@@ -1,6 +1,6 @@
 // Mode visiteur : un carnet de démonstration pour voir l'application sans créer de compte.
 // Rien ne part vers Supabase ; les modifications du visiteur restent dans l'onglet ouvert.
-import {BUILTIN_PROGRAMS,emptyState,validateState} from './domain.js';
+import {BUILTIN_PROGRAMS,adaptProgramForGym,emptyState,validateState} from './domain.js';
 
 export const VISITOR_KEY='serie.visiteur';
 
@@ -20,18 +20,19 @@ export function leaveVisitor(){
 // Charges de départ en kg (par haltère pour les exercices aux haltères), +2,5 kg par semaine.
 const START={
   'developpe-couche-barre':60,'developpe-incline-halteres':22,'developpe-epaules-halteres':18,'elevations-laterales':8,'triceps-corde':25,
-  'tirage-vertical':55,'rowing-barre':50,'tirage-horizontal':50,'oiseau-halteres':7,'curl-barre':25,'curl-marteau':12,
+  'tirage-vertical':55,'rowing-barre':50,'tirage-horizontal':50,'oiseau-halteres':7,'reverse-machine-flyes':25,'curl-barre':25,'curl-marteau':12,
   'squat-barre':80,'presse-cuisses':140,'souleve-terre-roumain':70,'leg-extension':45,'leg-curl-couche':35,'mollets-debout':60
 };
-const SMALL_STEP=new Set(['elevations-laterales','oiseau-halteres','curl-marteau','developpe-epaules-halteres','developpe-incline-halteres']);
+const SMALL_STEP=new Set(['reverse-machine-flyes','elevations-laterales','oiseau-halteres','curl-marteau','developpe-epaules-halteres','developpe-incline-halteres']);
 const isoDate=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 
 // Trois semaines de Push / Pull / Legs, la dernière séance avant-hier.
 export function demoState(catalogIds,now=new Date()){
   const known=new Set(catalogIds);
-  const program=BUILTIN_PROGRAMS.find(p=>p.id==='prog-ppl');
+  // Les séances suivent le programme tel que la salle l'adapte : la prochaine séance retrouve ainsi ses charges.
+  const gymProfile='on-air',program=adaptProgramForGym(BUILTIN_PROGRAMS.find(p=>p.id==='prog-ppl'),gymProfile,known);
   // Salle choisie d'avance : sans elle, l'application ouvre d'abord le choix de la salle.
-  const state={...emptyState(),gymProfile:'basic-fit'};
+  const state={...emptyState(),gymProfile,activeProgramId:program.id};
   let n=0;
   const id=()=>`demo-${++n}`;
   for(let week=0;week<3;week++){

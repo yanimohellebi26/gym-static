@@ -81,7 +81,7 @@ export function createAccountGate(client,{storageKey,projectUrl,publishableKey,a
   overlay.id='account-gate';overlay.className='account-gate';
   overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-labelledby','account-title');
   overlay.innerHTML=`<div class="account-content">
-    <div class="brand account-brand" aria-label="SÉRIE"><span class="brand-icon" aria-hidden="true">Ⅱ</span>SÉRIE<span class="brand-dot">.</span></div>
+    <div class="brand account-brand" aria-label="SÉRIE"><span class="brand-icon" aria-hidden="true"></span>SÉRIE<span class="brand-dot">.</span></div>
     <div class="account-tabs" aria-label="Accès au compte"><button type="button" data-mode="signin">Connexion</button><button type="button" data-mode="signup">Inscription</button></div>
     <header class="account-heading"><h1 id="account-title" tabindex="-1"></h1><p id="account-description"></p></header>
     <div class="account-social"><button class="button google-button" id="google-signin" type="button"><span class="google-mark" aria-hidden="true"></span><span>Continuer avec Google</span></button><div class="account-divider"><span>ou avec ton email</span></div></div>
