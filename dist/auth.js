@@ -1,5 +1,6 @@
 import {Capacitor} from '@capacitor/core';
 import {createGoogleSignIn,googleReturnMessage} from './google-auth.js';
+import {fullBarSvg} from './charge.js';
 
 const RECOVERY_KEY='serie.auth.recovery';
 const COOLDOWN_MS=60_000;
@@ -80,8 +81,7 @@ export function createAccountGate(client,{storageKey,projectUrl,publishableKey,a
   const overlay=document.createElement('section');
   overlay.id='account-gate';overlay.className='account-gate';
   overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-labelledby','account-title');
-  overlay.innerHTML=`<div class="account-content">
-    <div class="brand account-brand" aria-label="SÉRIE"><span class="brand-icon" aria-hidden="true"></span>SÉRIE<span class="brand-dot">.</span></div>
+  overlay.innerHTML=`<div class="account-affiche"><span class="account-photo" aria-hidden="true"></span><div><div class="brand account-brand" aria-label="SÉRIE"><span class="brand-icon" aria-hidden="true"></span>SÉRIE<span class="brand-dot">.</span></div><p>Note chaque série. La fois d’après, ta charge t’attend.</p>${fullBarSvg(100)}<button class="button secondary account-visitor" type="button" id="account-visitor">Explorer en visiteur</button></div></div><div class="account-content">
     <div class="account-tabs" aria-label="Accès au compte"><button type="button" data-mode="signin">Connexion</button><button type="button" data-mode="signup">Inscription</button></div>
     <header class="account-heading"><h1 id="account-title" tabindex="-1"></h1><p id="account-description"></p></header>
     <div class="account-social"><button class="button google-button" id="google-signin" type="button"><span class="google-mark" aria-hidden="true"></span><span>Continuer avec Google</span></button><div class="account-divider"><span>ou avec ton email</span></div></div>
@@ -102,7 +102,6 @@ export function createAccountGate(client,{storageKey,projectUrl,publishableKey,a
       <button class="text-button" type="button" id="back-signin" data-mode="signin">Retour à la connexion</button>
       <button class="text-button" type="button" id="account-signout">Se déconnecter</button>
     </div>
-    <button class="button secondary account-visitor" type="button" id="account-visitor">Explorer en visiteur</button>
     <p class="account-footer">Tes séances. Tes progrès. Ton carnet.</p>
   </div>`;
   document.body.append(overlay);
@@ -135,7 +134,7 @@ export function createAccountGate(client,{storageKey,projectUrl,publishableKey,a
     const hasEmail=['signin','signup','forgot','resend'].includes(mode),hasPassword=['signin','signup','recovery'].includes(mode),newPassword=['signup','recovery'].includes(mode),sent=['confirm','sent'].includes(mode);
     overlay.dataset.mode=mode;
     $('#account-title').textContent=copy[mode][0];$('#account-description').textContent=copy[mode][1];
-    document.title=copy[mode][0]+' · SÉRIE.';
+    document.title=copy[mode][0]+', SÉRIE.';
     $('.account-tabs').hidden=!['signin','signup'].includes(mode);
     $('.account-social').hidden=!['signin','signup'].includes(mode);
     overlay.querySelectorAll('.account-tabs button').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.mode===mode)));

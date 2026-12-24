@@ -12,16 +12,16 @@ src, readme_out, card_out = sys.argv[1:4]
 names = ["home", "session", "progress", "pose-real-model"]
 shots = [Image.open(f"{src}/chrome-390-{n}.png").convert("RGB") for n in names]
 
-# README strip: four phone screens on a light background.
+# README strip: four phone screens on the plate colour.
 gap, pad, radius = 28, 32, 26
 w, h = shots[0].size
-bg = (201, 206, 204)
+bg = (27, 17, 21)
 strip = Image.new("RGB", (pad * 2 + w * 4 + gap * 3, pad * 2 + h), bg)
 for i, shot in enumerate(shots):
     mask = Image.new("L", shot.size, 0)
     ImageDraw.Draw(mask).rounded_rectangle((0, 0, w - 1, h - 1), radius, fill=255)
     x = pad + i * (w + gap)
-    ImageDraw.Draw(strip).rounded_rectangle((x - 1, pad - 1, x + w, pad + h), radius + 1, outline=(139, 146, 144))
+    ImageDraw.Draw(strip).rounded_rectangle((x - 1, pad - 1, x + w, pad + h), radius + 1, outline=(93, 66, 77))
     strip.paste(shot, (x, pad), mask)
 strip.save(readme_out, optimize=True)
 

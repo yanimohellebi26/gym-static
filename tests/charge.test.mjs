@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {loadPlates,platesText,barbellSvg,rulerSvg,rulerStep,PLATES,BAR_KG} from '../dist/charge.js';
+import {loadPlates,platesText,barbellSvg,rulerSvg,rulerStep,fullBarSvg,routineBarSvg,PLATES,BAR_KG} from '../dist/charge.js';
 
 test('les disques d’un côté redonnent la charge totale, barre comprise',()=>{
   assert.deepEqual(loadPlates(65),{plates:[20,2.5],rest:0});
@@ -30,4 +30,12 @@ test('le dessin montre un rectangle par disque et ne sort pas du manchon',()=>{
 test('la règle reste lisible de quelques répétitions à une presse très chargée',()=>{
   for(const max of [5,12,48,140,600]){assert.ok(max/rulerStep(max)<=6);assert.ok(!rulerSvg(max,max).includes('NaN'));}
   assert.ok(!rulerSvg(null,0).includes('regle-valeur'));
+});
+
+test('la barre entière porte les mêmes disques de chaque côté, et chaque exercice d’un programme a son disque',()=>{
+  const discs=svg=>(svg.match(/class="disque"/g)||[]).length;
+  assert.equal(discs(fullBarSvg(20)),0);
+  assert.equal(discs(fullBarSvg(65)),discs(fullBarSvg(65.4)));
+  assert.equal(discs(fullBarSvg(65)),4);
+  assert.equal((routineBarSvg([4,3,3]).match(/class="fonte-disque"/g)||[]).length,3);
 });

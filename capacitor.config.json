@@ -2,7 +2,7 @@
   "appId": "com.serie.carnet",
   "appName": "SÉRIE.",
   "webDir": "build",
-  "backgroundColor": "#dcdfde",
+  "backgroundColor": "#35212a",
   "server": {
     "androidScheme": "https"
   }

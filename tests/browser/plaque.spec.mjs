@@ -22,7 +22,9 @@ test('la plaque règle et valide la série, puis passe au repos et à la série 
   await expect(plaque).toContainText('Série 2 sur 3');
   expect(Math.abs((await plaque.boundingBox()).height-before),'la page ne saute pas au début du repos').toBeLessThanOrEqual(12);
   await accessible(page);
-  await page.locator('.workout-dock [data-action="timer-stop"]').tap();
+  // La plaque porte ses propres commandes de repos : la barre du bas ne la double pas.
+  await expect(page.locator('.workout-dock')).toBeHidden();
+  await plaque.getByRole('button',{name:'Passer le repos'}).tap();
   await expect(plaque.getByRole('button',{name:'Série faite'})).toBeVisible();
 });
 

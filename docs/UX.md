@@ -5,10 +5,12 @@
 Cette section remplace les choix d’apparence décrits plus bas (fond blanc, actions bleues, format téléphone uniquement). Les parcours et les règles du carnet n’ont pas changé.
 
 - **Une seule plaque sombre par écran.** Sur l’accueil, elle porte la prochaine séance et ses charges ; pendant la séance, la série à faire. Les chiffres occupent toute la largeur disponible, les boutons − et + font au moins 56 × 72 px et « Série faite » 64 px de haut. Au repos, le décompte prend la place des chiffres sans changer la hauteur de la plaque.
-- **La charge est dessinée.** `dist/charge.js` répartit les disques d’un côté d’une barre de 20 kg, aux couleurs des disques de compétition assourdies. Une charge impossible à monter affiche son reste au lieu d’être arrondie. Hors barre, une règle graduée montre la charge et le record ; à poids du corps, les répétitions.
-- **Le reste est un carnet réglé** : feuilles claires, filets, pas de carte autour de chaque ligne. Les actions sont couleur fonte ; le rouge signale le jour, la séance en cours et le dernier point de la courbe, le vert les séries faites.
+- **La charge est dessinée.** `dist/charge.js` répartit les disques d’un côté d’une barre de 20 kg, aux couleurs des disques de compétition. Une charge impossible à monter affiche son reste au lieu d’être arrondie. Haltères et piles de plaques ont leur propre dessin ; ailleurs, une règle graduée montre la charge et le record, ou les répétitions à poids du corps.
+- **La couleur vient de la salle.** Fond lie-de-vin sourd, repris du mur des photos du catalogue ; textes et boutons à la craie ; plaques presque noires. Les couleurs franches (rouge 25, bleu 20, jaune 15, vert 10) sont réservées aux disques, donc aux charges. Un seul accent clair, couleur bois, marque les records et le jour.
+- **Les photos servent partout** : vignettes de la prochaine séance, planche de chaque séance du programme, grille du catalogue, grandes photos de la fiche. Au survol, la photo de départ laisse voir la position d’arrivée.
+- **Chaque écran a une forme propre.** Programmes : le programme suivi en colonnes, avec les charges ; les autres en barres dont chaque disque est un exercice. Historique : calendrier et lignes de carnet, records signalés. Progression : le record sur sa barre, la courbe, puis tous les exercices. Fin de séance : les disques glissent sur la barre, seule animation un peu longue, coupée par « réduire les animations ».
 - **Une police, Archivo**, élargie pour les titres et les chiffres, normale pour le texte.
-- **Trois mises en page.** Jusqu’à 699 px : une colonne et la navigation en bas. De 700 à 1023 px : la même, avec la plaque sur deux colonnes. À partir de 1024 px : menu à gauche, séance au centre, semaine et progression de l’exercice à droite. Sur les deux grands formats, la barre de repos n’apparaît que si la plaque est sortie de l’écran.
+- **Trois mises en page.** Jusqu’à 699 px : une colonne et la navigation en bas. De 700 à 1023 px : la même, avec la plaque sur deux colonnes. À partir de 1024 px : menu en haut, séance au centre, progression de l’exercice et semaine à droite. À toutes les tailles, la barre de repos est fixée au-dessus du menu et n’apparaît que si la plaque est sortie de l’écran. Sur téléphone, « Série faite » suit directement les chiffres et le dessin passe dessous.
 
 « Lisible à deux mètres » est l’intention qui a fixé la taille des chiffres ; aucune mesure de lisibilité n’a été faite sur un vrai téléphone en salle.
 
@@ -103,7 +105,7 @@ Le bouton Séance en cours ouvre un sommaire des exercices avec leurs séries r�
 
 ## Surfaces et gestes de l’application
 
-La palette claire utilise un fond gris discret, des surfaces blanches et une couleur bleue réservée aux actions. Cartes, boutons, miniatures et panneaux partagent des rayons et des espacements cohérents. Les couleurs de lancement PWA et Capacitor suivent le fond de l’application. L’en-tête de l’accueil réunit le nom du programme et les commandes de routines : le bouton de la prochaine séance reste entièrement visible sur le format 320 × 640 testé.
+Cartes, boutons, miniatures et panneaux partagent des rayons et des espacements cohérents. Les couleurs de lancement PWA et Capacitor suivent le fond de l’application. L’en-tête de l’accueil réunit le nom du programme et les commandes de routines : le bouton de la prochaine séance reste entièrement visible sur le format 320 × 640 testé.
 
 Chaque exercice forme une carte avec son compteur de séries. Une fois toutes ses séries réalisées, la commande Replier masque le tableau ; Afficher, le sommaire ou Modifier les séries le rouvrent. Ce choix est conservé pendant la navigation entre onglets, sans être enregistré dans le carnet. Un rechargement déplie les exercices. Replier ne modifie ni les charges, ni les validations, ni le repos. Une saisie invalide empêche de masquer le tableau qui contient l’erreur.
 
