@@ -7,6 +7,7 @@ import vm from 'node:vm';
 import * as domain from '../dist/domain.js';
 import * as dashboard from '../dist/dashboard.js';
 import * as training from '../dist/training.js';
+import * as charge from '../dist/charge.js';
 
 const source=fs.readFileSync(new URL('../dist/app.js',import.meta.url),'utf8')
   .replace(/^import .*;\n/gm,'').replace(/\ninit\(\);/,'');
@@ -26,7 +27,7 @@ function harness(notebook=domain.emptyState(),saveResult=true){
   }
   let saves=0;
   const context=vm.createContext({
-    ...domain,...dashboard,...training,console,structuredClone,crypto:globalThis.crypto,
+    ...domain,...dashboard,...training,...charge,console,structuredClone,crypto:globalThis.crypto,
     setTimeout:()=>0,clearTimeout(){},setInterval(){},
     startPoseCoach(){},stopPoseCoach(){},setPoseCoachVoice(){},resetPoseCoachCounter(){},
     isNativeApp:()=>false,mobileHaptic(){},installMobileLifecycle:async()=>{},

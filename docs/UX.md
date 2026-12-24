@@ -1,5 +1,17 @@
 # SÉRIE — refonte de l’expérience d’entraînement
 
+## Le carnet et la fonte (24 décembre 2026)
+
+Cette section remplace les choix d’apparence décrits plus bas (fond blanc, actions bleues, format téléphone uniquement). Les parcours et les règles du carnet n’ont pas changé.
+
+- **Une seule plaque sombre par écran.** Sur l’accueil, elle porte la prochaine séance et ses charges ; pendant la séance, la série à faire. Les chiffres occupent toute la largeur disponible, les boutons − et + font au moins 56 × 72 px et « Série faite » 64 px de haut. Au repos, le décompte prend la place des chiffres sans changer la hauteur de la plaque.
+- **La charge est dessinée.** `dist/charge.js` répartit les disques d’un côté d’une barre de 20 kg, aux couleurs des disques de compétition assourdies. Une charge impossible à monter affiche son reste au lieu d’être arrondie. Hors barre, une règle graduée montre la charge et le record ; à poids du corps, les répétitions.
+- **Le reste est un carnet réglé** : feuilles claires, filets, pas de carte autour de chaque ligne. Les actions sont couleur fonte ; le rouge signale le jour, la séance en cours et le dernier point de la courbe, le vert les séries faites.
+- **Une police, Archivo**, élargie pour les titres et les chiffres, normale pour le texte.
+- **Trois mises en page.** Jusqu’à 699 px : une colonne et la navigation en bas. De 700 à 1023 px : la même, avec la plaque sur deux colonnes. À partir de 1024 px : menu à gauche, séance au centre, semaine et progression de l’exercice à droite. Sur les deux grands formats, la barre de repos n’apparaît que si la plaque est sortie de l’écran.
+
+« Lisible à deux mètres » est l’intention qui a fixé la taille des chiffres ; aucune mesure de lisibilité n’a été faite sur un vrai téléphone en salle.
+
 ## Références consultées
 
 Recherches sur les pages officielles et fiches publiques, sans reproduction des marques ni des captures dans l’application :
@@ -35,7 +47,7 @@ La seconde version suit les écrans fonctionnels de Hevy et FitHero : fond blanc
 
 Le navigateur d’automatisation était indisponible pendant cette refonte. Restent à vérifier visuellement sur appareil : largeurs 320, 390 et 768 px, clavier numérique ouvert, minuteur avec navigation basse, panneaux longs, puis le parcours connecté jusqu’à la sauvegarde réelle. Ces vérifications ne sont pas couvertes par les tests simulés.
 
-## Cible téléphone uniquement
+## Cible téléphone uniquement (abandonnée le 24 décembre 2026)
 
 Le téléphone est le seul format produit. Sur un écran plus large, on affiche la même interface dans une surface de 520 px maximum : aucune navigation latérale ni variante de tableau de bord. Navigation basse et minuteur restent accessibles. Les champs utilisent au moins 16 px pour éviter le zoom automatique de saisie sur iOS, et les boutons de séance et filtres ont une hauteur minimale de 44 px. Le viewport demande le redimensionnement du contenu à l’ouverture du clavier sur les navigateurs compatibles. Validation réelle du clavier et des zones de sécurité toujours à effectuer sur iOS et Android.
 

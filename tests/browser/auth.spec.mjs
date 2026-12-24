@@ -67,7 +67,7 @@ test('inscription : validation, adresse normalisée et confirmation sans connexi
   await expect(page.locator('#account-email-sent')).toHaveText(address);
   expect(calls.filter(call=>call.name==='signup')).toHaveLength(1);
   expect(calls.find(call=>call.name==='signup').body.email).toBe(address);
-  expect(calls.find(call=>call.name==='signup').url.searchParams.get('redirect_to')).toBe('http://127.0.0.1:4187/');
+  expect(calls.find(call=>call.name==='signup').url.searchParams.get('redirect_to')).toBe(`http://127.0.0.1:${process.env.UI_TEST_PORT||4187}/`);
   expect(calls.filter(call=>['token','workout_notebooks'].includes(call.name))).toHaveLength(0);
   await expect(page.getByRole('button',{name:/Renvoyer dans/})).toBeDisabled();
   expect(await page.evaluate(()=>JSON.stringify({...localStorage,...sessionStorage}))).not.toContain(password);

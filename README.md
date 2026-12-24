@@ -2,16 +2,19 @@
 
 [![CI](https://github.com/yanimohellebi26/gym-static/actions/workflows/ci.yml/badge.svg)](https://github.com/yanimohellebi26/gym-static/actions/workflows/ci.yml)
 
-Carnet de musculation pensé pour le téléphone : préparer ses routines, noter chaque série pendant la séance, suivre ses charges dans le temps. Application web installable (PWA) et applications Android / iOS via Capacitor, comptes Supabase, catalogue de 646 exercices en français.
+Carnet de musculation pour le téléphone, la tablette et l'ordinateur : préparer ses routines, noter chaque série pendant la séance, suivre ses charges dans le temps. Application web installable (PWA) et applications Android / iOS via Capacitor, comptes Supabase, catalogue de 646 exercices en français.
 
 **Démo : [gym-static-kohl.vercel.app](https://gym-static-kohl.vercel.app)** — sans compte, [ouvrir en visiteur](https://gym-static-kohl.vercel.app/?visiteur) (ou bouton « Explorer en visiteur » sur l'écran de connexion) : un carnet de démonstration de trois semaines, rien n'est envoyé au serveur. Avec un compte, chaque carnet est privé ; l'ouverture de compte est à reconfigurer, voir [Résultats et limites](#résultats-et-limites). La démo suit la branche `main`.
 
-![Écrans Entraînement, Séance en cours, Progression et Coach mouvement](docs/images/serie-ecrans.png)
+![Séance en cours sur ordinateur : la série à faire en très grand, les disques à monter, la semaine et la progression](docs/images/serie-ordinateur.png)
 
-*Captures prises par les tests Playwright (Chrome, 390 px) sur un carnet fictif ; composition : `scripts/readme-images.py`. Sur le dernier écran, le coach détecte la personne d'une photo du catalogue (test du modèle réel) : ce n'est pas une mesure de fiabilité du comptage.*
+![Écrans Entraînement, Séance en cours, Progression et Coach mouvement sur téléphone](docs/images/serie-ecrans.png)
+
+*La première image vient du mode visiteur (1440 px). Les écrans de téléphone sont pris par les tests Playwright (Chrome, 390 px) sur un carnet fictif ; composition : `scripts/readme-images.py`. Sur le dernier, le coach détecte la personne d'une photo du catalogue (test du modèle réel) : ce n'est pas une mesure de fiabilité du comptage.*
 
 ## Fonctionnalités
 
+- **Plaque de séance** : la série à faire en chiffres lisibles de loin, avec de gros boutons pour la charge, les répétitions et la validation, puis le décompte du repos. Pour un exercice à la barre, l'application dessine les disques à monter de chaque côté (barre de 20 kg, disques de 25 à 1,25 kg) ; pour les autres, une règle graduée situe la charge par rapport au record.
 - **Séance** : séries kg × répétitions avec rappel de la séance précédente, validation série par série, minuteur de repos par exercice (notification native sur Android / iOS), sommaire de la séance, bilan et records à la fin.
 - **Catalogue de 646 exercices** : recherche, exercices récents, exercices personnalisés. Les 30 exercices essentiels (5 par groupe musculaire) ont deux photos locales ; une vidéo de démonstration peut être chargée à la demande.
 - **Programmes** : cinq programmes intégrés (Push / Pull / Legs, Full Body, Upper / Lower, Split 4 jours, Focus fessiers et bas du corps), programmes personnels, partage par code (`SERIE-P-…` pour un programme, `SERIE-S-…` pour une séance). Cinq profils de salle (On Air Fitness, Fitness Park, Basic-Fit, maison avec haltères et banc, maison sans matériel) adaptent les machines proposées.
@@ -96,14 +99,14 @@ Les charges des haltères sont saisies par haltère ; 0 kg représente le poids 
 
 ```sh
 npm ci
-npm test              # 71 tests unitaires (node:test) : carnet, séances, auth Google, hors ligne, mode visiteur, scanner, coach mouvement, comptage
+npm test              # 76 tests unitaires (node:test) : carnet, séances, calcul des disques, auth Google, hors ligne, mode visiteur, scanner, coach mouvement, comptage
 npm run check         # syntaxe JS, catalogue de 646 exercices, médias, manifeste PWA, empreinte du modèle de pose
 npm run build         # build statique dans build/ (exige SUPABASE_URL et SUPABASE_PUBLISHABLE_KEY)
 npx playwright install --with-deps chromium webkit
-npm run test:mobile   # 59 parcours navigateur × 5 configurations (Chrome 320/360/390/430 px, WebKit 390 px)
+npm run test:mobile   # 62 parcours navigateur × 5 configurations (Chrome 320/360/390/430 px, WebKit 390 px)
 ```
 
-Pour une seule configuration : `npx playwright test --project=chrome-390`. Les tests navigateur n'utilisent ni compte ni réseau de production : `tests/browser/server.mjs` remplace le module de compte par un carnet fictif en mémoire, et les échanges Supabase des tests d'authentification sont interceptés. Le rapport HTML et les captures sont produits dans `artifacts/mobile/` (non versionné) ; voir [la méthode de vérification mobile](docs/MOBILE-QA.md).
+Pour une seule configuration : `npx playwright test --project=chrome-390`. Chaque configuration a son port et son dossier de résultats : plusieurs peuvent tourner en même temps. Les tests navigateur n'utilisent ni compte ni réseau de production : `tests/browser/server.mjs` remplace le module de compte par un carnet fictif en mémoire, et les échanges Supabase des tests d'authentification sont interceptés. Le rapport HTML et les captures sont produits dans `artifacts/mobile/` (non versionné) ; voir [la méthode de vérification mobile](docs/MOBILE-QA.md).
 
 Le workflow [GitHub Actions](.github/workflows/ci.yml) lance les tests unitaires, `npm run check` et le build (avec des valeurs Supabase factices), puis les parcours Playwright en Chrome 390 px. Les deux parcours qui font tourner le vrai modèle MediaPipe y sont ignorés : sans GPU, la machine de GitHub analyse environ une image par seconde, au-delà des 600 ms entre deux images que le coach accepte avant de reprendre son calibrage. Ils se lancent en local.
 
@@ -111,7 +114,7 @@ Les tests d'authentification et des politiques RLS sur la vraie base se font sur
 
 ## Résultats et limites
 
-- **Tests automatisés** : 71 tests unitaires et 59 parcours navigateur réussis en Chrome 390 px (exécution locale du 22 décembre 2026) ; `npm run check` valide les 646 exercices, dont 30 essentiels avec 60 photos locales.
+- **Tests automatisés** : 76 tests unitaires et 62 parcours navigateur réussis en Chrome 320, 360, 390 et 430 px (exécution locale du 24 décembre 2026 ; WebKit non relancé ce jour-là, une bibliothèque système manquait) ; `npm run check` valide les 646 exercices, dont 30 essentiels avec 60 photos locales.
 - **Scanner de machine** : sur 106 photos publiques, la machine est bien nommée dans 91 % des cas (intervalle à 95 % : 83 – 95) et les 20 photos hors sujet sont toutes refusées. Donner le catalogue complet au modèle ne change pas ce taux, mais l'exercice montré est alors proposé dans 91 % des cas, contre 45 % sans catalogue (44 photos). Mesuré avec `gemini-3.5-flash`, et non avec le modèle par défaut de la production ; 82 étiquettes sur 126 ont été posées par une IA, sans relecture humaine. Méthode, erreurs et limites : [SCANNER-EVALUATION.md](docs/SCANNER-EVALUATION.md).
 - **Comptes — à reconfigurer.** L'application a changé de projet Supabase le 14 décembre 2026. Au 22 décembre, la connexion par email est active, mais les liens de confirmation renvoient vers une adresse locale et la connexion Google est désactivée : une nouvelle inscription ne peut donc pas aboutir normalement. Les douze contrôles réussis en novembre (inscription, confirmation, connexion, récupération, déconnexion) portaient sur l'ancien projet. Réglages restants : [DEPLOYMENT.md](DEPLOYMENT.md). Le mode visiteur n'est pas concerné.
 - **Coach mouvement — non fiable à ce stade.** Sur six vraies vidéos d'exercice, MediaPipe détecte bien la personne, mais le comptage est le plus souvent faux ou refusé : 0 répétition sur un squat au poids du corps (deux cycles complets) et sur un développé épaules (un cycle), mesure refusée ou instable sur trois clips au cadrage jugé insuffisant (pompes, curls alternés, squat barre) ; seul le cycle complet d'un développé couché a été compté. Les 26 profils sont des heuristiques configurées, pas des classifieurs validés, et l'outil ne certifie ni la technique ni la sécurité d'une charge. Sans GPU matériel (WebGL émulé, constaté sur les machines de GitHub Actions), l'analyse tombe à environ une image par seconde et le coach reste bloqué sur « Cadrage trouvé ». Méthode et résultats : [POSE-VIDEO-VALIDATION.md](docs/POSE-VIDEO-VALIDATION.md), fonctionnement : [POSE-COACH.md](docs/POSE-COACH.md). Un compteur par pics et creux est à l'essai hors production ; il n'est pas encore évalué : [REP-COUNTING.md](docs/REP-COUNTING.md).
@@ -126,5 +129,5 @@ Vercel construit le site avec `npm run build` (`vercel.json`) à partir de `main
 Code sous licence [MIT](LICENSE). Les contenus tiers gardent leur licence :
 
 - images et données d'exercices : [Free Exercise DB](https://github.com/yuhonas/free-exercise-db) (The Unlicense), détail dans `dist/assets/media-credits.txt` ;
-- polices DM Sans et Barlow Condensed : SIL Open Font License (`dist/assets/fonts/`) ;
+- police Archivo : SIL Open Font License (`dist/assets/fonts/`) ;
 - runtime et modèle MediaPipe : Apache 2.0 (`dist/models/`).

@@ -9,12 +9,12 @@ const status=text=>{const el=document.querySelector('#save-status');if(el)el.tex
 // Mode visiteur : carnet de démonstration, aucun client Supabase créé, aucune écriture.
 function startVisitor(ids){
   visitor=true;
-  const banner=document.createElement('p');banner.className='storage-alert visitor-banner';
-  banner.textContent='Mode visiteur : carnet de démonstration. Tes modifications restent dans cet onglet et ne sont envoyées nulle part. ';
-  const signup=document.createElement('button');signup.type='button';signup.className='text-button';signup.textContent='Créer mon compte';signup.onclick=leaveVisitor;
-  banner.append(signup);document.querySelector('#main')?.before(banner);
-  const leave=document.createElement('button');leave.className='settings-link';leave.textContent='Quitter la démo';leave.onclick=leaveVisitor;
-  document.querySelector('.topbar-right')?.append(leave);
+  document.body.classList.add('is-visitor');
+  const banner=document.createElement('p');banner.className='visitor-banner';
+  const text=document.createElement('span');text.textContent='Mode visiteur : rien n’est enregistré';banner.append(text);
+  const signup=document.createElement('button');signup.type='button';signup.className='text-button';signup.textContent='Créer un compte';signup.onclick=leaveVisitor;
+  const leave=document.createElement('button');leave.type='button';leave.className='text-button';leave.textContent='Quitter';leave.onclick=leaveVisitor;
+  banner.append(signup,leave);document.querySelector('#main')?.before(banner);
   status('Mode visiteur · rien n’est enregistré');
   return demoState(ids);
 }
