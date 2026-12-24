@@ -78,14 +78,14 @@ test('repos personnalisé et reprise après rechargement',async({page},testInfo)
   await withinViewport(page,page.locator('.modal-actions'));await screenshot(page,testInfo,'rest-sheet');
   await page.locator('[data-action="set-exercise-rest"][data-seconds="180"]').tap();
   await page.locator('[data-set="live-0-0"].complete-set').tap();
-  await expect(page.locator('[data-dock-seconds]')).toHaveText(/02:5\d|03:00/);
-  await page.locator('.workout-dock [data-action="timer-add"]').tap();expect((await saved(page)).timer.remainingMs).toBeGreaterThan(180000);
+  await expect(page.locator('#plaque [data-plaque-repos]')).toHaveText(/02:5\d|03:00/);
+  await page.locator('[data-action="timer-add"]:visible').last().tap();expect((await saved(page)).timer.remainingMs).toBeGreaterThan(180000);
   await page.reload();await expect(page.locator('[data-set="live-0-0"].complete-set')).toHaveAttribute('aria-pressed','true');
   await page.locator('#mobile-nav a[href="#history"]').tap();await expect(page.locator('body')).toHaveAttribute('data-view','history');
   await withinViewport(page,page.locator('.resume-session'));await withinViewport(page,page.locator('.timer-dock'));
   await screenshot(page,testInfo,'resume');
   await page.locator('.resume-session').tap();await expect(page.locator('body')).toHaveAttribute('data-view','session');
-  await page.locator('.workout-dock [data-action="timer-stop"]').tap();await expect(page.locator('.timer-dock')).toHaveCount(0);
+  await page.locator('[data-action="timer-stop"]:visible').last().tap();await expect(page.locator('.timer-dock')).toHaveCount(0);
 });
 
 test('fin de séance : confirmation et bilan sans données inventées',async({page},testInfo)=>{
@@ -127,7 +127,7 @@ test('une saisie invalide bloque la validation puis la copie précédente corrig
   await expect(input).toHaveValue('55');await expect(input).toHaveAttribute('aria-invalid','false');
   expect(await input.evaluate(el=>el.validity.valid)).toBe(true);
   await page.locator('[data-set="live-0-0"].complete-set').tap();
-  await expect(page.locator('#quick-stepper')).toBeHidden();await expect(page.locator('.workout-dock')).toBeVisible();
+  await expect(page.locator('#quick-stepper')).toBeHidden();await expect(page.locator('[data-action="timer-stop"]:visible').last()).toBeVisible();
 });
 
 test('la reprise conserve la position dans une longue séance',async({page})=>{

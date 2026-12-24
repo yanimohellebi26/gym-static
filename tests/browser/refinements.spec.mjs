@@ -72,7 +72,7 @@ test('le sommaire retrouve la prochaine série sans ouvrir le clavier ni changer
   await openNotebook(page,state);
   await page.locator('[data-action="session-outline"]').tap();
   await expect(page.locator('.outline-item')).toHaveCount(3);
-  await expect(page.locator('.outline-item').first()).toContainText('3 / 3 séries · Terminé');
+  await expect(page.locator('.outline-item').first()).toContainText('3 / 3 séries, terminé');
   await expect(page.locator('.outline-item[aria-current="step"]')).toHaveAttribute('data-entry','live-1');
   await capture(page,info,'session-outline');await accessible(page);
   await page.locator('.outline-item[data-entry="live-2"]').tap();
@@ -115,4 +115,11 @@ test('la prochaine routine est mise en avant selon la dernière séance réalis�
   await page.locator('.recommended-routine [data-action="start-routine"]').tap();
   await expect(page.locator('#workout-session-name')).toHaveText(program.routines[1].name);
   expect((await saved(page)).draft.name).toBe(program.routines[1].name);
+});
+
+test('le créateur de programme tient dans la largeur de la feuille',async({page})=>{
+  await openNotebook(page,notebook(),'#programs');
+  await page.locator('.page-heading .create-icon').tap();
+  const body=page.locator('.modal-body');await expect(body.locator('.prog-builder')).toBeVisible();
+  expect(await body.evaluate(el=>el.scrollWidth-el.clientWidth)).toBe(0);
 });

@@ -6,7 +6,7 @@ Carnet de musculation pour le téléphone, la tablette et l'ordinateur : prépar
 
 **Démo : [gym-static-kohl.vercel.app](https://gym-static-kohl.vercel.app)** — sans compte, [ouvrir en visiteur](https://gym-static-kohl.vercel.app/?visiteur) (ou bouton « Explorer en visiteur » sur l'écran de connexion) : un carnet de démonstration de trois semaines, rien n'est envoyé au serveur. Avec un compte, chaque carnet est privé ; l'ouverture de compte est à reconfigurer, voir [Résultats et limites](#résultats-et-limites). La démo suit la branche `main`.
 
-![Séance en cours sur ordinateur : la série à faire en très grand, les disques à monter, la semaine et la progression](docs/images/serie-ordinateur.png)
+![Séance en cours sur ordinateur : la série à faire en très grand, les disques à monter, la progression de l’exercice et la semaine](docs/images/serie-ordinateur.png)
 
 ![Écrans Entraînement, Séance en cours, Progression et Coach mouvement sur téléphone](docs/images/serie-ecrans.png)
 
@@ -99,11 +99,11 @@ Les charges des haltères sont saisies par haltère ; 0 kg représente le poids 
 
 ```sh
 npm ci
-npm test              # 76 tests unitaires (node:test) : carnet, séances, calcul des disques, auth Google, hors ligne, mode visiteur, scanner, coach mouvement, comptage
+npm test              # 77 tests unitaires (node:test) : carnet, séances, calcul des disques, auth Google, hors ligne, mode visiteur, scanner, coach mouvement, comptage
 npm run check         # syntaxe JS, catalogue de 646 exercices, médias, manifeste PWA, empreinte du modèle de pose
 npm run build         # build statique dans build/ (exige SUPABASE_URL et SUPABASE_PUBLISHABLE_KEY)
 npx playwright install --with-deps chromium webkit
-npm run test:mobile   # 62 parcours navigateur × 5 configurations (Chrome 320/360/390/430 px, WebKit 390 px)
+npm run test:mobile   # 63 parcours navigateur × 5 configurations (Chrome 320/360/390/430 px, WebKit 390 px)
 ```
 
 Pour une seule configuration : `npx playwright test --project=chrome-390`. Chaque configuration a son port et son dossier de résultats : plusieurs peuvent tourner en même temps. Les tests navigateur n'utilisent ni compte ni réseau de production : `tests/browser/server.mjs` remplace le module de compte par un carnet fictif en mémoire, et les échanges Supabase des tests d'authentification sont interceptés. Le rapport HTML et les captures sont produits dans `artifacts/mobile/` (non versionné) ; voir [la méthode de vérification mobile](docs/MOBILE-QA.md).
@@ -114,7 +114,7 @@ Les tests d'authentification et des politiques RLS sur la vraie base se font sur
 
 ## Résultats et limites
 
-- **Tests automatisés** : 76 tests unitaires et 62 parcours navigateur réussis en Chrome 320, 360, 390 et 430 px (exécution locale du 24 décembre 2026 ; WebKit non relancé ce jour-là, une bibliothèque système manquait) ; `npm run check` valide les 646 exercices, dont 30 essentiels avec 60 photos locales.
+- **Tests automatisés** : 77 tests unitaires et 63 parcours navigateur réussis en Chrome 320, 360, 390 et 430 px (exécution locale du 24 décembre 2026 ; WebKit non relancé ce jour-là, une bibliothèque système manquait) ; `npm run check` valide les 646 exercices, dont 30 essentiels avec 60 photos locales.
 - **Scanner de machine** : sur 106 photos publiques, la machine est bien nommée dans 91 % des cas (intervalle à 95 % : 83 – 95) et les 20 photos hors sujet sont toutes refusées. Donner le catalogue complet au modèle ne change pas ce taux, mais l'exercice montré est alors proposé dans 91 % des cas, contre 45 % sans catalogue (44 photos). Mesuré avec `gemini-3.5-flash`, et non avec le modèle par défaut de la production ; 82 étiquettes sur 126 ont été posées par une IA, sans relecture humaine. Méthode, erreurs et limites : [SCANNER-EVALUATION.md](docs/SCANNER-EVALUATION.md).
 - **Comptes — à reconfigurer.** L'application a changé de projet Supabase le 14 décembre 2026. Au 22 décembre, la connexion par email est active, mais les liens de confirmation renvoient vers une adresse locale et la connexion Google est désactivée : une nouvelle inscription ne peut donc pas aboutir normalement. Les douze contrôles réussis en novembre (inscription, confirmation, connexion, récupération, déconnexion) portaient sur l'ancien projet. Réglages restants : [DEPLOYMENT.md](DEPLOYMENT.md). Le mode visiteur n'est pas concerné.
 - **Coach mouvement — non fiable à ce stade.** Sur six vraies vidéos d'exercice, MediaPipe détecte bien la personne, mais le comptage est le plus souvent faux ou refusé : 0 répétition sur un squat au poids du corps (deux cycles complets) et sur un développé épaules (un cycle), mesure refusée ou instable sur trois clips au cadrage jugé insuffisant (pompes, curls alternés, squat barre) ; seul le cycle complet d'un développé couché a été compté. Les 26 profils sont des heuristiques configurées, pas des classifieurs validés, et l'outil ne certifie ni la technique ni la sécurité d'une charge. Sans GPU matériel (WebGL émulé, constaté sur les machines de GitHub Actions), l'analyse tombe à environ une image par seconde et le coach reste bloqué sur « Cadrage trouvé ». Méthode et résultats : [POSE-VIDEO-VALIDATION.md](docs/POSE-VIDEO-VALIDATION.md), fonctionnement : [POSE-COACH.md](docs/POSE-COACH.md). Un compteur par pics et creux est à l'essai hors production ; il n'est pas encore évalué : [REP-COUNTING.md](docs/REP-COUNTING.md).

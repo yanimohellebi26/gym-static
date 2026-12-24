@@ -2,7 +2,7 @@ import {syncRestNotification,enableRestNotifications} from './rest-notifications
 import {isNativeApp,mobileHaptic,installMobileLifecycle} from './native-mobile.js';
 import {exerciseRestSeconds,workoutRecap} from './training.js';
 import {connectAccount,saveAccount,isVisitor} from './account.js';
-import {barbellSvg,platesText,rulerSvg} from './charge.js';
+import {BAR_KG,barbellSvg,dumbbellSvg,fullBarSvg,platesMiniSvg,platesText,routineBarSvg,rulerStep,rulerSvg,stackSvg} from './charge.js';
 import {weekActivity,nextRoutine,sessionCompletion} from './dashboard.js';
 import {STORAGE_KEY,uid,today,emptyState,newSet,newSession,completedSets,numberValue,validSet,lastPerformance,progression,duplicateSession,startTimer,remainingSeconds,pauseTimer,resumeTimer,parseBackup,makeBackup,loadState,normalizeText,buildMachineCatalogIndex,matchRecognizedExercises,validateCustomExercise,BUILTIN_PROGRAMS,sessionFromRoutine,validateProgram,GYM_PROFILES,getGymProfile,getGymMachineLabel,adaptProgramForGym,encodeShareCode,decodeShareCode} from './domain.js';
 import {startPoseCoach,stopPoseCoach,setPoseCoachVoice,resetPoseCoachCounter,poseCoachErrorMessage} from './pose-coach.js';
@@ -61,7 +61,7 @@ const sessionPresets=[
   ['Jambes','Séance Jambes & Fessiers',['Jambes','Compléments']],
   ...groups.filter(g=>g!=='Jambes').map(g=>[g,g,[g]])
 ];
-const nav=[['session','Séance','workout','ENTRAÎNEMENT'],['programs','Plans','layers','TON PROGRAMME'],['exercises','Exercices','book','LES MOUVEMENTS'],['history','Historique','history','TON PARCOURS'],['progress','Progrès','chart','PROGRESSION']];
+const nav=[['session','Séance','workout','ENTRAÎNEMENT'],['programs','Programmes','layers','TON PROGRAMME'],['exercises','Exercices','book','LES MOUVEMENTS'],['history','Historique','history','TON PARCOURS'],['progress','Progression','chart','PROGRESSION']];
 
 let baseCatalog=[],catalog=[],byId=new Map(),state=emptyState(),view='session',editing=null,editingDirty=false,storageBlocked=false,rawRecovery=null,pendingImport=null,confirmAction=null,modalKind=null,returnToScanner=false;
 let filters={search:'',group:'Tous',equipment:'Tous',scope:'essential',limit:60};
@@ -220,13 +220,40 @@ function registerCustomExercise(ex){
 }
 
 function toast(message){$('#toast').textContent=message;$('#toast').hidden=false;clearTimeout(toastTimeout);toastTimeout=setTimeout(()=>$('#toast').hidden=true,4500);}
-function showStorageError(message){const el=$('#storage-alert');el.hidden=false;el.innerHTML=`${esc(message)} <button data-action="export">Exporter mes données</button>${rawRecovery?' · <button data-action="recover-raw">Récupérer le fichier original</button>':''}`;$('#save-status').textContent='Non sauvegardé';}
+function showStorageError(message){const el=$('#storage-alert');el.hidden=false;el.innerHTML=`${esc(message)} <button data-action="export">Exporter mes données</button>${rawRecovery?' <button data-action="recover-raw">Récupérer le fichier original</button>':''}`;$('#save-status').textContent='Non sauvegardé';}
 function persist(){ syncRestNotification(state.timer); return saveAccount(state); }
 
 function changed(){if(editing){editingDirty=true;}else persist();updateSessionSummary();}
 function navMarkup(){return nav.map(([id,label,i])=>`<a href="#${id}" class="nav-link ${view===id?'active':''}" ${view===id?'aria-current="page"':''}>${icon(id==='session'&&activeSession()?'workout':i)}<span>${id==='session'&&activeSession()?'Ma séance':label}</span>${id==='session'&&state.draft?'<i class="live-dot" aria-label="Séance en cours"></i>':''}</a>`).join('');}
 function heading(title,subtitle='',extra=''){return `<div class="page-heading"><div><h1>${title}</h1>${subtitle?`<p>${subtitle}</p>`:''}</div>${extra}</div>`;}
-function dateBadge(){return `<span class="date-badge">${icon('calendar')}${esc(formatDate(today(),{weekday:'short',day:'numeric',month:'short'}))}</span>`;}
+// « Push — Pectoraux, Épaules & Triceps » : le premier mot en grand, le reste dessous. Le texte complet reste dans la page.
+function routineName(name){
+  const [head,...rest]=String(name).split(' — ');
+  if(!rest.length||head.length>16)return `<span class="nom-seul">${esc(name)}</span>`;
+  return `<span class="nom-fort">${esc(head)}</span><span class="nom-lien"> — </span><span class="nom-suite">${esc(rest.join(' — '))}</span>`;
+}
+const shortName=name=>String(name).split(/ — | · /)[0];
+const plural=(n,word)=>`${n} ${word}${n>1?'s':''}`;
+const setsOf=routine=>routine.exercises.reduce((n,e)=>n+e.setsCount,0);
+// Photo de départ, remplacée par la position d'arrivée au survol : le mouvement se lit sans ouvrir la fiche.
+function photo(ex,className=''){
+  return `<span class="photo ${className}"><img src="${media(ex)}" alt="" loading="lazy">${ex?.images?.[1]?`<img class="photo-fin" src="${media(ex,1)}" alt="" loading="lazy">`:''}</span>`;
+}
+const isBarbell=ex=>ex?.equipment==='Barre';
+// La charge dessinée selon le matériel : disques, haltère, pile à goupille, ou règle pour le poids du corps.
+function loadDrawing(ex,value,record){
+  if(isBarbell(ex))return barbellSvg(value);
+  if(ex.weightMode==='per-dumbbell')return dumbbellSvg(value);
+  if(['Machine','Poulie'].includes(ex.equipment))return stackSvg(value,record);
+  return rulerSvg(value,record);
+}
+// Séries d'un exercice comme on les écrit dans un carnet : 65 kg × 10, 10, 10, 8.
+function setsText(sets,ex){
+  if(!sets.length)return '';
+  const bodyweight=ex?.weightMode==='bodyweight',same=sets.every(s=>s.weight===sets[0].weight);
+  if(same)return `${bodyweight&&!sets[0].weight?'':`<b>${fmt(sets[0].weight)}</b> kg × `}${sets.map(s=>s.reps).join(', ')}${bodyweight&&!sets[0].weight?' reps':''}`;
+  return sets.map(s=>`<b>${fmt(s.weight)}</b> × ${s.reps}`).join(', ');
+}
 function render(){
   document.body.dataset.view=view;
   document.body.classList.toggle('is-training',view==='session'&&!!activeSession());
@@ -242,7 +269,6 @@ function go(target){
   if(target!=='session')editing=null;
   if(location.hash===`#${target}`){view=target;render();}else location.hash=target;
 }
-function stat(label,value,unit,i){return `<div class="stat"><div class="stat-label">${icon(i)}${label}</div><div class="stat-value">${value}<small>${unit}</small></div></div>`;}
 
 function allPrograms(){
   const custom = Array.isArray(state.programs) ? state.programs : [];
@@ -268,7 +294,7 @@ function gymBannerMarkup(){
       <span class="gym-pin">${icon('workout')}</span>
       <span class="gym-bar-text">
         <strong>Dans quelle salle t’entraînes-tu ?</strong>
-        <small>On Air · Fitness Park · Basic-Fit · À la maison</small>
+        <small>On Air, Fitness Park, Basic-Fit ou à la maison</small>
       </span>
       <span class="gym-bar-cta">Choisir</span>
     </button>`;
@@ -277,7 +303,7 @@ function gymBannerMarkup(){
     <span class="gym-pin">${icon(gym.isHome ? 'home' : 'workout')}</span>
     <span class="gym-bar-text">
       <strong>${esc(gym.name)}</strong>
-      <small>${esc(gym.badge)} · Programmes &amp; machines adaptés</small>
+      <small>Programmes et machines adaptés à cette salle</small>
     </span>
     <span class="gym-bar-cta">Changer</span>
   </button>`;
@@ -288,7 +314,7 @@ function openGymSelectorModal(){
   openModal(
     'Où est-ce que tu t’entraînes ?',
     `<div class="gym-modal-intro">
-      <p>Choisis ta salle ou ton équipement maison : SÉRIE. te montre les <strong>machines exactes de ta salle</strong> et <strong>adapte tous les programmes</strong> automatiquement.</p>
+      <p>Choisis ta salle ou ton équipement maison : les programmes et les exercices proposés s’adaptent au matériel que tu as.</p>
       <div class="gym-cards-list">
         ${GYM_PROFILES.map(g => `<button type="button" class="gym-choice-card ${current === g.id ? 'selected' : ''}" data-action="select-gym" data-gym="${esc(g.id)}">
           <div class="gym-choice-top">
@@ -296,7 +322,7 @@ function openGymSelectorModal(){
             <span class="gym-choice-badge">${esc(g.badge)}</span>
           </div>
           <p>${esc(g.description)}</p>
-          <span class="gym-choice-check">${current === g.id ? `${icon('check')} Sélectionné` : `Choisir ce lieu →`}</span>
+          <span class="gym-choice-check">${current === g.id ? `${icon('check')} Ta salle` : 'Choisir'}</span>
         </button>`).join('')}
       </div>
     </div>`,
@@ -312,33 +338,43 @@ function routineButton(prog,routine,label='Démarrer',className='primary'){
 
 function weekMarkup(){
   const days=weekActivity(state.sessions,today()),count=days.reduce((n,d)=>n+d.sessions.length,0);
-  return `<section class="week-card panel" aria-label="Activité de la semaine">
+  return `<section class="week-card" aria-label="Activité de la semaine">
     <div class="section-heading"><h2>Cette semaine</h2><span class="week-count"><strong>${count}</strong> séance${count>1?'s':''}</span></div>
-    <div class="week-strip">${days.map(d=>`<div class="week-day ${d.today?'is-today':''} ${d.sessions.length?'is-done':''}" ${d.today?'aria-current="date"':''} aria-label="${esc(formatDate(d.date,{weekday:'long',day:'numeric',month:'long'}))}, ${d.sessions.length} séance${d.sessions.length>1?'s':''}"><span>${d.label}</span><strong>${d.sessions.length?icon('check'):d.day}</strong></div>`).join('')}</div>
+    <div class="week-strip">${days.map(d=>`<div class="week-day ${d.today?'is-today':''} ${d.sessions.length?'is-done':''}" ${d.today?'aria-current="date"':''}><span>${d.label}</span><strong>${d.day}</strong><small>${d.sessions.length?esc(shortName(d.sessions[0].name)):d.today?'auj.':''}</small></div>`).join('')}</div>
   </section>`;
+}
+// Le mois en cours, puis les mois précédents où il y a eu des séances.
+function monthsMarkup(){
+  const now=today(),months=[now.slice(0,7),...[...new Set(state.sessions.map(s=>s.date.slice(0,7)))].sort().reverse()].filter((m,i,all)=>all.indexOf(m)===i).slice(0,3);
+  return `<section class="calendrier" aria-label="Jours de séance">${months.map(month=>{
+    const sessions=state.sessions.filter(s=>s.date.startsWith(month)),trained=new Set(sessions.map(s=>s.date)),[y,m]=month.split('-').map(Number);
+    const offset=(new Date(y,m-1,1).getDay()+6)%7,days=new Date(y,m,0).getDate();
+    return `<div class="mois"><div class="section-heading"><h2>${esc(formatDate(month+'-01',{month:'long',year:'numeric'}))}</h2><span><strong>${sessions.length}</strong> séance${sessions.length>1?'s':''}</span></div>
+      <div class="mois-grille"><span aria-hidden="true">L</span><span aria-hidden="true">M</span><span aria-hidden="true">M</span><span aria-hidden="true">J</span><span aria-hidden="true">V</span><span aria-hidden="true">S</span><span aria-hidden="true">D</span>${Array.from({length:days},(_,i)=>{const key=`${month}-${String(i+1).padStart(2,'0')}`;return `<i class="${trained.has(key)?'faite':''} ${key===now?'aujourdhui':''}" ${i?'':`style="grid-column:${offset+1}"`}>${i+1}</i>`;}).join('')}</div></div>`;
+  }).join('')}</section>`;
 }
 
 function lastSessionOf(routine){
   return [...state.sessions].sort((a,b)=>b.date.localeCompare(a.date)||b.startedAt.localeCompare(a.startedAt)).find(s=>s.name===routine.name);
 }
 function routineCard(prog,routine){
-  const detail=`data-action="routine-detail" data-program="${esc(prog.id)}" data-routine="${esc(routine.id)}"`;
+  const detail=`data-action="routine-detail" data-program="${esc(prog.id)}" data-routine="${esc(routine.id)}"`,last=lastSessionOf(routine);
   return `<article class="routine-card compact-routine">
-    <div class="routine-card-heading"><div><h3><button ${detail}>${esc(routine.name)}</button></h3><p class="routine-subtitle">${routine.exercises.length} exercices, ${routine.exercises.reduce((n,e)=>n+e.setsCount,0)} séries</p></div>${routineButton(prog,routine,'','secondary routine-start')}</div>
+    <div class="routine-texte"><h3><button ${detail}>${routineName(routine.name)}</button></h3><p>${plural(routine.exercises.length,'exercice')}, ${plural(setsOf(routine),'série')}${last?`. Dernière fois le ${esc(formatDate(last.date,{day:'numeric',month:'long'}))}`:''}</p></div>
+    <div class="routine-photos" aria-hidden="true">${routine.exercises.slice(0,5).map(e=>byId.get(e.exerciseId)).filter(Boolean).map(ex=>photo(ex)).join('')}</div>
+    ${routineButton(prog,routine,'<span>Démarrer</span>','secondary routine-start')}
   </article>`;
 }
-// La prochaine séance du programme, sur la même plaque de fonte que la série en cours.
+// La prochaine séance du programme : son nom, la barre du premier exercice déjà chargée, puis chaque exercice en photo.
 function nextRoutineCard(prog,routine){
-  const last=lastSessionOf(routine);
+  const last=lastSessionOf(routine),rows=routine.exercises.map(item=>({item,ex:byId.get(item.exerciseId)})).filter(r=>r.ex).map(r=>({...r,best:progression(state.sessions,r.ex.id).at(-1)}));
+  const bar=rows.find(r=>isBarbell(r.ex)&&r.best?.weight>=BAR_KG);
   return `<article class="recommended-routine plaque">
-    <p class="plaque-serie"><span>Prochaine séance</span><span>${last?`Dernière le ${esc(formatDate(last.date,{day:'numeric',month:'short'}))}`:'Jamais faite'}</span></p>
-    <h3><button data-action="routine-detail" data-program="${esc(prog.id)}" data-routine="${esc(routine.id)}">${esc(routine.name)}</button></h3>
-    ${routineButton(prog,routine,'Démarrer la séance','plaque-valider')}
-    <ul class="plaque-liste">${routine.exercises.map(item=>{
-      const ex=byId.get(item.exerciseId);if(!ex)return '';
-      const best=progression(state.sessions,ex.id).at(-1);
-      return `<li><span>${esc(ex.name)}</span><span>${item.setsCount} ×</span><strong>${best?(best.weight?`${fmt(best.weight)} kg`:`${best.reps} reps`):'—'}</strong></li>`;
-    }).join('')}</ul>
+    <div class="prochaine-texte"><p class="plaque-serie">${last?`Prochaine séance, faite la dernière fois le ${esc(formatDate(last.date))}`:'Prochaine séance'}</p>
+    <h3><button data-action="routine-detail" data-program="${esc(prog.id)}" data-routine="${esc(routine.id)}">${routineName(routine.name)}</button></h3>
+    ${routineButton(prog,routine,'Démarrer la séance','primary grand')}</div>
+    ${bar?`<div class="prochaine-barre">${fullBarSvg(bar.best.weight)}<p><b>${fmt(bar.best.weight)} kg</b> au ${esc(bar.ex.name.toLowerCase())}<span>${esc(platesText(bar.best.weight))}</span></p></div>`:''}
+    <ul class="plaque-liste" style="--exos:${rows.length}">${rows.map(({item,ex,best})=>`<li><button data-action="exercise" data-id="${esc(ex.id)}">${photo(ex)}<span class="exo-nom">${esc(ex.name)}</span><span class="exo-charge">${best?(best.weight?`<strong>${fmt(best.weight)}</strong> kg`:`<strong>${best.reps}</strong> reps`):''}<small>${plural(item.setsCount,'série')}</small></span></button></li>`).join('')}</ul>
   </article>`;
 }
 
@@ -346,10 +382,16 @@ function nextRoutineCard(prog,routine){
 function progressSummary(ids){
   const rows=ids.map(id=>({ex:byId.get(id),points:progression(state.sessions,id)})).filter(r=>r.ex&&r.points.length).slice(0,6);
   if(!rows.length)return '';
-  return `<section class="cote-bloc" aria-label="Progression"><div class="section-heading"><h2>Progression</h2><a href="#progress" class="text-button">Tout voir</a></div><ul class="cote-liste">${rows.map(({ex,points})=>{
-    const last=points.at(-1),first=points[0],useReps=points.every(p=>p.weight===0),now=useReps?last.reps:last.weight,delta=now-(useReps?first.reps:first.weight);
-    return `<li><span>${esc(ex.name)}<small>${points.length>1?`${delta>0?'+':delta<0?'−':'±'}${fmt(Math.abs(delta))} ${useReps?'reps':'kg'} depuis le ${esc(formatDate(first.date,{day:'numeric',month:'short'}))}`:'Une seule séance'}</small></span><strong>${fmt(now)}<small> ${useReps?'reps':'kg'}</small></strong></li>`;
+  return `<section class="cote-bloc" aria-label="Progression"><div class="section-heading"><h2>Tes charges</h2><a href="#progress" class="text-button">Voir la progression</a></div><ul class="cote-liste">${rows.map(({ex,points})=>{
+    const {now,unit,text}=trend(points);
+    return `<li>${isBarbell(ex)?platesMiniSvg(now):''}<span>${esc(ex.name)}<small>${text}</small></span><strong>${fmt(now)}<small> ${unit}</small></strong></li>`;
   }).join('')}</ul></section>`;
+}
+// Écart entre la première et la dernière séance d'un exercice.
+function trend(points){
+  const last=points.at(-1),first=points[0],useReps=points.every(p=>p.weight===0),unit=useReps?'reps':'kg',now=useReps?last.reps:last.weight,delta=now-(useReps?first.reps:first.weight);
+  const since=esc(formatDate(first.date,{day:'numeric',month:'short'}));
+  return {now,unit,delta,useReps,text:points.length<2?'une seule séance':delta?`${delta>0?'+':'−'}${fmt(Math.abs(delta))} ${unit} depuis le ${since}`:`stable depuis le ${since}`};
 }
 
 function homePage(){
@@ -360,46 +402,42 @@ function homePage(){
   const recent=[...state.sessions].sort((a,b)=>b.date.localeCompare(a.date)||b.startedAt.localeCompare(a.startedAt)).slice(0,1);
   const followed=(next||prog.routines[0])?.exercises.map(e=>e.exerciseId)||[];
   return `${heading('Entraînement','',`<button class="icon-button" data-action="settings" aria-label="Réglages">${icon('settings')}</button>`)}
-    <div class="accueil"><div class="accueil-principal">
     ${next?nextRoutineCard(prog,next):''}
-    <div class="start-actions"><button class="button ${next?'secondary':'primary'} start-empty" data-action="start">${icon('plus')}Commencer une séance libre</button><button class="button secondary scan-shortcut" data-action="scanner" aria-label="Scanner une machine">${icon('camera')}<span>Scanner</span></button></div>
+    <div class="accueil"><div class="accueil-principal">
     <section class="routines-section"><div class="section-heading routines-heading"><div><h2>${next?'Les autres séances':active?'Mes routines':'Routines de départ'}</h2><p>${esc(prog.name)}</p></div><div class="section-heading-actions"><button class="icon-button" data-action="open-import-code" aria-label="Importer un code de programme">${icon('share')}</button><button class="text-button" data-action="new-program">${icon('plus')}Créer</button></div></div>
       <div class="routine-grid">${routines.map(r=>routineCard(prog,r)).join('')}</div>
     </section>
-    ${custom.map(p=>`<section class="routines-section"><div class="routine-folder"><span>${icon('layers')}${esc(p.name)} <small>(${p.routines.length})</small></span><button class="text-button" data-action="edit-program" data-id="${esc(p.id)}">Modifier</button></div><div class="routine-grid">${p.routines.map(r=>routineCard(p,r)).join('')}</div></section>`).join('')}
+    ${custom.map(p=>`<section class="routines-section"><div class="section-heading"><h2>${esc(p.name)}</h2><button class="text-button" data-action="edit-program" data-id="${esc(p.id)}">Modifier</button></div><div class="routine-grid">${p.routines.map(r=>routineCard(p,r)).join('')}</div></section>`).join('')}
+    <div class="start-actions"><button class="button ${next?'secondary':'primary'} start-empty" data-action="start">${icon('plus')}Commencer une séance libre</button><button class="button secondary scan-shortcut" data-action="scanner" aria-label="Scanner une machine">${icon('camera')}<span>Scanner une machine</span></button></div>
     ${gymBannerMarkup()}
-    <a href="#programs" class="browse-programs">${icon('book')}Parcourir les programmes ${icon('chevron')}</a>
     </div><aside class="cote" aria-label="Semaine et progression">${weekMarkup()}${progressSummary(followed)}
-    ${recent.length?`<section class="recent-section"><div class="section-heading"><h2>Dernière séance</h2><a href="#history" class="text-button">Tout voir</a></div>${recent.map(s=>historyItem(s,true)).join('')}</section>`:''}</aside></div>`;
+    ${recent.length?`<section class="recent-section"><div class="section-heading"><h2>Dernière séance</h2><a href="#history" class="text-button">Ouvrir le carnet</a></div>${recent.map(s=>historyItem(s,true)).join('')}</section>`:''}</aside></div>`;
 }
 
 function routineDetail(programId,routineId){
   const prog=allPrograms().find(p=>p.id===programId),routine=prog?.routines.find(r=>r.id===routineId);
   if(!routine)return;
-  openModal(esc(routine.name),`<p class="routine-detail-meta">${routine.exercises.length} exercices · ${routine.exercises.reduce((n,e)=>n+e.setsCount,0)} séries</p><ul class="routine-detail-list">${routine.exercises.map(item=>{const ex=byId.get(item.exerciseId);return ex?`<li><button data-action="exercise" data-id="${esc(ex.id)}"><img src="${media(ex)}" alt=""><span><strong>${esc(ex.name)}</strong><small>${esc(ex.group)} · ${esc(ex.equipment)}</small></span></button><span>${item.setsCount} séries</span></li>`:'';}).join('')}</ul>`,routineButton(prog,routine,'Démarrer la routine'),'','routine');
+  openModal(esc(routine.name),`<p class="routine-detail-meta">${plural(routine.exercises.length,'exercice')}, ${plural(setsOf(routine),'série')}</p><ul class="routine-detail-list">${routine.exercises.map(item=>{const ex=byId.get(item.exerciseId),best=ex&&progression(state.sessions,ex.id).at(-1);return ex?`<li><button data-action="exercise" data-id="${esc(ex.id)}">${photo(ex)}<span><strong>${esc(ex.name)}</strong><small>${esc(ex.group)}, ${esc(ex.equipment.toLowerCase())}</small></span></button><span>${plural(item.setsCount,'série')}${best?.weight?`<b>${fmt(best.weight)} kg</b>`:''}</span></li>`:'';}).join('')}</ul>`,routineButton(prog,routine,'Démarrer cette séance'),'','routine');
 }
 
 function programCardMarkup(prog, isActive){
-  const isShared = prog.visibility === 'shared';
-  return `<article class="program-card panel ${isActive ? 'active-program' : ''}">
+  const isShared=prog.visibility==='shared';
+  const facts=[prog.frequency?.replace('/ sem.','par semaine'),prog.level].filter(Boolean).map(esc);
+  return `<article class="program-card ${isActive?'active-program':''}">
     <div class="program-card-header">
-      <div>
-        <div class="program-badges">
-          ${isActive ? `<span class="program-badge active">En cours</span>` : ''}
-          ${!prog.builtin ? `<span class="program-badge ${isShared ? 'shared-badge' : 'private-badge'}">${icon(isShared ? 'globe' : 'lock')}${isShared ? 'Partagé' : 'Privé'}</span>` : ''}
-          <span class="program-badge">${esc(prog.frequency || '')}</span>
-          ${prog.level ? `<span class="program-badge muted-badge">${esc(prog.level)}</span>` : ''}
-        </div>
-        <h2>${esc(prog.name)}</h2>
-      </div>
+      <div><h2>${esc(prog.name)}</h2>
+        <p class="program-faits">${facts.map(f=>`<span>${f}</span>`).join('')}${prog.builtin?'':`<span class="program-badge">${icon(isShared?'globe':'lock')}${isShared?'Partagé':'Privé'}</span>`}</p>
+        ${prog.description?`<p class="program-desc">${esc(prog.description)}</p>`:''}</div>
       <button class="icon-button" data-action="program-options" data-id="${esc(prog.id)}" aria-label="Options de ${esc(prog.name)}" aria-haspopup="dialog">${icon('more')}</button>
     </div>
-    <details class="program-details" ${isActive ? 'open' : ''}><summary><span>${icon('layers')}${prog.routines.length} séances</span><span>Voir les séances ${icon('chevron')}</span></summary><div class="program-routines-list">
-      ${prog.routines.map((r,idx)=>`<div class="program-routine-row">
-        <button class="program-routine-link" data-action="routine-detail" data-program="${esc(prog.id)}" data-routine="${esc(r.id)}"><span class="routine-index">${String(idx+1).padStart(2,'0')}</span><span><strong>${esc(r.name)}</strong><small>${r.exercises.length} exercices · ${r.exercises.reduce((n,e)=>n+e.setsCount,0)} séries</small></span></button>
-        ${routineButton(prog,r,'','secondary routine-start')}
+    ${isActive?'':`<div class="program-barres">${prog.routines.map(r=>`<p>${routineBarSvg(r.exercises.map(e=>e.setsCount))}<span>${esc(prog.routines.every(v=>shortName(v.name)===shortName(r.name))?r.name.split(' — ').slice(1).join(' — ')||r.name:shortName(r.name))}<small>${plural(setsOf(r),'série')}</small></span></p>`).join('')}</div>`}
+    <details class="program-details" ${isActive?'open':''}><summary><span>${plural(prog.routines.length,'séance')}</span><span>${icon('chevron')}</span></summary><div class="program-routines-list">
+      ${prog.routines.map(r=>`<div class="program-routine-row">
+        <button class="program-routine-link" data-action="routine-detail" data-program="${esc(prog.id)}" data-routine="${esc(r.id)}">${isActive?`<span class="seance-photos" aria-hidden="true">${r.exercises.slice(0,3).map(e=>byId.get(e.exerciseId)).filter(Boolean).map(ex=>photo(ex)).join('')}</span>`:''}<span class="seance-nom">${routineName(r.name)}</span><small>${plural(r.exercises.length,'exercice')}, ${plural(setsOf(r),'série')}</small></button>
+        ${isActive?`<ul class="seance-exos">${r.exercises.map(e=>{const ex=byId.get(e.exerciseId),best=ex&&progression(state.sessions,ex.id).at(-1);return ex?`<li><span>${esc(ex.name)}</span><span>${e.setsCount} ×</span><b>${best?best.weight?`${fmt(best.weight)} kg`:`${best.reps} reps`:''}</b></li>`:'';}).join('')}</ul>`:''}
+        ${routineButton(prog,r,'<span>Démarrer</span>','secondary routine-start')}
       </div>`).join('')}
-    </div>${prog.description?`<p class="program-desc">${esc(prog.description)}</p>`:''}</details>
+    </div></details>
     ${isActive?'':`<button class="button secondary program-use" data-action="activate-program" data-id="${esc(prog.id)}">Choisir ce programme</button>`}
   </article>`;
 }
@@ -415,27 +453,16 @@ function programOptions(id){
 }
 
 function programsPage(){
-  const custom = Array.isArray(state.programs) ? state.programs : [];
-  const active = getActiveProgram();
-  const builtins = allPrograms().filter(p => p.builtin && p.id !== active?.id);
-  return `${heading(
-    'Programmes',
-    'Tes séances, organisées.',
-    `<div class="heading-actions-row"><button class="icon-button heading-icon" data-action="open-import-code" aria-label="Importer un code de programme">${icon('share')}</button><button class="button primary create-icon" data-action="new-program" aria-label="Créer un programme">${icon('plus')}</button></div>`
-  )}
+  const custom=(Array.isArray(state.programs)?state.programs:[]),active=getActiveProgram(),mine=custom.filter(p=>p.id!==active?.id);
+  const builtins=allPrograms().filter(p=>p.builtin&&p.id!==active?.id);
+  const legend='Sur chaque barre, un disque par exercice : plus il est haut, plus il a de séries.';
+  return `${heading('Programmes','',`<div class="heading-actions-row"><button class="icon-button heading-icon" data-action="open-import-code" aria-label="Importer un code de programme">${icon('share')}</button><button class="button secondary create-icon" data-action="new-program" aria-label="Créer un programme">${icon('plus')}<span>Créer un programme</span></button></div>`)}
+  ${active?`<section class="programs-section en-cours" aria-label="Programme en cours">${programCardMarkup(active,true)}</section>`:''}
   ${gymBannerMarkup()}
-  ${active ? `<section class="programs-section"><div class="section-heading"><h2>Programme en cours</h2></div>${programCardMarkup(active, true)}</section>` : ''}
-  ${custom.filter(p => p.id !== active?.id).length ? `<section class="programs-section"><div class="section-heading"><h2>Mes programmes</h2></div><div class="programs-stack">${custom.filter(p => p.id !== active?.id).map(p => programCardMarkup(p, false)).join('')}</div></section>` : ''}
+  ${mine.length?`<section class="programs-section"><div class="section-heading"><div><h2>Mes programmes</h2><p>${legend}</p></div></div><div class="programs-stack">${mine.map(p=>programCardMarkup(p,false)).join('')}</div></section>`:''}
   <section class="programs-section">
-    <div class="section-heading">
-      <div>
-        <h2>Bibliothèque de programmes</h2>
-        <p>Ouvre un programme pour consulter ses séances${state.gymProfile ? ` adaptées à <strong>${esc(getGymProfile(state.gymProfile)?.name || '')}</strong>` : ''}.</p>
-      </div>
-    </div>
-    <div class="programs-stack">
-      ${builtins.map(p => programCardMarkup(p, false)).join('')}
-    </div>
+    <div class="section-heading"><div><h2>${active?'Changer de programme':'Choisir un programme'}</h2><p>${mine.length?'':legend}</p></div></div>
+    <div class="programs-stack">${builtins.map(p=>programCardMarkup(p,false)).join('')}</div>
   </section>`;
 }
 
@@ -450,7 +477,6 @@ function startRoutineWorkout(programId, routineId){
     closeModal();
     go('session');
     render();
-    toast(`Séance « ${routine.name} » prête.`);
   };
   if (state.draft && state.draft.exercises.length) {
     confirm(
@@ -514,7 +540,7 @@ function progBuilderPickerMarkup(){
     <div class="prog-picker-header">
       <h4>Ajouter des exercices à « ${esc(currentRoutine?.name || 'la séance')} »</h4>
       <div class="scope-tabs">
-        <button class="scope-tab ${!searching && progPickerFilters.scope==='essential'?'active':''}" data-action="prog-picker-scope" data-scope="essential">★ Les plus connus</button>
+        <button class="scope-tab ${!searching && progPickerFilters.scope==='essential'?'active':''}" data-action="prog-picker-scope" data-scope="essential">Les plus connus</button>
         <button class="scope-tab ${searching || progPickerFilters.scope==='all'?'active':''}" data-action="prog-picker-scope" data-scope="all">Tous (${catalog.length})</button>
       </div>
     </div>
@@ -522,8 +548,8 @@ function progBuilderPickerMarkup(){
     <div class="chips" style="margin-bottom:12px">${sessionPresets.map(([key,label])=>`<button class="chip ${key===progPickerFilters.group?'active':''}" data-action="prog-picker-group" data-group="${key}">${label}</button>`).join('')}</div>
     <div class="picker-grid prog-picker-grid">
       ${list.map(ex => `<button class="picker-item ${selectedIds.has(ex.id)?'selected':''}" data-action="prog-toggle-exercise" data-id="${esc(ex.id)}">
-        <img src="${media(ex)}" alt="" loading="lazy">
-        <span><strong>${esc(ex.name)}</strong><small>${esc(ex.group)} · ${esc(ex.equipment)}</small></span>
+        ${photo(ex)}
+        <span><strong>${esc(ex.name)}</strong><small>${esc(ex.group)}, ${esc(ex.equipment.toLowerCase())}</small></span>
         ${icon(selectedIds.has(ex.id)?'check':'plus')}
       </button>`).join('') || '<p class="no-results">Aucun exercice trouvé.</p>'}
     </div>
@@ -598,7 +624,7 @@ function progBuilderBodyMarkup(){
               <img src="${media(ex)}" alt="">
               <div class="prog-selected-name">
                 <strong>${esc(ex.name)}</strong>
-                <small>${esc(ex.group)} · ${esc(ex.equipment)}</small>
+                <small>${esc(ex.group)}, ${esc(ex.equipment.toLowerCase())}</small>
               </div>
               <div class="prog-sets-stepper">
                 <button class="icon-button" data-action="prog-sets-delta" data-index="${idx}" data-delta="-1" aria-label="Moins de séries">−</button>
@@ -702,7 +728,7 @@ function openShareModal(type, item){
       </div>` : ''}
 
       <div class="share-code-card panel">
-        <span class="eyebrow">CODE DE PARTAGE SÉRIE.</span>
+        
         <p class="share-help">Envoie ce code ou le lien direct à n’importe qui : il lui suffit de cliquer sur <strong>« Entrer un code »</strong> dans l’application pour récupérer ${type === 'program' ? 'ton programme complet' : 'ta séance'}.</p>
         <div class="share-code-row">
           <input type="text" id="share-code-output" readonly value="${esc(code)}" aria-label="Code de partage">
@@ -755,7 +781,7 @@ function openSharedPreviewModal(decoded){
           ${p.routines.map((r, idx) => `<div class="program-routine-box">
             <div class="program-routine-top">
               <div>
-                <span class="routine-day-badge">SÉANCE ${idx + 1}</span>
+                <span class="routine-day-badge">Séance ${idx + 1}</span>
                 <h3>${esc(r.name)}</h3>
               </div>
             </div>
@@ -801,7 +827,7 @@ function openSharedPreviewModal(decoded){
                 <img src="${media(ex)}" alt="" style="width:42px;height:42px;border-radius:8px;object-fit:cover">
                 <span>
                   <strong>${esc(ex.name)}</strong>
-                  <small>${esc(ex.group)} · ${esc(ex.equipment)}</small>
+                  <small>${esc(ex.group)}, ${esc(ex.equipment.toLowerCase())}</small>
                 </span>
               </div>
               <span>${entry.sets.length} séries${sampleReps ? ` × ${sampleReps}` : ''}${sampleWeight ? ` (${fmt(sampleWeight)} kg)` : ''}</span>
@@ -905,12 +931,12 @@ function emptyCatalogMarkup(f,picker=false){
 }
 
 function catalogPage(){
-  return `${heading('Exercices', `${catalog.length} mouvements à explorer`, `<button class="icon-button heading-icon" data-action="scanner" aria-label="Scanner une machine">${icon('camera')}</button>`)}${gymBannerMarkup()}<div class="catalog-scroll-start" aria-hidden="true"></div><div class="catalog-controls">${toolbar()}</div><div id="catalog-results">${catalogResults()}</div>`;
+  return `${heading('Exercices',`${catalog.length} mouvements en photos`,`<button class="button secondary heading-scan" data-action="scanner" aria-label="Scanner une machine">${icon('camera')}<span>Scanner une machine</span></button>`)}<div class="catalog-scroll-start" aria-hidden="true"></div><div class="catalog-controls">${toolbar()}</div>${gymBannerMarkup()}<div id="catalog-results">${catalogResults()}</div>`;
 }
 
 function exerciseCardMarkup(ex){
-  const machineLabel = getGymMachineLabel(ex.id, state.gymProfile);
-  return `<article class="exercise-row"><button class="exercise-row-main" data-action="exercise" data-id="${esc(ex.id)}"><img src="${media(ex)}" alt="" loading="lazy" width="56" height="56"><span><strong>${esc(ex.name)}</strong><small>${esc(ex.group)} · ${esc(ex.equipment)}${machineLabel ? ` <em class="gym-machine-tag">${esc(machineLabel)}</em>` : ''}</small></span></button><button class="add-round" data-action="quick-add" data-id="${esc(ex.id)}" aria-label="Ajouter ${esc(ex.name)} à ma séance">${icon('plus')}</button></article>`;
+  const machineLabel=getGymMachineLabel(ex.id,state.gymProfile),best=progression(state.sessions,ex.id).at(-1);
+  return `<article class="exercise-row"><button class="exercise-row-main" data-action="exercise" data-id="${esc(ex.id)}">${photo(ex)}<span class="exo-texte"><strong>${esc(ex.name)}</strong><small>${esc(ex.group)}, ${esc(ex.equipment.toLowerCase())}</small>${machineLabel?`<small class="gym-machine-tag">${esc(machineLabel)}</small>`:''}${best?`<em>${isBarbell(ex)?platesMiniSvg(best.weight):''}${best.weight?`${fmt(best.weight)} kg × ${best.reps}`:`${best.reps} reps`} la dernière fois</em>`:''}</span></button><button class="add-round" data-action="quick-add" data-id="${esc(ex.id)}" aria-label="Ajouter ${esc(ex.name)} à ma séance">${icon('plus')}</button></article>`;
 }
 
 function catalogResults(){
@@ -923,7 +949,7 @@ function catalogResults(){
   }
 
   if (effectiveScope === 'essential' && filters.group === 'Tous' && filters.equipment === 'Tous') {
-    return `<p class="results-label">${list.length} exercices essentiels · <button class="text-button" data-action="catalog-scope" data-scope="all" style="padding:0">Voir les ${catalog.length} exercices →</button></p>` +
+    return `<p class="results-label">${list.length} exercices essentiels. <button class="text-button" data-action="catalog-scope" data-scope="all">Voir les ${catalog.length} exercices</button></p>` +
       groups.map(g => {
         const gList = list.filter(ex => ex.group === g);
         if (!gList.length) return '';
@@ -933,7 +959,7 @@ function catalogResults(){
 
   const shown = list.slice(0, filters.limit);
   const more = list.length - shown.length;
-  return `<p class="results-label">${effectiveScope==='recent'?'Utilisés récemment · ':''}${list.length} exercice${list.length>1?'s':''}</p><div class="exercise-grid">${shown.map(exerciseCardMarkup).join('')}</div>${more>0?`<div class="load-more-wrap"><button class="button secondary" data-action="catalog-more">Afficher ${Math.min(60,more)} exercices de plus (${more} restants)</button></div>`:''}`;
+  return `<p class="results-label">${plural(list.length,'exercice')}${effectiveScope==='recent'?' de tes dernières séances':''}</p><div class="exercise-grid">${shown.map(exerciseCardMarkup).join('')}</div>${more>0?`<div class="load-more-wrap"><button class="button secondary" data-action="catalog-more">Afficher ${Math.min(60,more)} exercices de plus (${more} restants)</button></div>`:''}`;
 }
 
 let modalOpener=null;
@@ -941,17 +967,20 @@ function openModal(title,body,actions='',eyebrow='TON CARNET',kind='other'){
   if(modalKind==='pose-coach')stopPoseCoach();
   if(!$('#modal').open)modalOpener=document.activeElement;
   modalKind=kind;$('#modal').dataset.kind=kind;$('#modal-content').innerHTML=`<header class="modal-header"><div class="sheet-grabber" aria-hidden="true"></div><div><h2 id="modal-title" tabindex="-1">${title}</h2></div><button class="icon-button" data-action="close-modal" aria-label="Fermer">${icon('close')}</button></header><div class="modal-body">${body}</div>${actions?`<footer class="modal-actions">${actions}</footer>`:''}`;
-  if(!$('#modal').open)$('#modal').showModal();$('.modal-body').scrollTop=0;$('#modal-title').focus({preventScroll:true});
+  if(!$('#modal').open)$('#modal').showModal();$('.modal-body').scrollTop=0;
+  // Sans rien à activer dedans, un texte qui défile doit pouvoir prendre le focus pour défiler au clavier.
+  if(!/<(button|a|input|select|textarea|summary|video)\b/.test(body))$('.modal-body').setAttribute('tabindex','0');
+  $('#modal-title').focus({preventScroll:true});
 }
 function closeModal(){stopPoseCoach();$('#modal').close();$('#modal-content').innerHTML='';modalKind=null;confirmAction=null;pendingImport=null;returnToScanner=false;if(modalOpener?.isConnected)modalOpener.focus({preventScroll:true});modalOpener=null;}
 function confirm(title,message,fn,label='Confirmer'){
   confirmAction=fn;openModal(esc(title),`<p class="confirm-copy">${esc(message)}</p>`,`<button class="button ghost" data-action="close-modal">Annuler</button><button class="button primary" data-action="confirm">${esc(label)}</button>`,'À CONFIRMER','confirm');
 }
 function exercisePhotosMarkup(ex){
-  return `<div class="exercise-photos">${ex.images.map((src,i)=>`<figure class="exercise-photo"><img src="${esc(src)}" alt="${esc(ex.name)} : ${esc(ex.imageLabels?.[i]||(i?'Arrivée':'Départ'))}"><figcaption>0${i+1} · ${esc(ex.imageLabels?.[i]||(i?'Arrivée':'Départ'))}</figcaption></figure>`).join('')}</div>`;
+  return `<div class="exercise-photos">${ex.images.map((src,i)=>{const label=esc(ex.imageLabels?.[i]||(i?'Arrivée':'Départ'));return `<figure class="exercise-photo"><img src="${esc(src)}" alt="${esc(ex.name)} : ${label}"><figcaption>${label}</figcaption></figure>`;}).join('')}</div>`;
 }
 function exerciseVideoMarkup(videoId, ex){
-  return `<div class="exercise-video-wrap"><iframe class="exercise-video-frame" src="https://www.youtube-nocookie.com/embed/${esc(videoId)}?autoplay=1&rel=0&modestbranding=1&playsinline=1" title="Démonstration vidéo : ${esc(ex.name)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe><button class="video-back-photos" data-action="show-photos" data-id="${esc(ex.id)}">← Revenir aux 2 photos</button></div>`;
+  return `<div class="exercise-video-wrap"><iframe class="exercise-video-frame" src="https://www.youtube-nocookie.com/embed/${esc(videoId)}?autoplay=1&rel=0&modestbranding=1&playsinline=1" title="Démonstration vidéo : ${esc(ex.name)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe><button class="video-back-photos" data-action="show-photos" data-id="${esc(ex.id)}">Revenir aux photos</button></div>`;
 }
 async function playExerciseVideo(id){
   const ex=byId.get(id) || scannerState.matchedExercises.find(e=>e.id===id);
@@ -988,15 +1017,27 @@ function showExercisePhotos(id){
   const btn=document.querySelector('[data-action="show-photos"]');
   if(btn){btn.innerHTML=`${icon('play')}Voir la vidéo`;btn.dataset.action='play-video';}
 }
+// Ce que le carnet sait de cet exercice : record et dernières séances.
+function exerciseRecordMarkup(ex){
+  const points=progression(state.sessions,ex.id);
+  if(!points.length)return '';
+  const useReps=points.every(p=>p.weight===0),best=[...points].sort((a,b)=>b.weight-a.weight||b.reps-a.reps)[0],value=useReps?best.reps:best.weight;
+  return `<section class="fiche-record"><h3>Ton record</h3><p class="fiche-chiffre">${fmt(value)}<small> ${useReps?'reps':weightLabel(ex)}</small></p>${loadDrawing(ex,value,0)}<ul>${[...points].reverse().slice(0,3).map(p=>`<li><span>${esc(formatDate(p.date))}</span><b>${useReps?`${p.reps} reps`:`${fmt(p.weight)} kg × ${p.reps}`}</b></li>`).join('')}</ul></section>`;
+}
 function exerciseModal(id, fromScanner=false){
   const ex=byId.get(id) || scannerState.matchedExercises.find(e=>e.id===id);
   if(!ex)return;
   returnToScanner = fromScanner;
   openModal(
     esc(ex.name),
-    `<div id="exercise-media-stage">${exercisePhotosMarkup(ex)}</div><div class="muscle-tags">${ex.muscles.map(m=>`<span>${esc(m)}</span>`).join('')}<span>${esc(ex.equipment)}</span>${ex.englishName && ex.englishName !== ex.name ? `<span class="muted">${esc(ex.englishName)}</span>` : ''}</div><h3>Les bons repères</h3><ol class="steps">${ex.steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol><p class="exercise-tip">${icon('info')}<span>${esc(ex.tip)}</span></p><p class="source-note">Images : <a href="${esc(ex.sourceUrl)}" target="_blank" rel="noopener noreferrer">${esc(ex.sourceName||'Free Exercise DB')}</a> · Instructions en français.</p>`,
-    `${fromScanner?`<button class="button ghost" data-action="back-to-scanner">← Retour machine</button>`:''}<button class="button ghost" data-action="pose-coach" data-id="${ex.id}">${icon('camera')}Coach mouvement</button><button class="button secondary" data-action="play-video" data-id="${ex.id}">${icon('play')}Voir la vidéo</button><button class="button primary" data-action="quick-add" data-id="${ex.id}">${icon('plus')}Ajouter à ma séance</button>`,
-    esc(ex.group).toUpperCase(),
+    `<div class="fiche"><div id="exercise-media-stage">${exercisePhotosMarkup(ex)}</div>
+      <div class="fiche-texte"><p class="muscle-tags">${ex.muscles.map(m=>`<span>${esc(m)}</span>`).join('')}<span>${esc(ex.equipment)}</span></p>
+        <ol class="steps">${ex.steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>
+        <p class="exercise-tip">${icon('info')}<span>${esc(ex.tip)}</span></p>
+        <p class="source-note">${ex.englishName&&ex.englishName!==ex.name?`En anglais : ${esc(ex.englishName)}. `:''}Photos : <a href="${esc(ex.sourceUrl)}" target="_blank" rel="noopener noreferrer">${esc(ex.sourceName||'Free Exercise DB')}</a>.</p></div>
+      ${exerciseRecordMarkup(ex)}</div>`,
+    `${fromScanner?`<button class="button ghost" data-action="back-to-scanner">Retour à la machine</button>`:''}<button class="button ghost" data-action="pose-coach" data-id="${ex.id}">${icon('camera')}Coach mouvement</button><button class="button secondary" data-action="play-video" data-id="${ex.id}">${icon('play')}Voir la vidéo</button><button class="button primary" data-action="quick-add" data-id="${ex.id}">${icon('plus')}Ajouter à ma séance</button>`,
+    '',
     'exercise'
   );
 }
@@ -1005,16 +1046,16 @@ function exerciseModal(id, fromScanner=false){
 function poseCoachModalMarkup(ex){
   const profile=getPoseProfile(ex);
   const guide=`<details class="pose-reference" ${profile.supported?'':'open'}><summary>${icon('book')}Les positions de référence${icon('chevron')}</summary><div>${exercisePhotosMarkup(ex)}<ol class="steps">${ex.steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol><p class="exercise-tip">${icon('info')}<span>${esc(ex.tip)}</span></p></div></details>`;
-  if(!profile.supported)return `<div class="pose-coach-shell"><div class="pose-setup"><span class="pose-profile-label">GUIDE VISUEL</span><h3>Les repères pour ce mouvement</h3><p>${esc(profile.cue)}</p><p>Utilise les deux positions et les conseils ci-dessous pour comparer ton exécution.</p></div>${guide}</div>`;
+  if(!profile.supported)return `<div class="pose-coach-shell"><div class="pose-setup"><h3>Les repères pour ce mouvement</h3><p>${esc(profile.cue)}</p><p>Utilise les deux positions et les conseils ci-dessous pour comparer ton exécution.</p></div>${guide}</div>`;
   return `<div class="pose-coach-shell">
-    <div class="pose-setup"><span class="pose-profile-label">${esc(profile.label)} · VUE ${profile.view==='front'?'DE FACE':'DE PROFIL'}</span><h3>Installe ton cadre</h3><p>${esc(profile.setup)}</p><p class="pose-local-note">${icon('lock')}La vidéo reste sur cet appareil.</p></div>
+    <div class="pose-setup"><h3>Installe-toi ${profile.view==='front'?'de face':'de profil'}</h3><p>${esc(profile.setup)}</p><p class="pose-local-note">${icon('lock')}La vidéo reste sur cet appareil.</p></div>
     <div class="pose-stage">
       <video id="pose-video" playsinline muted aria-label="Aperçu de ton mouvement"></video>
       <canvas id="pose-canvas" aria-hidden="true"></canvas>
       <div id="pose-loading-overlay" class="pose-loading-overlay">
         <span id="pose-spinner" class="scanner-spinner" hidden></span>
         <span class="pose-camera-mark">${icon('camera')}</span>
-        <p id="pose-stage-message">Prêt quand tu l’es. Active la caméra ou choisis une vidéo.</p>
+        <p id="pose-stage-message">Active la caméra ou choisis une vidéo.</p>
       </div>
       <span id="pose-source-label" class="pose-source-label" hidden>Caméra active</span>
     </div>
@@ -1031,8 +1072,8 @@ function poseCoachModalMarkup(ex){
     </div>
     <div id="pose-feedback-bar" class="pose-feedback-bar neutral" role="status">Le suivi attend le démarrage. ${esc(profile.cue)}</div>
     <div class="pose-metrics-grid">
-      <div class="pose-metric-box"><small>RÉPÉTITIONS DÉTECTÉES</small><strong id="pose-reps">0</strong><span>Cycle complet, aller + retour</span></div>
-      <div class="pose-metric-box"><small>ANGLE OBSERVÉ</small><strong id="pose-angle">—</strong><span id="pose-phase">En attente</span></div>
+      <div class="pose-metric-box"><small>Répétitions détectées</small><strong id="pose-reps">0</strong><span>Cycle complet, aller + retour</span></div>
+      <div class="pose-metric-box"><small>Angle observé</small><strong id="pose-angle">—</strong><span id="pose-phase">En attente</span></div>
     </div>
     <div class="pose-range"><div><span>Progression du mouvement</span><strong id="pose-rom-text">—</strong></div><div class="pose-rom-bar"><span id="pose-rom-fill" style="width:0%"></span></div></div>
     <ul id="pose-checks" class="pose-checks"></ul>
@@ -1047,7 +1088,7 @@ function updatePoseCoachHud(ev){
   const angleEl=$('#pose-angle');if(angleEl)angleEl.textContent=ev.detected?`${ev.angle}°`:'—';
   const romFill=$('#pose-rom-fill');if(romFill)romFill.style.width=`${ev.romPercent??0}%`;
   const romText=$('#pose-rom-text');if(romText)romText.textContent=ev.romPercent===null?'—':`${ev.romPercent}%`;
-  const phases={waiting:'Position de départ',calibrating:'Cadrage en cours',ready:'Prêt · commence le mouvement',moving:'Mouvement en cours',target:'Amplitude atteinte · retour'};
+  const phases={waiting:'Position de départ',calibrating:'Cadrage en cours',ready:'Prêt, commence le mouvement',moving:'Mouvement en cours',target:'Amplitude atteinte, reviens'};
   const phase=$('#pose-phase');if(phase)phase.textContent=phases[ev.phase]||'En attente';
   const bar=$('#pose-feedback-bar');
   if(bar){bar.className=`pose-feedback-bar ${ev.status}`;bar.textContent=ev.feedback;}
@@ -1097,7 +1138,7 @@ function openPoseCoachModal(exerciseId,entryId=null,videoFile=null){
   poseCoachState={exerciseId:ex.id,entryId,facingMode:poseCoachState.facingMode||'user',voiceEnabled:poseCoachState.voiceEnabled??false,reps:0,videoFile,status:'idle'};
   const supported=getPoseProfile(ex).supported;
   openModal(
-    `Coach mouvement · ${esc(ex.name)}`,poseCoachModalMarkup(ex),
+    `Coach mouvement : ${esc(ex.name)}`,poseCoachModalMarkup(ex),
     `<button class="button ghost" data-action="exercise" data-id="${esc(ex.id)}">Retour à l’exercice</button>${entryId&&supported?`<button class="button primary" id="pose-save-reps-btn" data-action="pose-save-set" disabled>Reporter 0 rép. dans ma série</button>`:!entryId?`<button class="button primary" data-action="quick-add" data-id="${esc(ex.id)}">${icon('plus')}Ajouter à ma séance</button>`:''}`,
     'TON MOUVEMENT EN DIRECT','pose-coach'
   );
@@ -1117,7 +1158,7 @@ function savePoseCoachRepsToSet(){
 
 let pendingExercises=new Set();
 function pickerItemMarkup(ex, selected){
-  return `<button class="picker-item ${selected.has(ex.id)||pendingExercises.has(ex.id)?'selected':''}" data-action="pick" data-id="${ex.id}" aria-pressed="${selected.has(ex.id)||pendingExercises.has(ex.id)}" ${selected.has(ex.id)?'disabled':''}><img src="${media(ex)}" alt="" loading="lazy"><span><strong>${esc(ex.name)}</strong><small>${esc(ex.group)} · ${esc(ex.equipment)}</small></span>${icon(selected.has(ex.id)||pendingExercises.has(ex.id)?'check':'plus')}</button>`;
+  return `<button class="picker-item ${selected.has(ex.id)||pendingExercises.has(ex.id)?'selected':''}" data-action="pick" data-id="${ex.id}" aria-pressed="${selected.has(ex.id)||pendingExercises.has(ex.id)}" ${selected.has(ex.id)?'disabled':''}>${photo(ex)}<span><strong>${esc(ex.name)}</strong><small>${esc(ex.group)}, ${esc(ex.equipment.toLowerCase())}</small></span>${icon(selected.has(ex.id)||pendingExercises.has(ex.id)?'check':'plus')}</button>`;
 }
 
 function pickerResults(){
@@ -1133,8 +1174,8 @@ function pickerResults(){
     return groups.map(g => {
       const gList = list.filter(ex => ex.group === g);
       if (!gList.length) return '';
-      return `<div class="picker-group-block"><div class="picker-group-title"><strong>${esc(g)}</strong><span>Les plus connus</span></div><div class="picker-grid">${gList.map(ex => pickerItemMarkup(ex, selected)).join('')}</div></div>`;
-    }).join('') + `<div class="picker-more-footer"><button class="button ghost small" data-action="picker-scope" data-scope="all">Tu cherches une autre machine ? Explorer les ${catalog.length} exercices →</button></div>`;
+      return `<div class="picker-group-block"><div class="picker-group-title"><strong>${esc(g)}</strong></div><div class="picker-grid">${gList.map(ex => pickerItemMarkup(ex, selected)).join('')}</div></div>`;
+    }).join('') + `<div class="picker-more-footer"><button class="button ghost small" data-action="picker-scope" data-scope="all">Voir les ${catalog.length} exercices</button></div>`;
   }
 
   const shown = list.slice(0, pickerFilters.limit);
@@ -1219,7 +1260,7 @@ function scannerMarkup(){
       <div class="scanner-machine-card panel">
         ${scannerState.imageDataUrl ? `<img class="scanner-machine-thumb" src="${esc(scannerState.imageDataUrl)}" alt="Photo prise">` : ''}
         <div class="scanner-machine-info">
-          <div class="eyebrow">${r.isGymEquipment === false ? 'PHOTO NON RECONNUE' : `MACHINE IDENTIFIÉE · ${esc(r.equipmentCategory || 'MACHINE').toUpperCase()}`}</div>
+          ${r.isGymEquipment === false ? '<p>Photo non reconnue</p>' : ''}
           <h3>${esc(r.machineName || 'Équipement détecté')}</h3>
           ${r.englishMachineName && r.englishMachineName !== r.machineName ? `<small class="muted">${esc(r.englishMachineName)}</small>` : ''}
           <p>${esc(r.summary || '')}</p>
@@ -1231,8 +1272,8 @@ function scannerMarkup(){
       ${exercises.length ? `
         <div class="scanner-proposals-header">
           <div>
-            <h3>Exercices que tu peux faire avec cette machine</h3>
-            <p class="muted">Choisis celui ou ceux que tu veux ajouter à ta séance :</p>
+            <h3>À faire sur cette machine</h3>
+            
           </div>
           <span class="scanner-count-badge">${exercises.length} proposé${exercises.length > 1 ? 's' : ''}</span>
         </div>
@@ -1245,8 +1286,8 @@ function scannerMarkup(){
               </button>
               <div class="scanner-proposal-body">
                 <div class="scanner-proposal-top">
-                  <span class="scanner-badge ${ex.isPrimary ? 'primary' : ''}">${ex.isPrimary ? '★ EXERCICE PRINCIPAL' : 'VARIANTE POSSIBLE'}</span>
-                  <span class="scanner-group-tag">${esc(ex.group)} · ${esc(ex.muscles.slice(0, 2).join(', '))}</span>
+                  <span class="scanner-badge ${ex.isPrimary ? 'primary' : ''}">${ex.isPrimary ? 'Exercice principal' : 'Variante possible'}</span>
+                  <span class="scanner-group-tag">${esc(ex.muscles.slice(0, 2).join(', '))}</span>
                 </div>
                 <h4>${esc(ex.name)}</h4>
                 <p class="scanner-howto">${esc(ex.machineHowTo || ex.tip)}</p>
@@ -1275,7 +1316,7 @@ function scannerMarkup(){
       <div class="scanner-dropzone">
         <div class="scanner-camera-badge">${icon('camera')}</div>
         <h3>Prends ta machine en photo</h3>
-        <p>Cadre la machine ou le poste de travail devant toi. L’IA l’identifie et te propose les différents exercices réalisables dessus pour que tu décides lesquels ajouter.</p>
+        <p>Cadre la machine en entier. L’IA la reconnaît et te propose les exercices à faire dessus.</p>
       </div>
     `}
     ${scannerState.error ? `<div class="storage-alert" style="margin-top:14px">${esc(scannerState.error)}</div>` : ''}
@@ -1304,7 +1345,7 @@ function scannerFooterMarkup(){
 }
 
 function renderScannerModal(){
-  openModal('Scanner une machine', `<div id="scanner-container">${scannerMarkup()}</div>`, scannerFooterMarkup(), 'RECONNAISSANCE IA · SALLE DE SPORT', 'scanner');
+  openModal('Scanner une machine', `<div id="scanner-container">${scannerMarkup()}</div>`, scannerFooterMarkup(), '', 'scanner');
 }
 
 function scannerModal(reset=false){
@@ -1432,7 +1473,7 @@ function showQuickStepper(input){
     <span class="quick-stepper-label">${isWeight?'kg':'reps'}</span>
     <div class="quick-stepper-buttons">
       ${deltas.map(d=>`<button type="button" class="quick-step-btn" data-action="quick-step" data-delta="${d}" aria-label="${d>0?'Ajouter':'Retirer'} ${fmt(Math.abs(d))}${unit}">${d>0?'+'+fmt(d):fmt(d)}</button>`).join('')}
-      ${isWeight?`<button type="button" class="quick-step-btn next" data-action="quick-next-field" aria-label="Passer aux répétitions">Reps →</button>`:''}
+      ${isWeight?`<button type="button" class="quick-step-btn next" data-action="quick-next-field" aria-label="Passer aux répétitions">Reps</button>`:''}
       <button type="button" class="quick-step-btn validate" data-action="quick-validate-set">${icon('check')}Valider</button>
     </div>
   </div>`;
@@ -1469,8 +1510,8 @@ function workoutCard(entry){
   const rest=exerciseRestSeconds(ex.id,state.settings);
   const done=entry.sets.filter(s=>s.completed).length,collapsed=collapsedExercises.has(entry.id);
   return `<section class="workout-card panel ${collapsed?'is-collapsed':''}" data-workout-entry="${entry.id}">
-    <div class="workout-card-header"><button class="exercise-thumbnail" data-action="exercise" data-id="${ex.id}" aria-label="Démonstration de ${esc(ex.name)}"><img src="${media(ex)}" alt=""></button>
-      <div class="workout-card-title"><button class="workout-name" data-action="exercise" data-id="${ex.id}">${esc(ex.name)}</button><p>${esc(ex.equipment)} <span class="exercise-completion">· ${done}/${entry.sets.length} séries</span></p></div>
+    <div class="workout-card-header"><button class="exercise-thumbnail" data-action="exercise" data-id="${ex.id}" aria-label="Démonstration de ${esc(ex.name)}">${photo(ex)}</button>
+      <div class="workout-card-title"><button class="workout-name" data-action="exercise" data-id="${ex.id}">${esc(ex.name)}</button><p class="exercise-completion">${done} sur ${plural(entry.sets.length,'série')}</p></div>
       <button class="icon-button exercise-more" data-action="exercise-options" data-entry="${entry.id}" aria-label="Options de ${esc(ex.name)}" aria-haspopup="dialog">${icon('more')}</button>
     </div>
     <div id="workout-body-${entry.id}" class="workout-card-body" ${collapsed?'hidden':''}>
@@ -1487,7 +1528,7 @@ function syncExercisePresentation(entry){
   const card=document.querySelector(`[data-workout-entry="${entry.id}"]`);if(!card)return;
   const done=entry.sets.filter(s=>s.completed).length,collapsed=collapsedExercises.has(entry.id);
   card.classList.toggle('is-collapsed',collapsed);
-  card.querySelector('.exercise-completion').textContent=`· ${done}/${entry.sets.length} séries`;
+  card.querySelector('.exercise-completion').textContent=`${done} sur ${plural(entry.sets.length,'série')}`;
   card.querySelector('.workout-card-body').hidden=collapsed;
   const fold=card.querySelector('.exercise-fold');fold.hidden=done!==entry.sets.length&&!collapsed;
   fold.setAttribute('aria-expanded',String(!collapsed));fold.querySelector('.fold-label').textContent=collapsed?'Afficher':'Replier';
@@ -1525,7 +1566,7 @@ function exerciseHistory(entryId){
 function exerciseRestModal(entryId){
   const entry=getEntry(entryId);if(!entry)return;
   const ex=byId.get(entry.exerciseId),rest=exerciseRestSeconds(ex.id,state.settings);
-  openModal('Repos entre les séries',`<p class="sheet-description">${esc(ex.name)} · Ce réglage sera conservé pour tes prochaines séances.</p><div class="rest-choices">${[0,30,60,90,120,150,180,240,300].map(seconds=>`<button class="${seconds===rest?'selected':''}" data-action="set-exercise-rest" data-entry="${entry.id}" data-seconds="${seconds}" aria-pressed="${seconds===rest}">${seconds?timeFormat(seconds):'Sans repos'}</button>`).join('')}</div><p class="sheet-description">Le repos démarre à la validation d’une série. Un repos déjà lancé garde sa durée.</p><button class="text-button" data-action="set-exercise-rest" data-entry="${entry.id}" data-seconds="default">Revenir au réglage par défaut</button>`, `<button class="text-button" data-action="rest-notifications">Activer les alertes</button><button class="button primary" data-action="start-exercise-rest" data-entry="${entry.id}">${icon('play')}Démarrer ${timeFormat(rest||state.settings.restSeconds)}</button>`,'','exercise-rest');
+  openModal('Repos entre les séries',`<p class="sheet-description">${esc(ex.name)}. Ce réglage sera conservé pour tes prochaines séances.</p><div class="rest-choices">${[0,30,60,90,120,150,180,240,300].map(seconds=>`<button class="${seconds===rest?'selected':''}" data-action="set-exercise-rest" data-entry="${entry.id}" data-seconds="${seconds}" aria-pressed="${seconds===rest}">${seconds?timeFormat(seconds):'Sans repos'}</button>`).join('')}</div><p class="sheet-description">Le repos démarre à la validation d’une série. Un repos déjà lancé garde sa durée.</p><button class="text-button" data-action="set-exercise-rest" data-entry="${entry.id}" data-seconds="default">Revenir au réglage par défaut</button>`, `<button class="text-button" data-action="rest-notifications">Activer les alertes</button><button class="button primary" data-action="start-exercise-rest" data-entry="${entry.id}">${icon('play')}Démarrer ${timeFormat(rest||state.settings.restSeconds)}</button>`,'','exercise-rest');
 }
 function setExerciseRest(entryId,value){
   const entry=getEntry(entryId);if(!entry)return;
@@ -1551,18 +1592,18 @@ function plaqueReadout(field,value,unit,step){
 function plaqueMarkup(session,resting){
   const target=plaqueTarget(session);
   const tally=entry=>`<span class="plaque-coches" aria-hidden="true">${entry.sets.map(s=>`<i class="${s.completed?'faite':''}"></i>`).join('')}</span>`;
-  if(!target)return `<p class="plaque-serie"><span>Séance complète</span></p><h2>Toutes les séries sont faites</h2><button type="button" class="button plaque-valider" data-action="${editing?'save-edit':'finish'}">${icon('check')}${editing?'Enregistrer':'Terminer la séance'}</button>`;
+  if(!target)return `<p class="plaque-serie"><span>Séance complète</span></p><h2>Toutes les séries sont faites</h2><button type="button" class="button primary grand" data-action="${editing?'save-edit':'finish'}">${icon('check')}${editing?'Enregistrer':'Terminer la séance'}</button>`;
   const {entry,set}=target,ex=byId.get(entry.exerciseId),rank=entry.sets.indexOf(set)+1;
   const previous=lastPerformance(state.sessions,ex.id,session.id),before=previous?.sets[rank-1]||previous?.sets.at(-1);
   const bodyweight=ex.weightMode==='bodyweight',unit=weightLabel(ex);
   const record=progression(state.sessions,ex.id).reduce((n,p)=>Math.max(n,bodyweight?p.reps:p.weight),0);
-  const isBar=ex.equipment==='Barre';
-  const head=`<p class="plaque-serie"><span>Série ${rank} sur ${entry.sets.length}</span>${tally(entry)}</p><h2><button type="button" data-action="jump-exercise" data-entry="${entry.id}" data-key="exercice">${esc(ex.name)}</button></h2>`;
-  const drawing=`<div class="plaque-dessin">${isBar?barbellSvg(set.weight):rulerSvg(bodyweight?set.reps:set.weight,record)}<p>${isBar?esc(platesText(set.weight)):record?`Record : ${fmt(record)} ${bodyweight?'reps':unit}`:'Première fois sur cet exercice'}</p><p>${before?`Dernière fois : ${before.weight?`${fmt(before.weight)} ${unit} × `:''}${before.reps}${before.weight?'':' reps'}`:'Pas encore de séance enregistrée'}</p></div>`;
-  if(resting)return `${head}<div class="plaque-corps"><div class="plaque-reglages"><p class="plaque-chiffre plaque-repos" style="--n:4.9"><strong data-plaque-repos>${timeFormat(remainingSeconds(state.timer))}</strong><span>${state.timer.running?'de repos':'en pause'}</span></p><p class="plaque-suite">Ensuite <b>${Number.isFinite(set.weight)&&(set.weight||!bodyweight)?`${fmt(set.weight)} ${unit}`:bodyweight?'poids du corps':'charge à choisir'} × ${set.reps??'—'}</b></p></div>${drawing}</div>
-    <div class="plaque-actions"><button type="button" class="button" data-action="timer-less" data-key="moins">−15 s</button><button type="button" class="button plaque-valider" data-action="timer-stop" data-key="valider">Passer le repos</button><button type="button" class="button" data-action="timer-add" data-key="plus">+15 s</button></div>`;
+  const value=bodyweight?set.reps:set.weight,beats=!!record&&value>record;
+  const head=`<div class="plaque-tete"><button type="button" class="plaque-photo" data-action="exercise" data-id="${esc(ex.id)}" data-key="photo" aria-label="Voir le mouvement : ${esc(ex.name)}">${photo(ex)}</button><div><p class="plaque-serie"><span>Série ${rank} sur ${entry.sets.length}</span>${tally(entry)}</p><h2><button type="button" data-action="jump-exercise" data-entry="${entry.id}" data-key="exercice">${esc(ex.name)}</button></h2></div></div>`;
+  const drawing=`<div class="plaque-dessin">${loadDrawing(ex,value,record)}<p>${isBarbell(ex)?esc(platesText(set.weight)):record?`${beats?'Au-dessus du record':'Record'} : ${fmt(record)} ${bodyweight?'reps':unit}`:'Première fois sur cet exercice'}</p><p>${before?`Dernière fois : ${before.weight?`${fmt(before.weight)} ${unit} × `:''}${before.reps}${before.weight?'':' reps'}`:'Pas encore de séance enregistrée'}${isBarbell(ex)&&beats?`<b class="plaque-record">Au-dessus de ton record (${fmt(record)} kg)</b>`:''}</p></div>`;
+  if(resting)return `${head}<div class="plaque-corps"><div class="plaque-reglages en-repos"><p class="plaque-chiffre plaque-repos" style="--n:4.9"><strong data-plaque-repos>${timeFormat(remainingSeconds(state.timer))}</strong><span>${state.timer.running?'de repos':'en pause'}</span></p><span class="plaque-jauge" aria-hidden="true"><i data-plaque-jauge></i></span><p class="plaque-suite">Ensuite <b>${Number.isFinite(set.weight)&&(set.weight||!bodyweight)?`${fmt(set.weight)} ${unit}`:bodyweight?'poids du corps':'charge à choisir'} × ${set.reps??'—'}</b></p></div>${drawing}</div>
+    <div class="plaque-actions"><button type="button" class="button" data-action="timer-less" data-key="moins" aria-label="Retirer quinze secondes de repos">−15 s</button><button type="button" class="button primary grand" data-action="timer-stop" data-key="valider">Passer le repos</button><button type="button" class="button" data-action="timer-add" data-key="plus" aria-label="Ajouter quinze secondes de repos">+15 s</button></div>`;
   return `${head}<div class="plaque-corps"><div class="plaque-reglages">${plaqueReadout('weight',set.weight,unit,weightStep(entry))}${plaqueReadout('reps',set.reps,'reps',1)}</div>${drawing}</div>
-    <div class="plaque-actions"><button type="button" class="button plaque-valider" data-action="plaque-valider" data-key="valider">${icon('check')}Série faite</button></div>`;
+    <div class="plaque-actions"><button type="button" class="button primary grand" data-action="plaque-valider" data-key="valider">${icon('check')}Série faite</button></div>`;
 }
 // Plaque hors de l'écran : la barre du repos prend le relais (tablette et ordinateur).
 let plaqueObserver=null;
@@ -1585,12 +1626,16 @@ function updatePlaque(){
     if(key)(el.querySelector(`[data-key="${key}"]`)||el.querySelector('[data-key="valider"]'))?.focus({preventScroll:true});
     const side=$('#cote-exercice');if(side)side.innerHTML=target?exerciseAside(target.entry.exerciseId):'';
   }
-  if(resting){const clock=el.querySelector('[data-plaque-repos]');if(clock)clock.textContent=timeFormat(remainingSeconds(state.timer));}
+  if(resting){
+    const clock=el.querySelector('[data-plaque-repos]'),gauge=el.querySelector('[data-plaque-jauge]'),left=remainingSeconds(state.timer);
+    if(clock)clock.textContent=timeFormat(left);
+    gauge?.setAttribute('style',`transform:scaleX(${Math.min(1,left*1000/(state.timer.durationMs||1)).toFixed(3)})`);
+  }
 }
 function exerciseAside(exerciseId){
   const ex=byId.get(exerciseId),points=progression(state.sessions,exerciseId),useReps=points.every(p=>p.weight===0);
-  if(!points.length)return `<h2>Progression</h2><p class="cote-exercice-nom">${esc(ex.name)}</p><p class="muted">La courbe commencera à la fin de cette séance.</p>`;
-  return `<h2>Progression</h2><p class="cote-exercice-nom">${esc(ex.name)}</p>${chartMarkup(points,useReps)}<ul class="cote-liste">${[...points].reverse().slice(0,3).map(p=>`<li><span>${esc(formatDate(p.date,{weekday:'short',day:'numeric',month:'short'}))}</span><strong>${useReps?p.reps:fmt(p.weight)}<small> ${useReps?'reps':`kg × ${p.reps}`}</small></strong></li>`).join('')}</ul>`;
+  if(!points.length)return `<h2>${esc(ex.name)}</h2><p class="muted">La courbe commencera à la fin de cette séance.</p>`;
+  return `<h2>${esc(ex.name)}</h2><p class="muted">${trend(points).text}</p>${chartMarkup(points,useReps,[340,220])}<ul class="cote-liste">${[...points].reverse().slice(0,3).map(p=>`<li><span>${esc(formatDate(p.date,{weekday:'short',day:'numeric',month:'short'}))}</span><strong>${useReps?p.reps:fmt(p.weight)}<small> ${useReps?'reps':`kg × ${p.reps}`}</small></strong></li>`).join('')}</ul>`;
 }
 function sessionElapsed(s){
   return Math.max(0,Math.floor(((s.endedAt?new Date(s.endedAt).getTime():Date.now())-new Date(s.startedAt).getTime())/1000));
@@ -1599,10 +1644,10 @@ function workoutPage(){
   const s=activeSession();
   const isShared=s.visibility==='shared';
   return `<div class="session-toolbar"><button class="session-outline-trigger" data-action="session-outline" aria-label="Voir les exercices de la séance">${icon('layers')}<span>${editing?'Modifier la séance':'Séance en cours'}</span>${icon('chevron')}</button><div>${editing?'<button class="text-button" data-action="cancel-edit">Annuler</button>':''}<button class="button primary small" data-action="${editing?'save-edit':'finish'}">${editing?'Enregistrer':'Terminer'}</button></div></div>
-    <div class="page-heading session-heading"><div><h1 class="session-name-heading"><button data-action="session-details" aria-label="Modifier le nom et la date de la séance"><span id="workout-session-name">${esc(s.name)}</span>${icon('edit')}</button></h1><div class="session-meta"><span id="workout-session-date">${esc(formatDate(s.date,{weekday:'short',day:'numeric',month:'short'}))}</span><button type="button" class="visibility-pill ${isShared?'is-shared':''}" data-action="share-current-session">${icon(isShared?'globe':'lock')}${isShared?'Partagée · Code':'Privée · Partager'}</button></div></div></div>
+    <div class="page-heading session-heading"><div><h1 class="session-name-heading"><button data-action="session-details" aria-label="Modifier le nom et la date de la séance"><span id="workout-session-name">${esc(s.name)}</span>${icon('edit')}</button></h1><div class="session-meta"><span id="workout-session-date">${esc(formatDate(s.date,{weekday:'short',day:'numeric',month:'short'}))}</span><button type="button" class="visibility-pill ${isShared?'is-shared':''}" data-action="share-current-session">${icon(isShared?'globe':'share')}${isShared?'Séance partagée':'Partager'}</button></div></div></div>
     <div class="workout-layout"><div>${s.exercises.length?'<section class="plaque" id="plaque" aria-label="Série à faire"></section>':''}${workoutProgressMarkup(s)}<div class="workout-list">${s.exercises.length?s.exercises.map(workoutCard).join(''):`<section class="workout-empty"><h2>Aucun exercice</h2><p>Ajoute les exercices de ta séance ou entre un code reçu d’un ami.</p><div class="workout-empty-actions"><button class="button primary" data-action="picker">${icon('plus')}Ajouter des exercices</button><button class="button secondary" data-action="open-import-code">${icon('share')}Entrer un code</button></div></section>`}</div>
     ${s.exercises.length?`<div class="workout-add-row"><button class="button secondary" data-action="picker">${icon('plus')}Ajouter un exercice</button><button class="text-button" data-action="scanner">${icon('camera')}Scanner une machine</button></div>`:''}
-    <div class="session-notes"><label for="session-notes">Notes de séance</label><textarea id="session-notes" maxlength="5000" placeholder="Ajouter une note…">${esc(s.notes)}</textarea></div>${editing?'':`<button class="discard-button" data-action="discard">Annuler la séance</button>`}</div><aside class="cote workout-aside" aria-label="Semaine et progression">${weekMarkup()}<section class="cote-bloc" id="cote-exercice"></section></aside></div>`;
+    <div class="session-notes"><label for="session-notes">Notes de séance</label><textarea id="session-notes" maxlength="5000" placeholder="Ajouter une note…">${esc(s.notes)}</textarea></div>${editing?'':`<button class="discard-button" data-action="discard">Annuler la séance</button>`}</div><aside class="cote workout-aside" aria-label="Semaine et progression"><section class="cote-bloc" id="cote-exercice"></section>${weekMarkup()}</aside></div>`;
 }
 function sessionDetails(){
   const session=activeSession();if(!session)return;
@@ -1614,7 +1659,7 @@ function sessionOutline(){
   const next=session.exercises.find(e=>e.sets.some(s=>!s.completed));
   openModal('Les exercices de ta séance',`<p class="outline-intro">Touche un exercice pour le retrouver dans ta séance.</p><div class="session-outline">${session.exercises.map((entry,i)=>{
     const ex=byId.get(entry.exerciseId),done=entry.sets.filter(s=>s.completed).length,complete=done===entry.sets.length;
-    return `<button class="outline-item ${complete?'is-complete':''}" data-action="jump-exercise" data-entry="${entry.id}" ${next?.id===entry.id?'aria-current="step"':''}><span class="outline-index">${complete?icon('check'):i+1}</span><span><strong>${esc(ex.name)}</strong><small>${done} / ${entry.sets.length} séries${complete?' · Terminé':next?.id===entry.id?' · À suivre':''}</small></span>${icon('chevron')}</button>`;
+    return `<button class="outline-item ${complete?'is-complete':''}" data-action="jump-exercise" data-entry="${entry.id}" ${next?.id===entry.id?'aria-current="step"':''}><span class="outline-index">${complete?icon('check'):i+1}</span><span><strong>${esc(ex.name)}</strong><small>${done} / ${entry.sets.length} séries${complete?', terminé':next?.id===entry.id?', à suivre':''}</small></span>${icon('chevron')}</button>`;
   }).join('')}</div>`,next?`<button class="button primary" data-action="jump-exercise" data-entry="${next.id}">Reprendre la prochaine série ${icon('arrow')}</button>`:`<button class="button primary" data-action="close-modal">Revenir à la séance</button>`,'','session-outline');
 }
 function jumpToExercise(entryId){
@@ -1704,43 +1749,70 @@ function saveFinishedSession(session){
   if(wasEditing)toast('Les modifications sont enregistrées.');else showWorkoutRecap(finished);
 }
 function showWorkoutRecap(session){
-  const recap=workoutRecap(session,state.sessions);
-  openModal('Séance terminée',`<div class="recap-heading"><span class="recap-check">${icon('check')}</span><h3>${esc(session.name)}</h3><p>${esc(formatDate(session.date,{weekday:'long',day:'numeric',month:'long'}))}</p></div>
-    <div class="recap-stats"><div><strong>${Math.floor(recap.seconds/60)}<small> min</small></strong><span>Durée</span></div><div><strong>${recap.exercises}</strong><span>Exercices</span></div><div><strong>${recap.sets}</strong><span>Séries réalisées</span></div></div>
-    ${recap.records.length?`<section class="recap-records"><h3>${icon('trophy')}${recap.records.length} nouveau${recap.records.length>1?'x':''} record${recap.records.length>1?'s':''}</h3>${recap.records.map(record=>{const ex=byId.get(record.exerciseId);return `<div><span>${esc(ex.name)}<small>${record.kind==='reps'?'Répétitions à poids du corps':'Charge maximale'} · avant : ${fmt(record.previous)}</small></span><strong>${fmt(record.value)} <small>${record.kind==='reps'?'reps':weightLabel(ex)}</small></strong></div>`;}).join('')}</section>`:`<p class="recap-message">${recap.reps} répétitions enregistrées. Retrouve tes séries et ton évolution dans le carnet.</p>`}`,`<button class="button secondary" data-action="share-session" data-id="${esc(session.id)}">${icon('share')}Partager (Code)</button><button class="button primary" data-action="close-modal">Voir mon historique</button>`,'','recap');
+  const recap=workoutRecap(session,state.sessions),program=getActiveProgram(),next=program&&program.routines.some(r=>r.name===session.name)?nextRoutine(program,state.sessions):null;
+  const bar=recap.records.find(r=>r.kind==='weight'&&isBarbell(byId.get(r.exerciseId)));
+  const done=session.exercises.map(e=>({ex:byId.get(e.exerciseId),sets:e.sets.filter(s=>s.completed)})).filter(e=>e.sets.length);
+  // Sans record à la barre, la charge la plus lourde montée aujourd'hui.
+  const heaviest=bar?bar.value:Math.max(0,...done.filter(e=>isBarbell(e.ex)).flatMap(e=>e.sets.map(s=>s.weight)));
+  openModal('Séance terminée',`<div class="recap"><div class="recap-heading"><h3>${routineName(session.name)}</h3><p>${esc(formatDate(session.date,{weekday:'long',day:'numeric',month:'long'}))}</p></div>
+    ${heaviest>=BAR_KG?`<div class="recap-barre">${fullBarSvg(heaviest)}<p><b>${fmt(heaviest)} kg</b>${bar?` au ${esc(byId.get(bar.exerciseId).name.toLowerCase())}`:' sur la barre, ta plus lourde du jour'}</p></div>`:''}
+    <div class="recap-stats"><div><strong>${Math.floor(recap.seconds/60)}<small> min</small></strong><span>Durée</span></div><div><strong>${recap.exercises}</strong><span>${recap.exercises>1?'Exercices':'Exercice'}</span></div><div><strong>${recap.sets}</strong><span>${recap.sets>1?'Séries faites':'Série faite'}</span></div><div><strong>${recap.reps}</strong><span>Répétitions</span></div></div>
+    ${recap.records.length?`<section class="recap-records"><h3>${recap.records.length} nouveau${recap.records.length>1?'x':''} record${recap.records.length>1?'s':''}</h3><ul>${recap.records.map(record=>{const ex=byId.get(record.exerciseId),unit=record.kind==='reps'?'reps':'kg';return `<li>${isBarbell(ex)?platesMiniSvg(record.value):''}<span>${esc(ex.name)}<small>${fmt(record.previous)} ${unit} avant aujourd’hui</small></span><strong>${fmt(record.value)}<small> ${record.kind==='reps'?'reps':weightLabel(ex)}</small></strong></li>`;}).join('')}</ul></section>`:''}
+    <section class="recap-feuille"><h3>Ce que tu as fait</h3><ul>${done.map(({ex,sets})=>`<li><span>${esc(ex.name)}</span><span>${setsText(sets,ex)}</span></li>`).join('')}</ul>${next?`<p class="recap-suite">La prochaine : <b>${esc(next.name)}</b></p>`:''}</section></div>`,`<button class="button secondary" data-action="share-session" data-id="${esc(session.id)}">${icon('share')}Partager la séance</button><button class="button primary" data-action="close-modal">Voir mon carnet</button>`,'','recap');
 }
 function historyItem(s,compact=false){
-  const sets=completedSets(s),trainedGroups=[...new Set(s.exercises.filter(e=>e.sets.some(v=>v.completed)).map(e=>byId.get(e.exerciseId)?.group).filter(Boolean))];
-  const isShared=s.visibility==='shared';
-  return `<button class="history-item panel" data-action="history-detail" data-id="${s.id}" aria-label="Voir la séance ${esc(s.name)} du ${esc(formatDate(s.date))}"><span class="history-date"><strong>${new Date(s.date+'T12:00:00').getDate()}</strong><small>${esc(formatDate(s.date,{month:'short'}).replace('.',''))}</small></span><span class="history-body"><strong class="history-title">${esc(s.name)} ${isShared?`<span class="history-vis-badge shared">${icon('globe')}Partagée</span>`:''}</strong><small class="history-summary">${s.exercises.length} exercices · ${sets.length} séries</small>${compact?'':`<span class="history-groups">${trainedGroups.map(g=>`<span>${esc(g)}</span>`).join('')}</span>`}</span>${icon('chevron')}</button>`;
+  const entries=s.exercises.map(e=>({ex:byId.get(e.exerciseId),sets:e.sets.filter(v=>v.completed)})).filter(e=>e.sets.length);
+  const isShared=s.visibility==='shared',minutes=s.endedAt?Math.round((Date.parse(s.endedAt)-Date.parse(s.startedAt))/60000):0;
+  const beaten=compact?new Map():new Map(workoutRecap(s,state.sessions).records.map(r=>[r.exerciseId,r]));
+  return `<button class="history-item" data-action="history-detail" data-id="${s.id}" aria-label="Voir la séance ${esc(s.name)} du ${esc(formatDate(s.date))}"><span class="history-date"><strong>${new Date(s.date+'T12:00:00').getDate()}</strong><small>${esc(formatDate(s.date,{weekday:'short'}).replace('.',''))}</small></span><span class="history-body"><span class="history-title">${routineName(s.name)}</span><small class="history-summary">${plural(completedSets(s).length,'série')}${minutes>0?`, ${minutes} min`:''}${isShared?', partagée':''}${beaten.size?`<b class="history-record">${plural(beaten.size,'record')}</b>`:''}</small></span>${compact?icon('chevron'):`<span class="history-lignes">${entries.map(({ex,sets})=>`<span class="${beaten.has(ex?.id)?'record':''}"><span>${esc(ex?.name||'Exercice')}</span><span>${setsText(sets,ex)}</span></span>`).join('')}</span>`}</button>`;
 }
 function historyPage(){
   const sessions=[...state.sessions].sort((a,b)=>b.date.localeCompare(a.date)||b.startedAt.localeCompare(a.startedAt));
   const months=new Map();for(const session of sessions){const key=session.date.slice(0,7);if(!months.has(key))months.set(key,[]);months.get(key).push(session);}
-  const history=[...months].map(([month,items])=>`<section class="history-month"><div class="section-heading"><h2>${esc(formatDate(month+'-01',{month:'long',year:'numeric'}))}</h2><span>${items.length} séance${items.length>1?'s':''}</span></div><div class="history-list">${items.map(s=>historyItem(s)).join('')}</div></section>`).join('');
-  return `${heading('Historique',`${sessions.length} séance${sessions.length>1?'s':''} dans ton carnet.`,sessions.length?`<button class="icon-button heading-icon" data-action="export" aria-label="Exporter le carnet">${icon('download')}</button>`:'')}${weekMarkup()}${sessions.length?history:emptyPanel('history','Aucune séance enregistrée','Les séances terminées apparaîtront ici.','Commencer une séance','start')}`;
+  const history=[...months].map(([month,items])=>`<section class="history-month"><div class="section-heading"><h2>${esc(formatDate(month+'-01',{month:'long',year:'numeric'}))}</h2><span>${plural(items.length,'séance')}</span></div><div class="history-list">${items.map(s=>historyItem(s)).join('')}</div></section>`).join('');
+  return `${heading('Historique','',sessions.length?`<button class="button secondary heading-scan" data-action="export" aria-label="Exporter le carnet">${icon('download')}<span>Exporter le carnet</span></button>`:'')}<div class="carnet">${monthsMarkup()}<div class="carnet-pages">${sessions.length?history:emptyPanel('history','Aucune séance enregistrée','Les séances terminées apparaîtront ici, avec chaque série.','Commencer une séance','start')}</div></div>`;
 }
-function emptyPanel(i,title,text,button,action){return `<div class="empty-large panel"><div class="empty-icon">${icon(i)}</div><h2>${title}</h2><p>${text}</p><button class="button primary" data-action="${action}">${icon('plus')}${button}</button></div>`;}
-function historyModal(id){const s=state.sessions.find(s=>s.id===id);if(!s)return;openModal(esc(s.name),`<div class="history-detail">${s.exercises.map(entry=>{const ex=byId.get(entry.exerciseId)||{name:entry.exerciseId,weightMode:'total'};return `<section class="detail-exercise"><h3>${esc(ex.name)}</h3>${entry.sets.map((v,i)=>`<div class="detail-set ${v.completed?'':'pending'}"><small>Série ${i+1}${v.completed?'':' · non réalisée'}</small><span>${v.weight===null?'—':fmt(v.weight)} ${weightLabel(ex)} × ${v.reps??'—'} reps ${v.completed?'✓':''}</span></div>`).join('')}</section>`;}).join('')}${s.notes?`<p class="detail-notes">${esc(s.notes)}</p>`:''}</div>`,`<button class="button danger small" data-action="delete-session" data-id="${id}" aria-label="Supprimer cette séance">${icon('trash')}</button><button class="button secondary small" data-action="share-session" data-id="${id}">${icon('share')}Partager</button><button class="button secondary small" data-action="edit-session" data-id="${id}">${icon('edit')}Modifier</button><button class="button primary small" data-action="repeat-session" data-id="${id}">${icon('repeat')}Refaire</button>`,esc(formatDate(s.date,{weekday:'long',day:'numeric',month:'long',year:'numeric'})).toUpperCase(),'history');}
-function chartMarkup(points,useReps,[w,h]=[320,210]){
-  const shown=points.slice(-12),values=shown.map(p=>useReps?p.reps:p.weight),max=Math.max(20,Math.ceil(Math.max(...values)*1.05/20)*20),left=42,right=20,top=18,bottom=33;
-  const x=i=>shown.length===1?w/2:left+i*(w-left-right)/(shown.length-1),y=v=>h-bottom-v/max*(h-top-bottom);
+function emptyPanel(i,title,text,button,action){return `<div class="empty-large"><h2>${title}</h2><p>${text}</p><button class="button primary" data-action="${action}">${icon('plus')}${button}</button></div>`;}
+function historyModal(id){const s=state.sessions.find(s=>s.id===id);if(!s)return;openModal(esc(s.name),`<p class="routine-detail-meta">${esc(formatDate(s.date,{weekday:'long',day:'numeric',month:'long',year:'numeric'}))}</p><div class="history-detail">${s.exercises.map(entry=>{const ex=byId.get(entry.exerciseId)||{name:entry.exerciseId,weightMode:'total'};return `<section class="detail-exercise">${ex.id?photo(ex):''}<div><h3>${esc(ex.name)}</h3><ol>${entry.sets.map(v=>`<li class="${v.completed?'':'pending'}"><b>${v.weight===null?'—':fmt(v.weight)}</b> ${weightLabel(ex)} × ${v.reps??'—'}${v.completed?'':' <small>non faite</small>'}</li>`).join('')}</ol></div></section>`;}).join('')}${s.notes?`<p class="detail-notes">${esc(s.notes)}</p>`:''}</div>`,`<button class="button danger small" data-action="delete-session" data-id="${id}" aria-label="Supprimer cette séance">${icon('trash')}</button><button class="button secondary small" data-action="share-session" data-id="${id}">${icon('share')}Partager</button><button class="button secondary small" data-action="edit-session" data-id="${id}">${icon('edit')}Modifier</button><button class="button primary small" data-action="repeat-session" data-id="${id}">${icon('repeat')}Refaire</button>`,'','history');}
+// L'axe suit les charges réelles : il ne part pas de zéro, chaque point porte sa valeur.
+function chartMarkup(points,useReps,[w,h]=[340,230]){
+  const shown=points.slice(-12),values=shown.map(p=>useReps?p.reps:p.weight),low=Math.min(...values),high=Math.max(...values);
+  const step=rulerStep(Math.max(high-low,useReps?2:5)*1.4),min=Math.max(0,Math.floor((low-step*.6)/step)*step),max=Math.ceil((high+step*.6)/step)*step;
+  const left=44,right=24,top=30,bottom=34;
+  const x=i=>Math.round((shown.length===1?(w+left-right)/2:left+16+i*(w-left-right-32)/(shown.length-1))*10)/10,y=v=>Math.round((h-bottom-(v-min)/(max-min)*(h-top-bottom))*10)/10;
   const path=shown.map((p,i)=>`${i?'L':'M'}${x(i)} ${y(values[i])}`).join(' ');
-  const grid=Array.from({length:5},(_,i)=>{const value=max*i/4;return `<line x1="${left}" x2="${w-right}" y1="${y(value)}" y2="${y(value)}"/><text x="${left-10}" y="${y(value)+4}" text-anchor="end">${fmt(value)}</text>`;}).join('');
-  return `<svg class="chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="Évolution de la meilleure série sur les ${shown.length} dernières séances">${grid}${shown.length>1?`<path d="${path} L${x(shown.length-1)} ${h-bottom} L${x(0)} ${h-bottom} Z" class="chart-aire"/><path d="${path}" class="chart-trait"/>`:''}${shown.map((p,i)=>`<circle cx="${x(i)}" cy="${y(values[i])}" r="5"><title>${esc(formatDate(p.date))} : ${fmt(p.weight)} kg × ${p.reps} répétitions</title></circle>${i===0||i===Math.floor((shown.length-1)/2)||i===shown.length-1?`<text x="${x(i)}" y="${h-7}" text-anchor="${i===0?'start':i===shown.length-1?'end':'middle'}">${esc(formatDate(p.date,{day:'numeric',month:'short'}))}</text>`:''}`).join('')}</svg>`;
+  const grid=Array.from({length:Math.round((max-min)/step)+1},(_,i)=>min+i*step).map(v=>`<line x1="${left}" x2="${w-right}" y1="${y(v)}" y2="${y(v)}"/><text class="axe" x="${left-10}" y="${y(v)+4}" text-anchor="end">${fmt(v)}</text>`).join('');
+  const best=values.indexOf(high),labelled=i=>shown.length<=6||i===0||i===shown.length-1||i===best;
+  const dated=i=>i===0||i===shown.length-1||(shown.length<=4||i===Math.floor((shown.length-1)/2));
+  return `<svg class="chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="Meilleure série des ${shown.length} dernières séances, de ${fmt(values[0])} à ${fmt(values.at(-1))} ${useReps?'répétitions':'kg'}">${grid}${shown.length>1?`<path d="${path}" class="chart-trait"/>`:''}${shown.map((p,i)=>`<circle class="${i===best?'record':''}" cx="${x(i)}" cy="${y(values[i])}" r="${i===best?8:5.5}"><title>${esc(formatDate(p.date))} : ${fmt(p.weight)} kg × ${p.reps} répétitions</title></circle>${labelled(i)?`<text class="valeur" x="${x(i)}" y="${y(values[i])-15}" text-anchor="middle">${fmt(values[i])}</text>`:''}${dated(i)?`<text class="axe" x="${x(i)}" y="${h-8}" text-anchor="middle">${esc(formatDate(p.date,{day:'numeric',month:'short'}))}</text>`:''}`).join('')}</svg>`;
+}
+// Courbe sans axe, pour comparer les exercices d'un coup d'œil.
+function sparkline(points,useReps){
+  const values=points.slice(-12).map(p=>useReps?p.reps:p.weight),low=Math.min(...values),span=Math.max(...values)-low;
+  if(values.length<2)return '';
+  return `<svg class="mini-courbe" viewBox="0 0 80 28" aria-hidden="true"><path d="${values.map((v,i)=>`${i?'L':'M'}${Math.round(4+i*72/(values.length-1))} ${Math.round(span?24-(v-low)/span*20:14)}`).join(' ')}"/></svg>`;
 }
 function progressPage(){
   const practiced=catalog.filter(ex=>state.sessions.some(s=>s.exercises.some(e=>e.exerciseId===ex.id&&e.sets.some(v=>v.completed))));
-  if(!practiced.length)return `${heading('Progression', 'Charges et répétitions par exercice.')}${emptyPanel('chart','Aucune donnée pour le moment','Termine une séance pour voir évoluer tes charges et tes répétitions, exercice par exercice.','Commencer une séance','start')}`;
-  if(!practiced.some(ex=>ex.id===progressId))progressId=practiced[0].id;
-  const ex=byId.get(progressId),points=progression(state.sessions,progressId),last=points.at(-1),maxWeight=Math.max(...points.map(p=>p.weight)),useReps=points.every(p=>p.weight===0),record=useReps?Math.max(...points.map(p=>p.reps)):maxWeight;
-  return `${heading('Progression', 'Charges et répétitions par exercice.')}<div class="progress-select"><label for="progress-exercise">Choisir un exercice</label><select id="progress-exercise">${practiced.map(ex=>`<option value="${ex.id}" ${ex.id===progressId?'selected':''}>${esc(ex.name)}</option>`).join('')}</select></div><div class="stats-row">${stat('Record',fmt(record),useReps?'répétitions':weightLabel(ex),'trophy')}${stat('Dernière séance',useReps?last.reps:fmt(last.weight),useReps?'répétitions':`${weightLabel(ex)} × ${last.reps} reps`,'workout')}${stat('Séances',points.length,'séances avec cet exercice','calendar')}</div><section class="chart-panel panel"><div class="chart-heading"><div><h2>${esc(ex.name)}</h2><p class="muted">Meilleure série de chaque séance</p></div><span class="chart-unit">${useReps?'Répétitions':weightLabel(ex)}</span></div>${chartMarkup(points,useReps,window.innerWidth>=1024?[640,300]:undefined)}<p class="muted">${useReps?'Nombre maximal de répétitions à poids du corps.':'Charge la plus élevée ; à charge égale, série avec le plus de répétitions.'} Graphique limité aux 12 dernières séances.</p></section><section class="progress-log"><h2>Dernières performances</h2><ol>${[...points].reverse().map(p=>`<li><time datetime="${p.date}">${esc(formatDate(p.date,{day:'numeric',month:'short',year:'numeric'}))}</time><div><strong>${fmt(p.weight)} ${weightLabel(ex)} <span>× ${p.reps} reps</span></strong><small>${p.sets} séries réalisées</small></div></li>`).join('')}</ol></section>`;
+  if(!practiced.length)return `${heading('Progression')}${emptyPanel('chart','Rien à montrer pour le moment','Termine une séance pour voir évoluer tes charges et tes répétitions, exercice par exercice.','Commencer une séance','start')}`;
+  const rows=practiced.map(ex=>{const points=progression(state.sessions,ex.id);return {ex,points,...trend(points)};});
+  if(!practiced.some(ex=>ex.id===progressId))progressId=(rows.find(r=>isBarbell(r.ex))||rows[0]).ex.id;
+  const ex=byId.get(progressId),{points,useReps,delta,unit}=rows.find(r=>r.ex.id===progressId);
+  const best=points.reduce((a,p)=>(useReps?p.reps>a.reps:p.weight>a.weight||p.weight===a.weight&&p.reps>a.reps)?p:a),value=useReps?best.reps:best.weight,first=points[0];
+  const story=points.length<2?'Une seule séance pour l’instant : c’est ta référence.':delta>0?`${fmt(delta)} ${unit} de plus que le ${esc(formatDate(first.date))}, en ${points.length} séances.`:delta<0?`Ta dernière séance est ${fmt(-delta)} ${unit} sous celle du ${esc(formatDate(first.date))}.`:`Même charge depuis le ${esc(formatDate(first.date))}, en ${points.length} séances.`;
+  return `${heading('Progression')}<div class="progression">
+    <div class="progress-select"><label for="progress-exercise">Exercice</label><select id="progress-exercise">${practiced.map(p=>`<option value="${p.id}" ${p.id===progressId?'selected':''}>${esc(p.name)}</option>`).join('')}</select></div>
+    <section class="record plaque" aria-label="Record : ${esc(ex.name)}"><div class="record-texte"><p class="plaque-serie">Record du ${esc(formatDate(best.date))}</p><h2>${esc(ex.name)}</h2><p class="record-chiffre">${fmt(value)}<small> ${useReps?'reps':`${weightLabel(ex)} × ${best.reps}`}</small></p><p class="record-suite">${story}</p></div>
+      <div class="record-dessin">${isBarbell(ex)?`${fullBarSvg(value)}<p>${esc(platesText(value))}</p>`:loadDrawing(ex,value,0)}</div></section>
+    <section class="chart-panel"><div class="section-heading"><div><h2>Séance après séance</h2><p>${useReps?'Le plus de répétitions au poids du corps.':'La série la plus lourde de chaque séance.'}</p></div></div>${chartMarkup(points,useReps,window.innerWidth>=700?[760,300]:undefined)}</section>
+    <section class="progress-log"><h2>Dernières performances</h2><ol>${[...points].reverse().map(p=>`<li><time datetime="${p.date}">${esc(formatDate(p.date,{weekday:'short',day:'numeric',month:'long'}))}</time><strong>${fmt(p.weight)} <span>kg × ${p.reps}</span></strong><small>${plural(p.sets,'série')}</small></li>`).join('')}</ol></section>
+    <section class="tous-exercices"><h2>Tous tes exercices</h2><ul>${rows.map(r=>`<li><button data-action="progress-pick" data-id="${esc(r.ex.id)}" aria-pressed="${r.ex.id===progressId}">${photo(r.ex)}<span>${esc(r.ex.name)}<small>${r.text}</small></span>${sparkline(r.points,r.useReps)}<strong>${fmt(r.now)}<small> ${r.unit}</small></strong></button></li>`).join('')}</ul></section></div>`;
 }
 
 function settingsModal(){
   const savedKey = getStoredGeminiKey();
   const standalone = isStandaloneMode();
-  openModal('Réglages',`<section class="settings-block"><h3>Application mobile</h3><p>${isNativeApp() ? 'SÉRIE. utilise les commandes et les alertes de ton téléphone.' : standalone ? 'SÉRIE. est installée comme application sur cet appareil et fonctionne en plein écran avec accès hors-ligne au catalogue.' : 'Installe SÉRIE. sur ton écran d’accueil pour l’ouvrir en plein écran à la salle, sans barre de navigateur et avec cache hors-ligne.'}</p>${standalone ? '' : `<div class="settings-buttons"><button class="button primary small" data-action="install-pwa">${icon('download')}Installer l’application</button></div><p class="muted" style="font-size:11px;margin-top:8px">Sur iPhone (Safari) : touche <strong>Partager</strong> puis <strong>Sur l’écran d’accueil</strong>.</p>`}</section><section class="settings-block"><h3>Tes séances suivent ton compte.</h3><p>Les séances sont sauvegardées dans ton compte. Garde aussi une copie JSON de ton carnet. En cas de conflit entre appareils, exporte tes changements avant de recharger.</p><div class="settings-buttons"><button class="button primary" data-action="export">${icon('download')}Exporter ma sauvegarde</button><button class="button secondary" data-action="import">${icon('upload')}Restaurer un fichier</button></div></section><section class="settings-block"><h3>Le temps de repos</h3><label class="settings-field">Durée par défaut <input type="number" id="settings-rest" min="15" max="600" step="1" value="${state.settings.restSeconds}"> secondes</label><label class="settings-field"><input type="checkbox" id="settings-auto" ${state.settings.autoRest?'checked':''}>Démarrer par défaut après chaque série réalisée</label><p>Le repos choisi sur un exercice prend le dessus sur ce réglage.</p><button class="text-button" data-action="rest-notifications">Activer les alertes de repos</button></section>${isVisitor()?'':`<section class="settings-block"><h3>Reconnaissance photo des machines (IA)</h3><p>Prends une machine en photo à la salle pour voir les exercices associés. Si le scanner est indisponible, tu peux renseigner ta propre clé API Google Gemini :</p><div class="scanner-key-row" style="margin-top:10px"><input type="password" id="settings-gemini-key" placeholder="Clé API Gemini (facultative)" value="${esc(savedKey)}" autocomplete="off"><button class="button secondary small" data-action="save-gemini-key">Enregistrer</button></div></section>`}<section class="settings-block"><h3>Les démonstrations</h3><p>Les 30 exercices essentiels ont leurs images embarquées localement ; la base complète de ${catalog.length} mouvements provient de Free Exercise DB.</p><button class="text-button" data-action="credits">Voir les sources et les licences ${icon('external')}</button></section>`,undefined,'SAUVEGARDES & RÉGLAGES','settings');
+  openModal('Réglages',`<section class="settings-block"><h3>Application mobile</h3><p>${isNativeApp() ? 'SÉRIE. utilise les commandes et les alertes de ton téléphone.' : standalone ? 'SÉRIE. est installée comme application sur cet appareil et fonctionne en plein écran avec accès hors-ligne au catalogue.' : 'Installe SÉRIE. sur ton écran d’accueil pour l’ouvrir en plein écran à la salle, sans barre de navigateur et avec cache hors-ligne.'}</p>${standalone ? '' : `<div class="settings-buttons"><button class="button primary small" data-action="install-pwa">${icon('download')}Installer l’application</button></div><p class="muted" >Sur iPhone (Safari) : touche <strong>Partager</strong> puis <strong>Sur l’écran d’accueil</strong>.</p>`}</section><section class="settings-block"><h3>Tes séances suivent ton compte.</h3><p>Les séances sont sauvegardées dans ton compte. Garde aussi une copie JSON de ton carnet. En cas de conflit entre appareils, exporte tes changements avant de recharger.</p><div class="settings-buttons"><button class="button primary" data-action="export">${icon('download')}Exporter ma sauvegarde</button><button class="button secondary" data-action="import">${icon('upload')}Restaurer un fichier</button></div></section><section class="settings-block"><h3>Le temps de repos</h3><label class="settings-field">Durée par défaut <input type="number" id="settings-rest" min="15" max="600" step="1" value="${state.settings.restSeconds}"> secondes</label><label class="settings-field"><input type="checkbox" id="settings-auto" ${state.settings.autoRest?'checked':''}>Démarrer par défaut après chaque série réalisée</label><p>Le repos choisi sur un exercice prend le dessus sur ce réglage.</p><button class="text-button" data-action="rest-notifications">Activer les alertes de repos</button></section>${isVisitor()?'':`<section class="settings-block"><h3>Reconnaissance photo des machines (IA)</h3><p>Prends une machine en photo à la salle pour voir les exercices associés. Si le scanner est indisponible, tu peux renseigner ta propre clé API Google Gemini :</p><div class="scanner-key-row" style="margin-top:10px"><input type="password" id="settings-gemini-key" placeholder="Clé API Gemini (facultative)" value="${esc(savedKey)}" autocomplete="off"><button class="button secondary small" data-action="save-gemini-key">Enregistrer</button></div></section>`}<section class="settings-block"><h3>Les démonstrations</h3><p>Les 30 exercices essentiels ont leurs images embarquées localement ; la base complète de ${catalog.length} mouvements provient de Free Exercise DB.</p><button class="text-button" data-action="credits">Voir les sources et les licences ${icon('external')}</button></section>`,undefined,'SAUVEGARDES & RÉGLAGES','settings');
 }
 function creditsModal(){openModal('Sources et licences',`<section class="settings-block"><h3>Images et catalogue (${catalog.length} exercices)</h3><p>Photographies originales de <a href="https://github.com/yuhonas/free-exercise-db" target="_blank" rel="noopener noreferrer">Free Exercise DB</a>, qui publie sa collection sous The Unlicense. Les noms et étapes en français sont adaptés pour ce carnet.</p><p><a href="./assets/media-credits.txt" target="_blank" rel="noopener">Sources détaillées et licence des images</a></p></section><section class="settings-block"><h3>Démonstrations vidéo</h3><p>Liens vers les guides de <a href="https://www.muscleandstrength.com/exercises" target="_blank" rel="noopener noreferrer">Muscle & Strength</a>. Les vidéos restent sur leur site et ne sont pas téléchargées par SÉRIE.</p></section><section class="settings-block"><h3>Typographie</h3><p>Archivo, intégrée localement sous SIL Open Font License. <a href="./assets/fonts/archivo-OFL.txt" target="_blank" rel="noopener">Licence Archivo</a>.</p></section>`,undefined,'LES SOURCES','credits');}
 function download(text,name){const url=URL.createObjectURL(new Blob([text],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);}
@@ -1768,8 +1840,8 @@ function updateTimer(){
   if(signature!==timerDockSignature){
     timerDockSignature=signature;
     $('#timer-dock').innerHTML=resume||dock?`<aside class="workout-dock" aria-label="Séance et repos">
-      ${resume?`<a class="resume-session" href="#session">${icon('workout')}<span><strong>${esc(state.draft.name)}</strong><small>Séance en cours · <span data-resume-elapsed>${timeFormat(sessionElapsed(state.draft))}</span></small></span><b>Reprendre ${icon('chevron')}</b></a>`:''}
-      ${dock?`<div class="timer-dock"><button class="text-button" data-action="timer-less" aria-label="Retirer quinze secondes de repos">−15 s</button><button class="dock-countdown" data-action="timer-toggle" aria-label="${state.timer.running?'Mettre le repos en pause':'Reprendre le repos'}"><span class="dock-title"><small>${seconds===0?'REPOS TERMINÉ':state.timer.running?'REPOS':'EN PAUSE'}</small><strong data-dock-seconds>${timeFormat(seconds)}</strong></span>${icon(state.timer.running?'pause':'play')}</button><button class="text-button" data-action="timer-add" aria-label="Ajouter quinze secondes de repos">+15 s</button><button class="button primary small skip-rest" data-action="timer-stop">Passer</button></div>`:''}
+      ${resume?`<a class="resume-session" href="#session"><span><strong>${esc(shortName(state.draft.name))}</strong><small data-resume-elapsed>${timeFormat(sessionElapsed(state.draft))}</small></span><b>Reprendre</b></a>`:''}
+      ${dock?`<div class="timer-dock"><button class="text-button" data-action="timer-less" aria-label="Retirer quinze secondes de repos">−15 s</button><button class="dock-countdown" data-action="timer-toggle" aria-label="${state.timer.running?'Mettre le repos en pause':'Reprendre le repos'}"><span class="dock-title"><small>${seconds===0?'Repos fini':state.timer.running?'Repos':'En pause'}</small><strong data-dock-seconds>${timeFormat(seconds)}</strong></span>${icon(state.timer.running?'pause':'play')}</button><button class="text-button" data-action="timer-add" aria-label="Ajouter quinze secondes de repos">+15 s</button><button class="button primary small skip-rest" data-action="timer-stop">Passer</button></div>`:''}
     </aside>`:'';
     document.body.classList.toggle('has-workout-dock',resume||dock);
   }
@@ -1797,6 +1869,7 @@ document.addEventListener('click',event=>{
   if(a.startsWith('timer-')){timerAction(a);return;}
   switch(a){
     case 'start':if(!state.draft)state.draft=newSession();persist();go('session');render();if(!state.draft.exercises.length)pickerModal();break;
+    case 'progress-pick':progressId=id;render();window.scrollTo?.({top:0,behavior:'instant'});document.querySelector(`[data-action="progress-pick"][data-id="${id}"]`)?.focus?.({preventScroll:true});break;
     case 'routine-detail':routineDetail(button.dataset.program,button.dataset.routine);break;
     case 'start-routine':startRoutineWorkout(button.dataset.program,button.dataset.routine);break;
     case 'program-options':programOptions(id);break;
@@ -2279,7 +2352,7 @@ window.addEventListener('hashchange',()=>{
 });
 window.addEventListener('beforeunload',event=>{if(editingDirty||!$('#storage-alert').hidden){event.preventDefault();event.returnValue='';}});
 window.addEventListener('resize',()=>updateTimer());
-window.matchMedia?.('(min-width:1024px)').addEventListener?.('change',()=>{if(appConnected&&view==='progress')render();});
+window.matchMedia?.('(min-width:700px)').addEventListener?.('change',()=>{if(appConnected&&view==='progress')render();});
 function handleMobileBack(){
   const focused=document.activeElement;
   if(focused?.matches('input,textarea,select')){focused.blur();hideQuickStepper();return true;}

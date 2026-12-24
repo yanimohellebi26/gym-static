@@ -82,7 +82,7 @@ test('permission refusal has a readable error and working retry',async({page})=>
 test('GPU fallback, full repetition, reset, mirror alignment and saving preserve the workout',async({page},info)=>{
   await cameraFixture(page);await openNotebook(page,notebook());await useFakeModel(page);await openCoach(page);
   await page.evaluate(()=>window.poseFixture.failGpu=true);await page.locator('#pose-start-btn').tap();
-  await expect(page.locator('#pose-phase')).toHaveText('Prêt · commence le mouvement');
+  await expect(page.locator('#pose-phase')).toHaveText('Prêt, commence le mouvement');
   expect(await page.evaluate(()=>window.poseFixture.delegates)).toEqual(['GPU','CPU']);
   await expect(page.locator('#pose-video')).toHaveClass('is-mirrored');
   const bounds=await page.evaluate(()=>['pose-video','pose-canvas'].map(id=>{const r=document.getElementById(id).getBoundingClientRect();return [r.x,r.y,r.width,r.height];}));
