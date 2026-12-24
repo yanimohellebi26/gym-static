@@ -4,7 +4,7 @@ import {exerciseRestSeconds,workoutRecap} from './training.js';
 import {connectAccount,saveAccount,isVisitor} from './account.js';
 import {BAR_KG,barbellSvg,dumbbellSvg,fullBarSvg,platesMiniSvg,platesText,routineBarSvg,rulerStep,rulerSvg,stackSvg} from './charge.js';
 import {weekActivity,nextRoutine,sessionCompletion} from './dashboard.js';
-import {STORAGE_KEY,uid,today,emptyState,newSet,newSession,completedSets,numberValue,validSet,lastPerformance,progression,duplicateSession,startTimer,remainingSeconds,pauseTimer,resumeTimer,parseBackup,makeBackup,loadState,normalizeText,buildMachineCatalogIndex,matchRecognizedExercises,validateCustomExercise,BUILTIN_PROGRAMS,sessionFromRoutine,validateProgram,GYM_PROFILES,getGymProfile,getGymMachineLabel,adaptProgramForGym,encodeShareCode,decodeShareCode} from './domain.js';
+import {STORAGE_KEY,uid,today,emptyState,newSet,newSession,completedSets,numberValue,validSet,lastPerformance,progression,carryWeight,duplicateSession,startTimer,remainingSeconds,pauseTimer,resumeTimer,parseBackup,makeBackup,loadState,normalizeText,buildMachineCatalogIndex,matchRecognizedExercises,validateCustomExercise,BUILTIN_PROGRAMS,sessionFromRoutine,validateProgram,GYM_PROFILES,getGymProfile,getGymMachineLabel,adaptProgramForGym,encodeShareCode,decodeShareCode} from './domain.js';
 import {startPoseCoach,stopPoseCoach,setPoseCoachVoice,resetPoseCoachCounter,poseCoachErrorMessage} from './pose-coach.js';
 
 import {getPoseProfile} from './pose-analysis.js';
@@ -1442,11 +1442,15 @@ async function analyzeMachinePhoto(dataUrl, mimeType='image/jpeg'){
 
 function weightLabel(ex){return ex.weightMode==='per-dumbbell'?'kg / haltère':ex.weightMode==='bodyweight'?'kg ajoutés':'kg';}
 let activeSetInput=null;
+// Charge prévue des séries modifiées à la main, le temps de la séance.
+const plannedWeights=new Map();
+const rememberPlanned=s=>{if(!s.completed&&!plannedWeights.has(s.id))plannedWeights.set(s.id,s.weight);};
 const weightStep=entry=>byId.get(entry?.exerciseId)?.weightMode==='per-dumbbell'?1:2.5;
 // Applique une valeur à une série depuis un bouton, sans reconstruire la page.
 function adjustSet(entry,s,field,delta){
   const current=Number.isFinite(s[field])?s[field]:0;
   const next=field==='reps'?Math.max(0,Math.round(current+delta)):Math.max(0,Math.round((current+delta)*100)/100);
+  if(field==='weight')rememberPlanned(s);
   s[field]=next;
   const row=document.querySelector(`[data-set-row="${s.id}"]`),input=row?.querySelector(`[data-field="${field}"]`);
   if(s.completed&&!validSet(s)){s.completed=false;row?.classList.remove('completed');row?.querySelector('.complete-set')?.setAttribute('aria-pressed','false');}
@@ -1489,7 +1493,7 @@ function applyQuickDelta(delta){
 function copyPreviousSet(entryId,setId,weight,reps){
   const entry=getEntry(entryId),s=entry?.sets.find(v=>v.id===setId);
   if(!s)return;
-  if(Number.isFinite(weight))s.weight=weight;
+  if(Number.isFinite(weight)){rememberPlanned(s);s.weight=weight;}
   if(Number.isInteger(reps))s.reps=reps;
   const row=document.querySelector(`[data-set-row="${setId}"]`);
   const wInput=row?.querySelector('[data-field="weight"]');
@@ -1719,6 +1723,9 @@ function toggleSet(entryId,setId){
   if(!validateVisibleFields())return;
   if(!s.completed&&!validSet(s)){hapticTap([30,40,30]);toast('Indique une charge (0 pour le poids du corps) et au moins une répétition.');const row=document.querySelector(`[data-set-row="${setId}"]`);row?.querySelector(`[data-field="${s.weight===null?'weight':'reps'}"]`)?.focus();return;}
   s.completed=!s.completed;plaqueEntryId=entryId;
+  if(s.completed&&!editing)for(const next of carryWeight(entry.sets,s,plannedWeights.get(s.id),plannedWeights)){
+    const input=document.querySelector(`[data-set-row="${next.id}"] [data-field="weight"]`);if(input)input.value=fmt(next.weight).replace(/\s/g,'');
+  }
   hapticTap(s.completed?[15,40,25]:10);
   if(s.completed&&!editing){const seconds=exerciseRestSeconds(entry.exerciseId,state.settings);state.timer=seconds?startTimer(seconds):null;}
   changed();
@@ -2254,6 +2261,7 @@ document.addEventListener('input',event=>{
     const entry=getEntry(el.dataset.entry),s=entry?.sets.find(s=>s.id===el.dataset.set),n=numberValue(el.value);if(!s)return;
     const invalid=el.value.trim()!==''&&(n===null||n<0||el.dataset.field==='reps'&&!Number.isInteger(n));
     el.setAttribute('aria-invalid',invalid);el.setCustomValidity(invalid?'Utilise un nombre positif, entier pour les répétitions.':'');if(invalid)return;
+    if(el.dataset.field==='weight')rememberPlanned(s);
     s[el.dataset.field]=n;
     if(s.completed&&!validSet(s)){s.completed=false;const row=el.closest('.set-row');row.classList.remove('completed');row.querySelector('.complete-set').setAttribute('aria-pressed','false');}
     changed();

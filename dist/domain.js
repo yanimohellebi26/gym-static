@@ -27,6 +27,14 @@ export function progression(sessions, exerciseId) {
     return [{sessionId:session.id,date:session.date,weight:best.weight,reps:best.reps,sets:sets.length}];
   });
 }
+// Charge changée puis série faite : les séries suivantes prévues à l'ancienne charge prennent la nouvelle.
+// Une montée ou une descente prévue (autre charge) et une série réglée à la main restent telles quelles.
+export function carryWeight(sets, done, planned, adjusted = new Set()) {
+  if (!Number.isFinite(planned) || planned === done.weight) return [];
+  const next = sets.slice(sets.indexOf(done)+1).filter(s=>!s.completed&&s.weight===planned&&!adjusted.has(s.id));
+  for (const s of next) s.weight = done.weight;
+  return next;
+}
 export function duplicateSession(session) {
   return {...newSession(),name:session.name,exercises:session.exercises.map(e=>({...e,id:uid(),sets:e.sets.map(s=>({...s,id:uid(),completed:false}))}))};
 }

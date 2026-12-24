@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {emptyState,newSession,newSet,completedSets,validSet,numberValue,lastPerformance,progression,duplicateSession,startTimer,remainingSeconds,pauseTimer,resumeTimer,makeBackup,parseBackup,loadState,validateState,matchRecognizedExercises,validateCustomExercise,BUILTIN_PROGRAMS,GYM_PROFILES,getGymProfile,getGymMachineLabel,adaptProgramForGym,encodeShareCode,decodeShareCode,sessionFromRoutine,validateProgram,calculateAngle,classifyExerciseMovement,createPoseTracker,evaluatePoseFrame,STORAGE_KEY} from '../dist/domain.js';
+import {carryWeight,emptyState,newSession,newSet,completedSets,validSet,numberValue,lastPerformance,progression,duplicateSession,startTimer,remainingSeconds,pauseTimer,resumeTimer,makeBackup,parseBackup,loadState,validateState,matchRecognizedExercises,validateCustomExercise,BUILTIN_PROGRAMS,GYM_PROFILES,getGymProfile,getGymMachineLabel,adaptProgramForGym,encodeShareCode,decodeShareCode,sessionFromRoutine,validateProgram,calculateAngle,classifyExerciseMovement,createPoseTracker,evaluatePoseFrame,STORAGE_KEY} from '../dist/domain.js';
 
 const catalog=['bench','pushup'];
 function fixture(){
@@ -188,4 +188,15 @@ test('un programme ou une séance peut être privé ou partagé par code (SERIE-
   const restored=parseBackup(makeBackup(state),catalog);
   assert.equal(restored.sessions[0].visibility,'shared');
   assert.equal(restored.programs[0].visibility,'shared');
+});
+
+test('une charge changée vaut pour les séries suivantes prévues à l’ancienne',()=>{
+  const set=(id,weight,completed=false)=>({id,weight,reps:10,completed});
+  const sets=[set('a',67.5,true),set('b',65),set('c',65),set('d',70)];
+  assert.deepEqual(carryWeight(sets,sets[0],65).map(s=>s.id),['b','c']);
+  assert.deepEqual(sets.map(s=>s.weight),[67.5,67.5,67.5,70],'la montée prévue à 70 kg reste');
+  const chosen=[set('a',67.5,true),set('b',65),set('c',65)];
+  carryWeight(chosen,chosen[0],65,new Map([['b',65]]));
+  assert.deepEqual(chosen.map(s=>s.weight),[67.5,65,67.5],'une série réglée à la main reste');
+  assert.deepEqual(carryWeight(sets,sets[0],undefined),[],'charge non modifiée : rien ne bouge');
 });

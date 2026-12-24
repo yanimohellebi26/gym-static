@@ -20,6 +20,8 @@ test('la plaque règle et valide la série, puis passe au repos et à la série 
   await expect(page.locator('[data-set="live-0-0"].complete-set')).toHaveAttribute('aria-pressed','true');
   await expect(plaque.locator('[data-plaque-repos]')).toHaveText(/01:(30|2\d)/);
   await expect(plaque).toContainText('Série 2 sur 3');
+  await expect(plaque.locator('.plaque-suite')).toContainText('62,5 kg');
+  await expect(page.locator('[data-set="live-0-1"][data-field="weight"]')).toHaveValue('62,5');
   expect(Math.abs((await plaque.boundingBox()).height-before),'la page ne saute pas au début du repos').toBeLessThanOrEqual(12);
   await accessible(page);
   // La plaque porte ses propres commandes de repos : la barre du bas ne la double pas.
