@@ -2,6 +2,8 @@
 
 [![CI](https://github.com/yanimohellebi26/gym-static/actions/workflows/ci.yml/badge.svg)](https://github.com/yanimohellebi26/gym-static/actions/workflows/ci.yml)
 
+> **In English.** A workout log for the phone, with 646 illustrated exercises, routines, personal records and progress charts. Notebooks are synced through Supabase behind row-level security, with a revision number so that two devices never overwrite each other. A photo of a gym machine is recognised by Gemini: right 91% of the time on 106 public photos (95% interval 83 to 95), with all 20 unrelated photos refused. The movement coach, which counts repetitions from the camera, is not reliable yet: on six real videos the count was mostly wrong or refused. [Try it as a visitor](https://gym-static-kohl.vercel.app/?visiteur), no account needed.
+
 Carnet de musculation pour le téléphone, la tablette et l'ordinateur : préparer ses routines, noter chaque série pendant la séance, suivre ses charges dans le temps. Application web installable (PWA) et applications Android / iOS via Capacitor, comptes Supabase, catalogue de 646 exercices en français.
 
 **Démo : [gym-static-kohl.vercel.app](https://gym-static-kohl.vercel.app)** — sans compte, [ouvrir en visiteur](https://gym-static-kohl.vercel.app/?visiteur) (ou bouton « Explorer en visiteur » sur l'écran de connexion) : un carnet de démonstration de trois semaines, rien n'est envoyé au serveur. Avec un compte, chaque carnet est privé ; l'ouverture de compte est à reconfigurer, voir [Résultats et limites](#résultats-et-limites). La démo suit la branche `main`.
