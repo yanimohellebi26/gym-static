@@ -18,6 +18,8 @@ L'offre gratuite de Supabase n'autorise que deux projets actifs par personne. De
 | Connexion Google | désactivée (point 2) |
 | Envoi des emails | non vérifiable de l'extérieur (point 3) |
 
+**Inscriptions fermées dans l'application.** Tant que ces points ne sont pas réglés, l'écran de connexion ne propose ni inscription, ni mot de passe oublié, ni Google. Les comptes existants se connectent toujours. Pour rouvrir, corriger les points ci-dessous, puis ajouter dans Vercel `SIGNUP_ENABLED=true` (inscription, confirmation et mot de passe oublié) et `GOOGLE_SIGNIN_ENABLED=true` (bouton Google), et redéployer : ces variables sont lues au build. Cette fermeture est faite dans l'interface ; l'API de Supabase accepte encore les inscriptions. Le réglage « Allow new users to sign up » les refuse aussi côté serveur, mais il s'appliquerait à MovieCard, qui partage le projet.
+
 Réglages faits sur l'ancien projet et à refaire sur le projet MovieCard, dans le tableau de bord :
 
 1. Authentication → URL Configuration → Redirect URLs : ajouter `https://gym-static-kohl.vercel.app/**` et `com.serie.carnet://auth/callback**`. Garder la Site URL de MovieCard ; SÉRIE envoie toujours sa propre adresse de retour.
@@ -39,7 +41,7 @@ La commande `npm run check:auth` contrôle les paramètres publics et les redire
 
 ## Connexion et création de compte avec Google
 
-Le bouton « Continuer avec Google » est présent sur les deux écrans. Supabase crée le compte au premier passage et retrouve son identifiant aux passages suivants. Les rapprochements d’identités avec la même adresse vérifiée restent gérés par Supabase, jamais par une recherche d’email côté navigateur. Aucune portée Gmail n’est demandée.
+Masqué par défaut (`GOOGLE_SIGNIN_ENABLED`). Une fois activé, le bouton « Continuer avec Google » est présent sur les deux écrans. Supabase crée le compte au premier passage et retrouve son identifiant aux passages suivants. Les rapprochements d’identités avec la même adresse vérifiée restent gérés par Supabase, jamais par une recherche d’email côté navigateur. Aucune portée Gmail n’est demandée.
 
 Le fournisseur Google était activé sur l’ancien projet ; il est désactivé sur le projet actuel. Le bouton vérifie le paramétrage avant de quitter l’application ; il affiche une indisponibilité explicite si le fournisseur est désactivé. L’activation serveur prend effet à la tentative suivante, sans reconstruire le site.
 
@@ -125,7 +127,9 @@ Importer ce dossier comme projet Git. `vercel.json` définit le build et le doss
 - `SUPABASE_URL` : URL HTTPS du projet Supabase.
 - `SUPABASE_PUBLISHABLE_KEY` : clé publique `sb_publishable_…` du projet. Ne jamais utiliser une clé secrète/service_role.
 
-Déployer. Ces deux valeurs sont publiques et intégrées au navigateur ; la confidentialité des données repose sur l’authentification et les politiques RLS. Ne pas désactiver RLS.
+Pour le scanner, ajouter `VERTEX_API_KEY` et, si besoin, les réglages décrits dans [docs/SCANNER.md](docs/SCANNER.md). Cette clé est secrète et reste côté serveur.
+
+Déployer. Les deux valeurs Supabase sont publiques et intégrées au navigateur ; la confidentialité des données repose sur l’authentification et les politiques RLS. Ne pas désactiver RLS.
 
 ## 3. Développement et vérification
 

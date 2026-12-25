@@ -49,7 +49,7 @@ Le score n'a pas été corrigé pour ces cas. Réponses complètes par photo : [
 
 ## Limites
 
-- La production utilise `gemini-2.5-flash` par défaut. Ce modèle n'est pas accessible avec la clé utilisée ici : **ses résultats ne sont pas mesurés**.
+- La production utilise le même modèle, `gemini-3.5-flash`, depuis le 25 décembre 2026. Les réponses demandées en anglais ne sont pas mesurées ici.
 - Les photos de Free Exercise DB sont publiques et anciennes. Le modèle a pu les voir à l'entraînement, ce qui peut gonfler son score.
 - Beaucoup de types de machines n'ont qu'une ou deux photos : aucun taux par machine n'est fiable.
 - Les 20 photos hors sujet sont faciles (rues, cuisines, objets). Le refus de cas limites, comme un appareil de rééducation, n'est pas testé.
