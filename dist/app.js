@@ -410,14 +410,17 @@ function homePage(){
   const custom=(state.programs||[]).filter(p=>p.id!==active?.id);
   const recent=[...state.sessions].sort((a,b)=>b.date.localeCompare(a.date)||b.startedAt.localeCompare(a.startedAt)).slice(0,1);
   const followed=(next||prog.routines[0])?.exercises.map(e=>e.exerciseId)||[];
+  // Premier passage : commencer ou scanner d'abord, les séances proposées ensuite.
+  const premiere=!active&&!state.sessions.length,actions=`<div class="start-actions"><button class="button ${next?'secondary':'primary'} start-empty" data-action="start">${icon('plus')}${L('Commencer une séance libre','Start an empty workout')}</button><button class="button secondary scan-shortcut" data-action="scanner" aria-label="${L('Scanner une machine','Scan a machine')}">${icon('camera')}<span>${L('Scanner une machine','Scan a machine')}</span></button></div>`;
   return `${heading(L('Entraînement','Training'),'',`<button class="icon-button" data-action="settings" aria-label="${L('Réglages','Settings')}">${icon('settings')}</button>`)}
     ${next?nextRoutineCard(prog,next):''}
     <div class="accueil"><div class="accueil-principal">
+    ${premiere?actions:''}
     <section class="routines-section"><div class="section-heading routines-heading"><div><h2>${next?L('Les autres séances','Other workouts'):active?L('Mes routines','My workouts'):L('Routines de départ','Starter workouts')}</h2><p>${esc(tr(prog.name))}</p></div><div class="section-heading-actions"><button class="icon-button" data-action="open-import-code" aria-label="${L('Importer un code de programme','Enter a program code')}">${icon('share')}</button><button class="text-button" data-action="new-program">${icon('plus')}${L('Créer','Create')}</button></div></div>
       <div class="routine-grid">${routines.map(r=>routineCard(prog,r)).join('')}</div>
     </section>
     ${custom.map(p=>`<section class="routines-section"><div class="section-heading"><h2>${esc(tr(p.name))}</h2><button class="text-button" data-action="edit-program" data-id="${esc(p.id)}">${L('Modifier','Edit')}</button></div><div class="routine-grid">${p.routines.map(r=>routineCard(p,r)).join('')}</div></section>`).join('')}
-    <div class="start-actions"><button class="button ${next?'secondary':'primary'} start-empty" data-action="start">${icon('plus')}${L('Commencer une séance libre','Start an empty workout')}</button><button class="button secondary scan-shortcut" data-action="scanner" aria-label="${L('Scanner une machine','Scan a machine')}">${icon('camera')}<span>${L('Scanner une machine','Scan a machine')}</span></button></div>
+    ${premiere?'':actions}
     ${gymBannerMarkup()}
     </div><aside class="cote" aria-label="${L('Semaine et progression','Week and progress')}">${weekMarkup()}${progressSummary(followed)}
     ${recent.length?`<section class="recent-section"><div class="section-heading"><h2>${L('Dernière séance','Last workout')}</h2><a href="#history" class="text-button">${L('Ouvrir le carnet','Open notebook')}</a></div>${recent.map(s=>historyItem(s,true)).join('')}</section>`:''}</aside></div>`;

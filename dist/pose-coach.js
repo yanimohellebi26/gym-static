@@ -98,6 +98,8 @@ export function poseCoachErrorMessage(error) {
     NotSupportedError:L('Cette vidéo ne peut pas être lue. Essaie un fichier MP4 ou WebM compatible avec ton navigateur.','This video can’t be played. Try an MP4 or WebM file.'),
     TimeoutError:L('Le chargement du modèle a expiré. Vérifie ta connexion puis réessaie.','Loading the model took too long. Check your connection, then try again.')
   };
+  // Sans WebGL, MediaPipe échoue avec une TypeError en anglais, illisible pour la personne.
+  if(error?.name==='TypeError'||/activeTexture|webgl/i.test(error?.message||''))return L('Le suivi ne peut pas démarrer dans ce navigateur. Essaie un autre navigateur ou un autre appareil.','Tracking can’t start in this browser. Try another browser or device.');
   return messages[error?.name] || error?.message || L('Le suivi a été interrompu. Réessaie ou importe une vidéo.','Tracking stopped. Try again or choose a video.');
 }
 function dispose(session) {

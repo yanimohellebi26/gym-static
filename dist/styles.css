@@ -108,7 +108,7 @@ option { background: var(--fonte-haut); color: var(--craie); }
 .topbar-right { display: flex; align-items: center; gap: 6px 14px; width: 100%; min-width: 0; }
 .topbar .save-status { flex: 1; min-width: 0; }
 .topbar .settings-link { min-height: 44px; font-size: 14px; font-weight: 650; }
-.topbar .avatar, .is-visitor .topbar, .is-training .topbar { display: none; }
+.topbar .avatar, .is-training .topbar { display: none; }
 .save-status { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; color: var(--sourd); }
 .status-dot { display: inline-block; width: 7px; height: 7px; margin-right: 7px; border-radius: 50%; background: var(--bon); }
 main { min-width: 0; min-height: calc(100dvh - 160px); padding-bottom: calc(var(--nav) + 32px); outline: 0; }
@@ -665,6 +665,7 @@ dialog[open] { animation: panneau .24s cubic-bezier(.2,.9,.3,1); }
 .settings-block h3 { margin-bottom: 6px; }
 .settings-block p { color: var(--sourd); }
 .settings-block :is(p, .settings-buttons) + p { margin-top: 10px; }
+.settings-block > .button.danger { margin-top: 10px; }
 .settings-buttons { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
 .settings-field { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-height: 48px; }
 .settings-field:has([type=checkbox]) { flex-wrap: nowrap; }
@@ -759,7 +760,8 @@ dialog[open] { animation: panneau .24s cubic-bezier(.2,.9,.3,1); }
 .affiche-liens a { display: inline-flex; align-items: center; min-height: 44px; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .account-affiche p { font-size: 17px; font-weight: 600; line-height: 1.35; text-wrap: balance; }
 .account-content { display: grid; gap: 20px; width: min(420px, 100%); margin: auto; padding: 24px max(20px, var(--safe-right)) calc(28px + var(--safe-bottom) + var(--keyboard-inset, 0px)) max(20px, var(--safe-left)); }
-.account-brand { margin-bottom: 18px; font-size: 26px; }
+.account-tete { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.account-brand { font-size: 26px; }
 .account-affiche p { margin-bottom: 6px; }
 .account-brand .brand-icon { background: url('./assets/favicon.svg') center / contain no-repeat; }
 .account-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
