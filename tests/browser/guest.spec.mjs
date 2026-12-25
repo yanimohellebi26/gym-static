@@ -54,6 +54,20 @@ test('le carnet d’exemple ne touche pas au carnet gardé sur l’appareil',asy
   expect(await mine()).toBe(before);
 });
 
+test('accueil : moins de 100 Ko d’images sur téléphone, toutes chargées',async({page})=>{
+  const sizes=[],missing=[];
+  page.on('response',response=>{
+    if(response.request().resourceType()!=='image')return;
+    if(!response.ok())missing.push(response.url());else sizes.push(response.body().then(body=>body.length));
+  });
+  const outside=await open(page,'/auth-closed.html?visiteur');
+  await expect(page.locator('.plaque-liste .photo img').first()).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  const bytes=(await Promise.all(sizes)).reduce((sum,size)=>sum+size,0);
+  expect(bytes).toBeGreaterThan(10_000);expect(bytes).toBeLessThan(100_000);
+  expect(missing).toEqual([]);expect(outside).toEqual([]);
+});
+
 test.describe('navigateur en anglais',()=>{
   test.use({locale:'en-US'});
   // Mots français courants ; les libellés communs aux deux langues n'y figurent pas.

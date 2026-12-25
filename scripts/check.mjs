@@ -24,6 +24,7 @@ const counts=new Map();let photos=0;
 for(const ex of catalog){
   assert.ok(ex.name&&ex.steps.length>=3&&ex.tip&&ex.muscles.length,ex.id);
   assert.ok(['total','per-dumbbell','bodyweight'].includes(ex.weightMode),ex.id);
+  await fs.access(`dist/assets/mini/${ex.id}.webp`);if(ex.essential)await fs.access(`dist/assets/mini/${ex.id}-480.webp`);
   assert.equal(ex.images.length,2);assert.equal(ex.imageLabels.length,2);
   assert.equal(new URL(ex.videoUrl).hostname,'www.muscleandstrength.com');
   assert.ok(new URL(ex.videoUrl).pathname.startsWith('/exercises'));

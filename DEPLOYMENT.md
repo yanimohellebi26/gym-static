@@ -28,6 +28,23 @@ Réglages faits sur l'ancien projet et à refaire sur le projet MovieCard, dans 
 
 **Les contrôles et validations datés du 5 novembre 2026 dans la suite de ce document portent sur l'ancien projet.** Ils ne prouvent rien sur le projet actuel. La marche à suivre reste valable en remplaçant la référence de l'ancien projet par celle du nouveau.
 
+## Suppression des données d'un compte
+
+« Supprimer mon carnet en ligne », dans les réglages, efface la ligne de `workout_notebooks` du compte connecté (politique « Delete own notebook ») et la copie de l'appareil. L'utilisateur est ensuite déconnecté.
+
+Le compte (`auth.users`) reste, car il est commun à MovieCard. Sur demande, le supprimer dans Authentication → Users ; `workout_notebooks` suit en cascade. Vérifier d'abord ce que deviennent les données MovieCard de la même personne.
+
+Pour que l'application supprime elle-même le compte, il faudrait créer la fonction suivante dans le SQL Editor, puis l'appeler avec `client.rpc('delete_own_account')`. Elle n'est ni créée ni testée. Elle toucherait aussi MovieCard : la décision revient au propriétaire des deux applications.
+
+```sql
+create function public.delete_own_account() returns void
+language sql security definer set search_path = '' as $$
+  delete from auth.users where id = (select auth.uid());
+$$;
+revoke all on function public.delete_own_account() from public, anon;
+grant execute on function public.delete_own_account() to authenticated;
+```
+
 ## Authentification — diagnostic du 5 novembre 2026 (ancien projet)
 
 - Les journaux Auth montraient des erreurs `email_not_confirmed`, `over_email_send_rate_limit` et `invalid_credentials`. L’ancienne interface masquait ces causes derrière un message d’identifiants incorrects et tentait de connecter immédiatement les nouveaux comptes non confirmés.

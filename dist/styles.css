@@ -100,6 +100,7 @@ option { background: var(--fonte-haut); color: var(--craie); }
 .photo { position: relative; display: block; overflow: hidden; aspect-ratio: 3 / 2; border-radius: var(--rayon); background: var(--champ); }
 .photo img { width: 100%; height: 100%; object-fit: cover; }
 .photo .photo-fin { display: none; position: absolute; inset: 0; }
+.settings-block .button.danger + .muted { margin-top: 10px; }
 
 /* Cadre de l'application */
 .sidebar { display: none; }
