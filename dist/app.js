@@ -91,6 +91,7 @@ function markPwaOnboardingSeen(){
 window.addEventListener('beforeinstallprompt',event=>{
   event.preventDefault();
   deferredInstallPrompt=event;
+  document.querySelectorAll('.installer').forEach(el=>{el.hidden=!canOfferInstall();});
   if(appConnected && !isStandaloneMode() && !hasSeenPwaOnboarding() && !modalKind){
     openPwaInstallModal();
   }
@@ -98,18 +99,27 @@ window.addEventListener('beforeinstallprompt',event=>{
 
 window.addEventListener('appinstalled',()=>{
   deferredInstallPrompt=null;
+  document.querySelectorAll('.installer').forEach(el=>{el.hidden=true;});
   markPwaOnboardingSeen();
   if(modalKind==='pwa-install')closeModal();
   toast(L('SÉRIE. a été ajoutée à ton écran d’accueil !','SÉRIE. is on your home screen.'));
 });
 
 function isStandaloneMode(){
-  return isNativeApp() || window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  return isNativeApp() || !!window.matchMedia?.('(display-mode: standalone)')?.matches || window.navigator?.standalone === true;
 }
+
+// Le navigateur intégré d'Instagram, Facebook ou TikTok ouvre les liens mais n'installe rien.
+function isInAppBrowser(){return /Instagram|FBAN|FBAV|FB_IAB|musical_ly|TikTok|BytedanceWebview/i.test(navigator.userAgent||'');}
+// Sur un écran tactile, un guide remplace la fenêtre du navigateur quand elle manque (iPhone, Firefox).
+function canOfferInstall(){return !isStandaloneMode()&&(!!deferredInstallPrompt||globalThis.navigator?.maxTouchPoints>0);}
+function installButton(){return isStandaloneMode()?'':`<button class="button secondary installer" data-action="install-pwa"${canOfferInstall()?'':' hidden'}>${icon('download')}${L('Installer l’application','Install the app')}</button>`;}
 
 function openPwaInstallModal(showManualGuide=false){
   if(isStandaloneMode())return;
   const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent||'')||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  // Sur iPhone, l'application installée a son propre stockage : un carnet commencé dans Safari n'y passe pas.
+  const separateNotebook=isIOS&&accountMode()==='guest'&&(state.sessions.length||state.draft);
   openModal(
     L('Ajouter SÉRIE. à l’écran d’accueil','Add SÉRIE. to your home screen'),
     `<div class="pwa-onboarding-card">
@@ -126,8 +136,10 @@ function openPwaInstallModal(showManualGuide=false){
         <li>${icon('check')}<span>${L('Fonctionne même quand le réseau de la salle capte mal','Your notebook works even with no signal at the gym')}</span></li>
       </ul>
       ${showManualGuide ? `<div class="pwa-manual-guide">
-        ${isIOS
-          ? `<p><strong>${L('Sur iPhone / iPad (Safari) :','On iPhone or iPad (Safari):')}</strong></p><ol class="steps"><li>${L('Touche l’icône','Tap the')} <strong>${L('Partager','Share')}</strong> ${L('en bas de ton écran Safari.','icon at the bottom of Safari.')}</li><li>${L('Fais défiler et touche','Scroll down and tap')} <strong>${L('Sur l’écran d’accueil','Add to Home Screen')}</strong>.</li><li>${L('Touche','Tap')} <strong>${L('Ajouter','Add')}</strong> ${L('en haut à droite.','at the top right.')}</li></ol>`
+        ${isInAppBrowser()
+          ? `<p><strong>${L('Ouvre d’abord SÉRIE. dans ton navigateur :','First open SÉRIE. in your browser:')}</strong></p><p>${L('Tu es dans le navigateur d’une autre application, qui ne peut rien installer.','You’re in another app’s browser, which can’t install anything.')}</p><ol class="steps"><li>${L('Ouvre le menu','Open the')} <strong>⋯</strong> ${L('en haut à droite.','menu at the top right.')}</li><li>${L('Choisis d’ouvrir la page dans','Choose to open the page in')} <strong>${isIOS?'Safari':'Chrome'}</strong> ${L('ou dans le navigateur externe.','or in the external browser.')}</li><li>${L('Touche','Tap')} <strong>${L('Installer l’application','Install the app')}</strong> ${L('une fois la page ouverte.','once the page is open.')}</li></ol>`
+          : isIOS
+          ? `<p><strong>${L('Sur iPhone / iPad (Safari) :','On iPhone or iPad (Safari):')}</strong></p><ol class="steps"><li>${L('Touche l’icône','Tap the')} <strong>${L('Partager','Share')}</strong> ${L('en bas de ton écran Safari.','icon at the bottom of Safari.')}</li><li>${L('Fais défiler et touche','Scroll down and tap')} <strong>${L('Sur l’écran d’accueil','Add to Home Screen')}</strong>.</li><li>${L('Touche','Tap')} <strong>${L('Ajouter','Add')}</strong> ${L('en haut à droite.','at the top right.')}</li></ol>${separateNotebook?`<p>${L('L’application installée a son propre carnet, séparé de celui de Safari. Exporte d’abord une sauvegarde dans les réglages, puis restaure-la dans l’application.','The installed app has its own notebook, separate from the one in Safari. Export a backup from Settings first, then restore it in the app.')}</p>`:''}`
           : `<p><strong>${L('Depuis le menu de ton navigateur :','From your browser menu:')}</strong></p><ol class="steps"><li>${L('Ouvre le menu','Open the')} <strong>⋮</strong> ${L('en haut à droite du navigateur.','menu at the top right of the browser.')}</li><li>${L('Touche','Tap')} <strong>${L('Installer l’application','Install app')}</strong> ${L('ou','or')} <strong>${L('Ajouter à l’écran d’accueil','Add to Home screen')}</strong>.</li></ol>`}
       </div>` : ''}
     </div>`,
@@ -417,7 +429,7 @@ function homePage(){
   const recent=[...state.sessions].sort((a,b)=>b.date.localeCompare(a.date)||b.startedAt.localeCompare(a.startedAt)).slice(0,1);
   const followed=(next||prog.routines[0])?.exercises.map(e=>e.exerciseId)||[];
   // Premier passage : commencer ou scanner d'abord, les séances proposées ensuite.
-  const premiere=!active&&!state.sessions.length,actions=`<div class="start-actions"><button class="button ${next?'secondary':'primary'} start-empty" data-action="start">${icon('plus')}${L('Commencer une séance libre','Start an empty workout')}</button><button class="button secondary scan-shortcut" data-action="scanner" aria-label="${L('Scanner une machine','Scan a machine')}">${icon('camera')}<span>${L('Scanner une machine','Scan a machine')}</span></button></div>`;
+  const premiere=!active&&!state.sessions.length,actions=`<div class="start-actions"><button class="button ${next?'secondary':'primary'} start-empty" data-action="start">${icon('plus')}${L('Commencer une séance libre','Start an empty workout')}</button><button class="button secondary scan-shortcut" data-action="scanner" aria-label="${L('Scanner une machine','Scan a machine')}">${icon('camera')}<span>${L('Scanner une machine','Scan a machine')}</span></button>${installButton()}</div>`;
   return `${heading(L('Entraînement','Training'),'',`<button class="icon-button" data-action="settings" aria-label="${L('Réglages','Settings')}">${icon('settings')}</button>`)}
     ${next?nextRoutineCard(prog,next):''}
     <div class="accueil"><div class="accueil-principal">

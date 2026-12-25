@@ -1,4 +1,4 @@
-const CACHE_NAME = 'serie-pwa-v19';
+const CACHE_NAME = 'serie-pwa-v20';
 const POSE_CACHE = 'serie-pose-v1-mp01014';
 const IMAGE_CACHE = 'serie-images-v3';
 
