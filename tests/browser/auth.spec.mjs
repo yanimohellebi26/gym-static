@@ -334,3 +334,35 @@ test('auth mobile : écrans accessibles, cibles tactiles et absence de débordem
   await page.getByRole('button',{name:'Envoyer le lien',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Consulte tes emails'})).toBeVisible();
 });
+
+test('suppression du carnet en ligne : refus sans perte, puis serveur et appareil vidés',async({page})=>{
+  const {calls,handlers}=await setup(page);await page.goto('/auth.html#history');await signIn(page);
+  await expect(page.locator('#account-gate')).toHaveCount(0);
+  const cached=()=>page.evaluate(()=>Object.keys(localStorage).filter(key=>key.startsWith('serie.offline.')).length);
+  expect(await cached()).toBe(1);
+  const remove=async()=>{
+    await page.evaluate(()=>document.querySelector('[data-action=settings]').click());
+    await page.locator('[data-action=delete-notebook]').click();
+    await page.getByRole('button',{name:'Supprimer mon carnet',exact:true}).click();
+  };
+  let refuse=true;
+  handlers.set('workout_notebooks',call=>call.method==='DELETE'?(refuse?{status:403,body:{code:'42501',message:'denied'}}:{body:[]}):undefined);
+  await remove();
+  await expect(page.locator('#toast')).toContainText('Suppression impossible');
+  expect(await cached()).toBe(1);
+  refuse=false;await remove();
+  await expect(page.getByRole('heading',{name:'Connexion',exact:true})).toBeVisible();
+  expect(await cached()).toBe(0);
+  expect(calls.filter(call=>call.method==='DELETE').every(call=>call.url.searchParams.get('user_id')==='eq.'+user.id)).toBe(true);
+  expect(calls.filter(call=>call.name==='workout_notebooks').at(-1).method).toBe('DELETE');
+});
+
+test('carnet supprimé depuis un autre appareil : la première écriture repart sans conflit',async({page})=>{
+  const {calls,handlers}=await setup(page);await page.goto('/auth.html#session');await signIn(page);
+  await expect(page.locator('#account-gate')).toHaveCount(0);
+  handlers.set('workout_notebooks',call=>call.method==='GET'?{body:[]}:{status:201,body:{revision:1}});
+  await page.reload();await expect(page.locator('#main h1')).toBeVisible();
+  await page.evaluate(()=>document.querySelector('[data-action=start-routine]').click());
+  await expect.poll(()=>calls.some(call=>call.name==='workout_notebooks'&&call.method==='POST')).toBe(true);
+  await expect(page.locator('#storage-alert')).toBeHidden();
+});

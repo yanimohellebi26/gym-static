@@ -1,7 +1,7 @@
 import {syncRestNotification,enableRestNotifications} from './rest-notifications.js';
 import {isNativeApp,mobileHaptic,installMobileLifecycle} from './native-mobile.js';
 import {exerciseRestSeconds,workoutRecap} from './training.js';
-import {connectAccount,saveAccount,accountMode,guestRecovery} from './account.js';
+import {connectAccount,saveAccount,accountMode,guestRecovery,deleteOnlineNotebook} from './account.js';
 import {eraseGuest,leaveMode,startMode} from './notebook-mode.js';
 import {L,lang,locale,tr,setLanguage,languageSwitch,localizeCatalog,translatePage} from './i18n.js';
 import {BAR_KG,barbellSvg,dumbbellSvg,fullBarSvg,platesMiniSvg,platesText,routineBarSvg,rulerStep,rulerSvg,stackSvg} from './charge.js';
@@ -244,9 +244,15 @@ const shortName=name=>String(tr(name)).split(/ — | · /)[0];
 const WORDS={exercice:'exercise',série:'set',séance:'workout',record:'record'};
 const plural=(n,word)=>lang==='en'?`${n} ${WORDS[word]}${n===1?'':'s'}`:`${n} ${word}${n>1?'s':''}`;
 const setsOf=routine=>routine.exercises.reduce((n,e)=>n+e.setsCount,0);
+// Miniature de la photo de départ (scripts/thumbnails.py). Un exercice ajouté à la main n'en a pas.
+function thumb(ex,extra=''){
+  const known=baseCatalog.some(item=>item.id===ex?.id),mini=`./assets/mini/${esc(ex?.id)}`;
+  if(!known)return `<img src="${media(ex)}" alt="" ${extra} loading="lazy">`;
+  return `<img src="${mini}.webp" srcset="${mini}.webp 200w, ${ex.essential?`${mini}-480.webp 480w, `:''}${media(ex)} 850w" sizes="auto, 90px" alt="" ${extra} loading="lazy">`;
+}
 // Photo de départ, remplacée par la position d'arrivée au survol : le mouvement se lit sans ouvrir la fiche.
 function photo(ex,className=''){
-  return `<span class="photo ${className}"><img src="${media(ex)}" alt="" loading="lazy">${ex?.images?.[1]?`<img class="photo-fin" src="${media(ex,1)}" alt="" loading="lazy">`:''}</span>`;
+  return `<span class="photo ${className}">${thumb(ex)}${ex?.images?.[1]?`<img class="photo-fin" src="${media(ex,1)}" alt="" loading="lazy">`:''}</span>`;
 }
 const isBarbell=ex=>ex?.equipment==='Barre';
 // La charge dessinée selon le matériel : disques, haltère, pile à goupille, ou règle pour le poids du corps.
@@ -633,7 +639,7 @@ function progBuilderBodyMarkup(){
             if (!ex) return '';
             return `<div class="prog-selected-row">
               <span class="set-number">${idx + 1}</span>
-              <img src="${media(ex)}" alt="">
+              ${thumb(ex)}
               <div class="prog-selected-name">
                 <strong>${esc(ex.name)}</strong>
                 <small>${esc(tr(ex.group))}, ${esc(tr(ex.equipment).toLowerCase())}</small>
@@ -803,7 +809,7 @@ function openSharedPreviewModal(decoded){
                 if (!ex) return '';
                 return `<li>
                   <span class="program-ex-link">
-                    <img src="${media(ex)}" alt="" loading="lazy">
+                    ${thumb(ex)}
                     <span>${esc(ex.name)}</span>
                   </span>
                   <strong class="program-ex-sets">${L(`${item.setsCount} séries`,`${item.setsCount} sets`)}</strong>
@@ -836,7 +842,7 @@ function openSharedPreviewModal(decoded){
             const sampleReps = entry.sets.find(v => v.reps !== null)?.reps;
             return `<li>
               <div style="display:flex;align-items:center;gap:10px">
-                <img src="${media(ex)}" alt="" style="width:42px;height:42px;border-radius:8px;object-fit:cover">
+                ${thumb(ex,'style="width:42px;height:42px;border-radius:8px;object-fit:cover"')}
                 <span>
                   <strong>${esc(ex.name)}</strong>
                   <small>${esc(tr(ex.group))}, ${esc(tr(ex.equipment).toLowerCase())}</small>
@@ -1797,7 +1803,7 @@ function settingsModal(){
   const notebook={
     guest:()=>block(L('Tes séances sont sur cet appareil','Your workouts are on this device'),`<p>${L('Elles restent dans ce navigateur et ne sont envoyées nulle part. Si tu effaces les données du navigateur, elles disparaissent : exporte une sauvegarde de temps en temps. Safari peut aussi les effacer après sept jours sans visite, sauf si SÉRIE est sur ton écran d’accueil.','They stay in this browser and aren’t sent anywhere. If you clear your browser data, they’re gone, so export a backup now and then. Safari can also delete them after seven days without a visit, unless SÉRIE is on your home screen.')}</p>${backup}<button class="button danger" data-action="erase-guest">${icon('trash')}${L('Tout effacer de cet appareil','Erase everything on this device')}</button>`),
     example:()=>block(L('Tu regardes un carnet d’exemple','You’re looking at an example notebook'),`<p>${L('Ses séances sont inventées et rien n’est enregistré.','Its workouts are made up and nothing is saved.')}</p><div class="settings-buttons"><button class="button primary" data-action="start-guest">${L('Commencer mon carnet','Start my own notebook')}</button></div>`),
-    account:()=>block(L('Tes séances suivent ton compte','Your workouts follow your account'),`<p>${L('Garde aussi une copie de ton carnet dans un fichier. En cas de conflit entre appareils, exporte tes changements avant de recharger.','Keep a copy of your notebook in a file too. If two devices disagree, export your changes before you reload.')}</p>${backup}`)
+    account:()=>block(L('Tes séances suivent ton compte','Your workouts follow your account'),`<p>${L('Garde aussi une copie de ton carnet dans un fichier. En cas de conflit entre appareils, exporte tes changements avant de recharger.','Keep a copy of your notebook in a file too. If two devices disagree, export your changes before you reload.')}</p>${backup}<button class="button danger" data-action="delete-notebook">${icon('trash')}${L('Supprimer mon carnet en ligne','Delete my online notebook')}</button><p class="muted">${L('Ton adresse email reste enregistrée pour la connexion.','Your email address stays on file for signing in.')} <a href="./privacy.html">${L('La faire supprimer aussi','Have it deleted too')}</a></p>`)
   }[mode]();
   const install=block(L('Application mobile','On your phone'),`<p>${isNativeApp()?L('SÉRIE. utilise les commandes et les alertes de ton téléphone.','SÉRIE. uses your phone’s controls and alerts.'):standalone?L('SÉRIE. est installée sur cet appareil.','SÉRIE. is installed on this device.'):L('Ajoute SÉRIE. à ton écran d’accueil pour l’ouvrir en plein écran, même sans réseau.','Add SÉRIE. to your home screen to open it full screen, even offline.')}</p>${standalone?'':`<div class="settings-buttons"><button class="button secondary small" data-action="install-pwa">${icon('download')}${L('Installer l’application','Install the app')}</button></div><p class="muted">${L('Sur iPhone (Safari) : touche <strong>Partager</strong> puis <strong>Sur l’écran d’accueil</strong>.','On iPhone (Safari): tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>.')}</p>`}`);
   const rest=block(L('Le temps de repos','Rest time'),`<label class="settings-field">${L('Durée par défaut','Default')} <input type="number" id="settings-rest" min="15" max="600" step="1" value="${state.settings.restSeconds}"> ${L('secondes','seconds')}</label><label class="settings-field"><input type="checkbox" id="settings-auto" ${state.settings.autoRest?'checked':''}>${L('Démarrer après chaque série faite','Start after every set')}</label><p>${L('Le repos choisi sur un exercice passe avant ce réglage.','A rest time set on an exercise overrides this one.')}</p><button class="text-button" data-action="rest-notifications">${L('Activer les alertes de repos','Turn on rest alerts')}</button>`);
@@ -2128,6 +2134,7 @@ document.addEventListener('click',event=>{
     case 'start-example':startMode('example');break;
     case 'leave-mode':leaveMode();break;
     case 'reload':location.reload();break;
+    case 'delete-notebook':confirm(L('Supprimer ton carnet en ligne ?','Delete your online notebook?'),L('Tes séances, tes programmes et tes réglages seront supprimés de ton compte et de cet appareil, puis tu seras déconnecté. Il n’en restera pas de copie, sauf si tu as exporté une sauvegarde.','Your workouts, programs and settings will be deleted from your account and from this device, then you’ll be signed out. No copy will be left unless you exported a backup.'),()=>deleteOnlineNotebook().catch(()=>toast(L('Suppression impossible. Ton carnet n’a pas changé. Vérifie ta connexion, puis réessaie.','Couldn’t delete it. Your notebook hasn’t changed. Check your connection, then try again.'))),L('Supprimer mon carnet','Delete my notebook'));break;
     case 'erase-guest':confirm(L('Tout effacer ?','Erase everything?'),L('Tes séances, tes programmes et tes réglages seront supprimés de cet appareil. Il n’en existe pas d’autre copie, sauf si tu as exporté une sauvegarde.','Your workouts, programs and settings will be deleted from this device. There is no other copy unless you exported a backup.'),eraseGuest,L('Tout effacer','Erase everything'));break;
     case 'save-gemini-key':{
       const keyInput=$('#settings-gemini-key');

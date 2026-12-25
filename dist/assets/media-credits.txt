@@ -8,6 +8,7 @@ Published upstream licence: The Unlicense
 https://github.com/yuhonas/free-exercise-db/blob/main/LICENSE.md
 
 The 60 JPEG images are preserved without visual alterations.
+The WebP files in assets/mini are reduced copies of the collection's start photos.
 The French instructions are a concise adaptation for this catalogue.
 Individual source references are recorded in data/exercises.json.
 

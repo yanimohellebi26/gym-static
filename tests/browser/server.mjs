@@ -17,7 +17,7 @@ const bundle=await build({entryPoints:['dist/app.js'],bundle:true,write:false,fo
         return validateState(JSON.parse(localStorage.getItem('serie.ui.fixture')||'null')||emptyState(),ids);
       }
       export function saveAccount(state){localStorage.setItem('serie.ui.fixture',JSON.stringify(state));return true;}
-      export const accountMode=()=>'account',guestRecovery=()=>null;
+      export const accountMode=()=>'account',guestRecovery=()=>null,deleteOnlineNotebook=async()=>{};
     `,resolveDir:root}));
   }
 }]});

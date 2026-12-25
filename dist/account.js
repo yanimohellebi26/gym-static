@@ -5,7 +5,7 @@ import {demoState} from './demo.js';
 import {requestedMode,startMode,leaveMode,openGuest,saveGuest,unreadableGuest,inAppBrowser,guestNoticePending,dismissGuestNotice} from './notebook-mode.js';
 import {L} from './i18n.js';
 const url=process.env.SUPABASE_URL, key=process.env.SUPABASE_PUBLISHABLE_KEY;
-let client,user,revision=0,queue=Promise.resolve(),failed=false,pending=0,localKey,localRecord,mode='account';
+let client,user,revision=0,queue=Promise.resolve(),failed=false,pending=0,localKey,localRecord,mode='account',erased=false;
 function cache(record){localStorage.setItem(localKey,JSON.stringify(record));localRecord=record;}
 const status=text=>{const el=document.querySelector('#save-status');if(el)el.textContent=text;};
 function banner(text,buttons){
@@ -60,7 +60,8 @@ export async function connectAccount(ids){
       row=result.data;readError=result.error;
       if(readError&&!localRecord)await gate.retry();
     }while(readError&&!localRecord);
-    revision=localRecord?.dirty?localRecord.revision:row?.revision||localRecord?.revision||0;
+    // Carnet absent en base (supprimé depuis un autre appareil) : on repart de 0, sinon chaque écriture serait vue comme un conflit.
+    revision=(localRecord?.dirty||readError?localRecord.revision:row?.revision)||0;
     let data=validateState(localRecord?.dirty||readError?localRecord.data:row?.data||emptyState(),ids);
     if(!localRecord?.dirty)try{cache({data,revision,dirty:false});}catch{}
     window.addEventListener('online',()=>{if(localRecord?.dirty)saveAccount(localRecord.data);});
@@ -79,6 +80,19 @@ export async function connectAccount(ids){
     return data;
   }catch(error){gate.close();throw error;}
 }
+// Supprime le carnet en base et sa copie sur cet appareil. Le compte (adresse email) reste : il est commun à MovieCard.
+export async function deleteOnlineNotebook(){
+  erased=true;
+  try{
+    await queue;
+    const {error}=await client.from('workout_notebooks').delete().eq('user_id',user.id);
+    if(error)throw error;
+  }catch(error){erased=false;if(localRecord?.dirty)saveAccount(localRecord.data);throw error;}
+  localRecord=null;failed=false;
+  try{localStorage.removeItem(localKey);}catch{}
+  await client.auth.signOut({scope:'local'}).catch(()=>{});
+  location.reload();
+}
 export function saveAccount(data){
   if(mode==='example')return true;
   if(mode==='guest'){
@@ -86,6 +100,7 @@ export function saveAccount(data){
     status(saved?L('Enregistré sur cet appareil','Saved on this device'):L('Non enregistré','Not saved'));
     return saved;
   }
+  if(erased)return true;
   const snapshot=structuredClone(data);
   try{cache({data:snapshot,revision,dirty:true});failed=false;}
   catch{failed=true;status(L('Stockage local indisponible — garde cette page ouverte','Local storage unavailable: keep this page open'));return false;}
