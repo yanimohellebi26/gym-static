@@ -2,19 +2,17 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import recognizeMachineHandler from '../api/recognize-machine.js';
-import exerciseVideoHandler from '../api/exercise-video.js';
 
 const root = path.resolve('build');
+// Mêmes en-têtes qu'en ligne, pour voir ici ce que la politique de sécurité bloquerait là-bas.
+const headers = JSON.parse(fs.readFileSync('vercel.json', 'utf8')).headers[0].headers;
 const types = {'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.wasm':'application/wasm','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.webmanifest':'application/manifest+json; charset=utf-8','.svg':'image/svg+xml','.jpg':'image/jpeg','.png':'image/png','.woff2':'font/woff2','.txt':'text/plain; charset=utf-8'};
 const server = http.createServer(async (req,res) => {
+  for (const {key, value} of headers) res.setHeader(key, value);
   let name;
   try { name = decodeURIComponent(new URL(req.url, 'http://localhost').pathname); } catch {res.writeHead(400).end();return;}
   if (name === '/api/recognize-machine') {
     await recognizeMachineHandler(req, res);
-    return;
-  }
-  if (name === '/api/exercise-video') {
-    await exerciseVideoHandler(req, res);
     return;
   }
   const file = path.resolve(root, '.' + (name === '/' ? '/index.html' : name));

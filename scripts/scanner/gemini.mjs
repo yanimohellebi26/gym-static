@@ -1,9 +1,9 @@
 // Appel du scanner hors production, par Vertex AI, avec la requête de api/recognize-machine.js.
 // La clé vient de .env (ignoré par git) : node --env-file=.env scripts/scanner/…
 import fs from 'node:fs/promises';
-import {buildGeminiRequest} from '../../api/recognize-machine.js';
+import {buildGeminiRequest,DEFAULT_MODEL} from '../../api/recognize-machine.js';
 
-export const MODEL=process.env.SCANNER_MODEL||process.env.GEMINI_MODEL||'gemini-2.5-flash';
+export const MODEL=process.env.SCANNER_MODEL||process.env.GEMINI_MODEL||DEFAULT_MODEL;
 export const loadCatalog=async()=>JSON.parse(await fs.readFile(new URL('../../dist/data/exercises.json',import.meta.url),'utf8'));
 
 export async function recognize(file,catalogIndex,model=MODEL){
