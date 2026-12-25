@@ -1,0 +1,77 @@
+{
+  "id": "/",
+  "name": "SÉRIE. — Your gym notebook",
+  "short_name": "SÉRIE.",
+  "description": "Your gym notebook: log your sets, build programs, look up 646 exercises with photos and scan gym machines.",
+  "lang": "en",
+  "dir": "ltr",
+  "start_url": "./#session",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#35212a",
+  "theme_color": "#35212a",
+  "categories": [
+    "fitness",
+    "health",
+    "sports"
+  ],
+  "icons": [
+    {
+      "src": "./assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./assets/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "My workout",
+      "short_name": "Workout",
+      "url": "./#session",
+      "icons": [
+        {
+          "src": "./assets/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "My programs",
+      "short_name": "Programs",
+      "url": "./#programs",
+      "icons": [
+        {
+          "src": "./assets/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Exercises",
+      "short_name": "Exercises",
+      "url": "./#exercises",
+      "icons": [
+        {
+          "src": "./assets/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ]
+}

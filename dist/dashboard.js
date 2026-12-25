@@ -1,3 +1,4 @@
+import {L} from './i18n.js';
 // Presentation data derived from the notebook; no additional persisted state.
 export function weekActivity(sessions, date) {
   const current = new Date(`${date}T12:00:00`);
@@ -7,7 +8,7 @@ export function weekActivity(sessions, date) {
     const day = new Date(monday);
     day.setDate(monday.getDate() + index);
     const key = `${day.getFullYear()}-${String(day.getMonth()+1).padStart(2,'0')}-${String(day.getDate()).padStart(2,'0')}`;
-    return {date: key, day: day.getDate(), label: ['L','M','M','J','V','S','D'][index], today: key === date, sessions: sessions.filter(s => s.date === key)};
+    return {date: key, day: day.getDate(), label: L('LMMJVSD','MTWTFSS')[index], today: key === date, sessions: sessions.filter(s => s.date === key)};
   });
 }
 

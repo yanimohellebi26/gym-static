@@ -29,9 +29,10 @@ test('chaque exercice de la prochaine séance a déjà une charge dans l’histo
   for(const {exerciseId} of nextRoutine(program,state.sessions).exercises)assert.ok(progression(state.sessions,exerciseId).length,exerciseId);
 });
 
-test('le mode visiteur ne crée aucun client Supabase et n’écrit rien',()=>{
+test('ni le carnet d’exemple ni le carnet sans compte ne créent de client Supabase',()=>{
   const source=fs.readFileSync(new URL('../dist/account.js',import.meta.url),'utf8');
-  const start=source.indexOf('export async function connectAccount');
-  assert.ok(source.indexOf('if(visitorRequested())return startVisitor(ids);',start)<source.indexOf('createClient(',start));
-  assert.match(source,/export function saveAccount\(data\)\{\n  if\(visitor\)\{[^}]*return true;\}/);
+  const start=source.indexOf('export async function connectAccount'),client=source.indexOf('createClient(',start);
+  assert.ok(source.indexOf("if(mode==='example')return openExample(ids);",start)<client);
+  assert.ok(source.indexOf("if(mode==='guest')return openWithoutAccount(ids);",start)<client);
+  assert.match(source,/export function saveAccount\(data\)\{\n  if\(mode==='example'\)return true;\n  if\(mode==='guest'\)\{/);
 });

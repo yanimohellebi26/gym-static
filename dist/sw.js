@@ -1,4 +1,4 @@
-const CACHE_NAME = 'serie-pwa-v17';
+const CACHE_NAME = 'serie-pwa-v18';
 const POSE_CACHE = 'serie-pose-v1-mp01014';
 const IMAGE_CACHE = 'serie-images-v3';
 
@@ -12,9 +12,13 @@ const CORE_ASSETS = [
   './pose-coach.js',
   './pose-analysis.js',
   './manifest.webmanifest',
+  './manifest.en.webmanifest',
+  './privacy.html',
+  './privacy.js',
+  './i18n.js',
   './data/exercises.json',
+  './data/exercises-en.json',
   './assets/favicon.svg',
-  './assets/google-signin.png',
   './assets/icon-192.png',
   './assets/icon-512.png',
   './assets/apple-touch-icon.png',

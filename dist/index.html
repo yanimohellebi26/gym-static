@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr">
+<html lang="fr" data-en-title="SÉRIE. — Your gym notebook">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
@@ -15,8 +15,8 @@
     <link rel="manifest" href="./manifest.webmanifest">
     <link rel="stylesheet" href="./styles.css">
     <script type="module" src="./app.js"></script>
-    <meta property="og:title" content="SÉRIE. — Ton carnet de salle">
-    <meta property="og:description" content="Ton carnet de salle personnel. Suis tes séries, tes répétitions et tes charges, et retrouve 646 exercices illustrés.">
+    <meta property="og:title" content="SÉRIE. — Your gym notebook">
+    <meta property="og:description" content="Log your sets, reps and weights, scan a gym machine to know what to do on it, and look up 646 exercises with photos. In English and French.">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://gym-static-kohl.vercel.app/">
     <meta property="og:image" content="https://gym-static-kohl.vercel.app/partage.jpg">
@@ -25,22 +25,22 @@
     <meta name="twitter:card" content="summary_large_image">
   </head>
   <body>
-    <a class="skip-link" href="#main">Aller au contenu</a>
-    <aside class="sidebar" aria-label="Navigation principale">
-      <a href="#session" class="brand" aria-label="SÉRIE. Accueil"><img class="brand-icon" src="./assets/favicon.svg" alt="">SÉRIE<span class="brand-dot">.</span></a>
-      <div class="brand-caption">Carnet d’entraînement</div>
+    <a class="skip-link" href="#main" data-en="Skip to content">Aller au contenu</a>
+    <aside class="sidebar" aria-label="Navigation principale" data-en-label="Main navigation">
+      <a href="#session" class="brand" aria-label="SÉRIE. Accueil" data-en-label="SÉRIE. Home"><img class="brand-icon" src="./assets/favicon.svg" alt="">SÉRIE<span class="brand-dot">.</span></a>
+      <div class="brand-caption" data-en="Workout notebook">Carnet d’entraînement</div>
       <nav id="desktop-nav"></nav>
-      <div class="sidebar-bottom"><button class="settings-link" data-action="settings"><span data-icon="settings"></span>Réglages</button></div>
+      <div class="sidebar-bottom"><button class="settings-link" data-action="settings"><span data-icon="settings"></span><span data-en="Settings">Réglages</span></button></div>
     </aside>
 
     <div class="app-shell">
-      <header class="topbar"><div class="topbar-right"><span class="save-status" id="save-status"><span class="status-dot"></span>Dans ton compte</span><button class="avatar" data-action="settings" aria-label="Ouvrir les réglages"><span data-icon="settings"></span></button></div></header>
+      <header class="topbar"><div class="topbar-right"><span class="save-status" id="save-status"></span><span data-language-switch></span><button class="avatar" data-action="settings" aria-label="Ouvrir les réglages" data-en-label="Open settings"><span data-icon="settings"></span></button></div></header>
       <div id="storage-alert" class="storage-alert" role="alert" hidden></div>
-      <span id="breadcrumb-current" hidden></span><main id="main" tabindex="-1"><div class="loading-state">Chargement…</div></main>
-      <footer class="page-footer"><button data-action="credits">Sources et licences</button></footer>
+      <span id="breadcrumb-current" hidden></span><main id="main" tabindex="-1"><div class="loading-state" data-en="Loading…">Chargement…</div></main>
+      <footer class="page-footer"><button data-action="credits" data-en="Sources and licences">Sources et licences</button> <a href="./privacy.html" data-en="Your data">Tes données</a></footer>
     </div>
     <div id="quick-stepper" class="quick-stepper" hidden></div>
-    <nav id="mobile-nav" class="mobile-nav" aria-label="Navigation mobile"></nav>
+    <nav id="mobile-nav" class="mobile-nav" aria-label="Navigation mobile" data-en-label="Mobile navigation"></nav>
     <div id="timer-dock"></div>
     <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
     <dialog id="modal" aria-labelledby="modal-title"><div id="modal-content"></div></dialog>
@@ -48,6 +48,6 @@
     <input id="camera-file" type="file" accept="image/*" capture="environment" hidden>
     <input id="gallery-file" type="file" accept="image/*" hidden>
     <input id="pose-video-file" type="file" accept="video/*" hidden>
-    <noscript><div class="storage-alert">Active JavaScript pour enregistrer tes séances dans ce navigateur.</div></noscript>
+    <noscript><div class="storage-alert">Active JavaScript pour enregistrer tes séances. / Turn on JavaScript to log your workouts.</div></noscript>
   </body>
 </html>

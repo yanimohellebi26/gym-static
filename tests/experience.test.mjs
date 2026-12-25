@@ -8,9 +8,10 @@ import * as domain from '../dist/domain.js';
 import * as dashboard from '../dist/dashboard.js';
 import * as training from '../dist/training.js';
 import * as charge from '../dist/charge.js';
+import * as i18n from '../dist/i18n.js';
 
 const source=fs.readFileSync(new URL('../dist/app.js',import.meta.url),'utf8')
-  .replace(/^import .*;\n/gm,'').replace(/\ninit\(\);/,'');
+  .replace(/^import .*;\n/gm,'').replace(/\ntranslatePage\(\);\ninit\(\);/,'');
 const catalog=JSON.parse(fs.readFileSync(new URL('../dist/data/exercises.json',import.meta.url),'utf8'));
 
 function harness(notebook=domain.emptyState(),saveResult=true){
@@ -27,12 +28,12 @@ function harness(notebook=domain.emptyState(),saveResult=true){
   }
   let saves=0;
   const context=vm.createContext({
-    ...domain,...dashboard,...training,...charge,console,structuredClone,crypto:globalThis.crypto,
+    ...domain,...dashboard,...training,...charge,...i18n,console,structuredClone,crypto:globalThis.crypto,
     setTimeout:()=>0,clearTimeout(){},setInterval(){},
     startPoseCoach(){},stopPoseCoach(){},setPoseCoachVoice(){},resetPoseCoachCounter(){},
     isNativeApp:()=>false,mobileHaptic(){},installMobileLifecycle:async()=>{},
     syncRestNotification(){},enableRestNotifications:async()=>'',
-    saveAccount:()=>{saves++;return saveResult;},connectAccount:async()=>notebook,
+    saveAccount:()=>{saves++;return saveResult;},connectAccount:async()=>notebook,accountMode:()=>'account',guestRecovery:()=>null,
     document:{body:node('body'),querySelector:s=>s==='[data-set][aria-invalid="true"]'?null:node(s),querySelectorAll:()=>[],addEventListener(){}},
     window:{addEventListener(){}},location:{hash:'#session'},matchMedia:()=>({matches:false}),
     fixtureState:notebook,fixtureCatalog:catalog

@@ -10,5 +10,5 @@ await ensurePoseModel();
 await fs.rm('build',{recursive:true,force:true});
 await fs.cp('dist','build',{recursive:true});
 await preparePoseAssets('build');
-await build({entryPoints:['dist/app.js'],bundle:true,format:'esm',outfile:'build/app.js',minify:true,define:{'process.env.SUPABASE_URL':JSON.stringify(url),'process.env.SUPABASE_PUBLISHABLE_KEY':JSON.stringify(key)}});
+await build({entryPoints:['dist/app.js'],bundle:true,format:'esm',outfile:'build/app.js',minify:true,define:{'process.env.SUPABASE_URL':JSON.stringify(url),'process.env.SUPABASE_PUBLISHABLE_KEY':JSON.stringify(key),'process.env.SIGNUP_ENABLED':JSON.stringify(process.env.SIGNUP_ENABLED||''),'process.env.GOOGLE_SIGNIN_ENABLED':JSON.stringify(process.env.GOOGLE_SIGNIN_ENABLED||'')}});
 console.log('Build Vercel prêt dans build/');

@@ -10,7 +10,7 @@ function harness({native=true,storage=new Map(),launchUrl,enabled=true,online=tr
   const FakeDate=class extends Date{static now(){return now;}};
   const session={user:{id:'native-account'}};
   const context=vm.createContext({
-    URL,URLSearchParams,Date:FakeDate,crypto:{randomUUID},navigator:{onLine:online},
+    L:fr=>fr,URL,URLSearchParams,Date:FakeDate,crypto:{randomUUID},navigator:{onLine:online},
     localStorage:{getItem:key=>storage.get(key)||null,setItem:(key,value)=>storage.set(key,value),removeItem:key=>storage.delete(key)},
     location:{assign:url=>calls.push(['navigate',url])},Capacitor:{isNativePlatform:()=>native},
     App:{addListener:async(name,fn)=>{listeners.set(name,fn);return {remove:async()=>listeners.delete(name)};},getLaunchUrl:async()=>({url:launchUrl})},

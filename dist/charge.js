@@ -1,3 +1,4 @@
+import {L,locale} from './i18n.js';
 // La charge dessinée : disques à monter de chaque côté d'une barre, ou règle graduée
 // pour tout ce qui n'est pas une barre. Calcul et SVG seulement, aucun accès au carnet.
 export const BAR_KG=20;
@@ -13,7 +14,7 @@ const PLATE_STYLE={
   2.5:{d:52,w:11,fill:'#d63a31',ink:''},
   1.25:{d:42,w:8,fill:'#b9b2b1',ink:''}
 };
-const kg=n=>Number(n).toLocaleString('fr-FR',{maximumFractionDigits:2});
+const kg=n=>Number(n).toLocaleString(locale,{maximumFractionDigits:2});
 
 // Disques d'un côté, du plus lourd au plus léger. `rest` : ce que les disques usuels ne permettent pas (total).
 export function loadPlates(total,bar=BAR_KG){
@@ -26,10 +27,10 @@ export function loadPlates(total,bar=BAR_KG){
 
 export function platesText(total){
   const load=loadPlates(total);
-  if(!load)return `Moins qu’une barre de ${BAR_KG} kg`;
-  if(!load.plates.length&&!load.rest)return `Barre de ${BAR_KG} kg à vide`;
-  const side=load.plates.length?`${load.plates.map(kg).join(' + ')} kg par côté`:'Barre à vide';
-  return `${side}${load.rest?`, reste ${kg(load.rest)} kg`:''}, barre de ${BAR_KG} kg`;
+  if(!load)return L(`Moins qu’une barre de ${BAR_KG} kg`,`Less than a ${BAR_KG} kg bar`);
+  if(!load.plates.length&&!load.rest)return L(`Barre de ${BAR_KG} kg à vide`,`Empty ${BAR_KG} kg bar`);
+  const side=load.plates.length?`${load.plates.map(kg).join(' + ')} kg ${L('par côté','per side')}`:L('Barre à vide','Empty bar');
+  return `${side}${load.rest?L(`, reste ${kg(load.rest)} kg`,`, ${kg(load.rest)} kg left over`):''}, ${L(`barre de ${BAR_KG} kg`,`${BAR_KG} kg bar`)}`;
 }
 
 export function barbellSvg(total){

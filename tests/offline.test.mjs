@@ -6,7 +6,7 @@ const source=fs.readFileSync(new URL('../dist/account.js',import.meta.url),'utf8
 function harness(){
   const stored=new Map(),status={textContent:''},alert={};let remote=null,writes=0;
   const client={from(){let operation='read',value,expected;const query={select(){return query;},eq(key,v){if(key==='revision')expected=v;return query;},insert(v){operation='write';value=v;return query;},update(v){operation='write';value=v;return query;},async maybeSingle(){if(operation==='write'){if(remote&&expected!==remote.revision)return {data:null};remote=structuredClone(value);writes++;}return {data:remote};},async single(){return query.maybeSingle();}};return query;}};
-  const context=vm.createContext({process:{env:{}},structuredClone,navigator:{onLine:false},document:{querySelector:s=>s==='#save-status'?status:alert},localStorage:{setItem:(k,v)=>stored.set(k,v)},fakeClient:client});
+  const context=vm.createContext({process:{env:{}},L:fr=>fr,structuredClone,navigator:{onLine:false},document:{querySelector:s=>s==='#save-status'?status:alert},localStorage:{setItem:(k,v)=>stored.set(k,v)},fakeClient:client});
   vm.runInContext(source+`;client=fakeClient;user={id:'a'};localKey='a';globalThis.api={saveAccount,done:()=>queue};`,context);
   return {api:context.api,context,stored,status,get remote(){return remote;},get writes(){return writes;},setRemote(v){remote=v;}};
 }

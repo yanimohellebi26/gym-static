@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#35212a">
+    <meta name="description" content="Ce que SÉRIE garde, où, et ce qui part vers Google. / What SÉRIE keeps, where, and what goes to Google.">
+    <title>SÉRIE. — Tes données / Your data</title>
+    <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
+    <link rel="stylesheet" href="./styles.css">
+    <script type="module" src="./privacy.js"></script>
+  </head>
+  <body class="page-donnees">
+    <header><a href="./" class="brand"><img class="brand-icon" src="./assets/favicon.svg" alt="">SÉRIE<span class="brand-dot">.</span></a><span data-language-switch></span></header>
+    <main>
+      <article lang="fr">
+        <h1>Tes données</h1>
+        <h2>Sans compte</h2>
+        <p>Tes séances, tes programmes et tes réglages restent dans ce navigateur, sur cet appareil. Ils ne sont envoyés nulle part. Pour tout supprimer, ouvre les réglages et touche « Tout effacer de cet appareil ». Vider les données du navigateur les supprime aussi.</p>
+        <h2>Avec un compte</h2>
+        <p>Ton adresse email et ton carnet sont enregistrés chez Supabase, qui héberge les comptes. Une copie reste sur l’appareil pour l’usage hors ligne. L’application ne sait pas encore supprimer un compte : écris-moi depuis <a href="https://www.yanimohellebi.tech">mon portfolio</a> et je le ferai.</p>
+        <h2>Le scanner de machines</h2>
+        <p>Quand tu scannes une machine, ta photo est réduite sur ton appareil, sans sa position GPS ni ses autres métadonnées. Elle passe par le serveur de SÉRIE, puis va à Gemini, un modèle de Google, qui rend la réponse. SÉRIE ne garde pas la photo.</p>
+        <p>D’après <a href="https://docs.cloud.google.com/vertex-ai/generative-ai/docs/data-governance">la documentation de Google</a>, la photo ne sert pas à entraîner ses modèles sans autorisation. Google peut la garder en cache jusqu’à 24 heures et enregistrer des requêtes pour repérer les abus. Évite de photographier des personnes.</p>
+        <p>Le nombre de scans est limité. Pour compter, le serveur garde ton adresse IP en mémoire environ une heure. Si tu utilises ta propre clé Gemini, elle reste dans ce navigateur et passe par le serveur à chaque scan, et les conditions de Google pour ton compte s’appliquent.</p>
+        <h2>Le coach avec caméra</h2>
+        <p>L’analyse se fait sur ton appareil. La vidéo n’est pas envoyée. Cette partie est expérimentale et n’est pas encore fiable.</p>
+        <h2>Autres services</h2>
+        <p>Le site est hébergé par Vercel. La plupart des photos d’exercices viennent de GitHub. Ces services voient ton adresse IP, comme tout site que tu ouvres. Les liens « Vidéos sur YouTube » ouvrent YouTube, avec ses propres règles.</p>
+        <p>SÉRIE n’a ni publicité ni mesure d’audience.</p>
+        <h2>Qui s’en occupe</h2>
+        <p>SÉRIE est un projet personnel de Yani Mohellebi. Pour une question, passe par <a href="https://www.yanimohellebi.tech">son portfolio</a>. Le <a href="https://github.com/yanimohellebi26/gym-static">code source</a> est public.</p>
+        <p><a class="button primary" href="./">Retour au carnet</a></p>
+      </article>
+      <article lang="en">
+        <h1>Your data</h1>
+        <h2>Without an account</h2>
+        <p>Your workouts, programs and settings stay in this browser, on this device. They aren’t sent anywhere. To delete everything, open Settings and tap “Erase everything on this device”. Clearing your browser data deletes them too.</p>
+        <h2>With an account</h2>
+        <p>Your email address and your notebook are stored with Supabase, which hosts the accounts. A copy stays on the device for offline use. The app can’t delete an account yet: write to me from <a href="https://www.yanimohellebi.tech">my portfolio</a> and I’ll do it.</p>
+        <h2>The machine scanner</h2>
+        <p>When you scan a machine, your photo is made smaller on your device, without its GPS position or other metadata. It goes through the SÉRIE server, then to Gemini, a Google model, which sends back the answer. SÉRIE doesn’t keep the photo.</p>
+        <p>According to <a href="https://docs.cloud.google.com/vertex-ai/generative-ai/docs/data-governance">Google’s documentation</a>, the photo isn’t used to train its models without permission. Google can keep it in a cache for up to 24 hours and log requests to detect abuse. Try not to photograph people.</p>
+        <p>The number of scans is limited. To count them, the server keeps your IP address in memory for about an hour. If you use your own Gemini key, it stays in this browser and goes through the server with each scan, and Google’s terms for your account apply.</p>
+        <h2>The camera coach</h2>
+        <p>The analysis runs on your device. The video isn’t sent. This part is experimental and not reliable yet.</p>
+        <h2>Other services</h2>
+        <p>The site is hosted by Vercel. Most exercise photos come from GitHub. These services see your IP address, like any site you open. The “Videos on YouTube” links open YouTube, which has its own rules.</p>
+        <p>SÉRIE has no ads and no analytics.</p>
+        <h2>Who runs this</h2>
+        <p>SÉRIE is a personal project by Yani Mohellebi. If you have a question, use <a href="https://www.yanimohellebi.tech">the portfolio</a>. The <a href="https://github.com/yanimohellebi26/gym-static">source code</a> is public.</p>
+        <p><a class="button primary" href="./">Back to the notebook</a></p>
+      </article>
+    </main>
+  </body>
+</html>

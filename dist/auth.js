@@ -1,55 +1,62 @@
 import {Capacitor} from '@capacitor/core';
 import {createGoogleSignIn,googleReturnMessage} from './google-auth.js';
 import {fullBarSvg} from './charge.js';
+import {startMode} from './notebook-mode.js';
+import {L,languageSwitch} from './i18n.js';
+
+// Fermés par défaut, au moment du build (voir DEPLOYMENT.md). SIGNUP_ENABLED couvre aussi les autres
+// liens envoyés par email : confirmation et mot de passe oublié.
+const SIGNUP=process.env.SIGNUP_ENABLED==='true',GOOGLE=process.env.GOOGLE_SIGNIN_ENABLED==='true';
 
 const RECOVERY_KEY='serie.auth.recovery';
 const COOLDOWN_MS=60_000;
 const copy={
-  signin:['Connexion','Retrouve tes séances, tes programmes et ta progression.','Se connecter'],
-  signup:['Créer ton compte','Ton carnet de salle, toujours avec toi.','Créer mon compte'],
-  forgot:['Mot de passe oublié ?','Saisis ton email pour recevoir un lien de réinitialisation.','Envoyer le lien'],
-  resend:['Confirmer ton email','Reçois un nouveau lien pour activer ton compte.','Envoyer la confirmation'],
-  confirm:['Vérifie tes emails','Ouvre le lien reçu pour activer ton compte. Si tu es déjà inscrit, retourne à la connexion.','Renvoyer le lien'],
-  sent:['Consulte tes emails','Si un compte correspond à cette adresse, tu recevras un lien pour choisir un nouveau mot de passe.','Renvoyer le lien'],
-  recovery:['Nouveau mot de passe','Choisis un nouveau mot de passe pour retrouver ton carnet.','Enregistrer le mot de passe'],
-  expired:['Ce lien n’est plus valide','Il a expiré ou a déjà été utilisé. Demande un nouveau lien pour continuer.',''],
-  'link-error':['Impossible de vérifier le lien','Vérifie ta connexion, puis réessaie pour ouvrir ton lien.','Réessayer'],
-  loading:['Ouverture de ton carnet…','Encore un instant.',''],
-  unavailable:['Ton carnet n’a pas pu s’ouvrir','Vérifie ta connexion, puis réessaie. Tes séances sont conservées.','Réessayer']
+  signin:[L('Connexion','Sign in'),L('Retrouve tes séances, tes programmes et ta progression.','Find your workouts, programs and progress again.'),L('Se connecter','Sign in')],
+  signup:[L('Créer ton compte','Create your account'),L('Ton carnet de salle, toujours avec toi.','Your gym notebook, always with you.'),L('Créer mon compte','Create my account')],
+  forgot:[L('Mot de passe oublié ?','Forgot your password?'),L('Saisis ton email pour recevoir un lien de réinitialisation.','Enter your email to get a reset link.'),L('Envoyer le lien','Send the link')],
+  resend:[L('Confirmer ton email','Confirm your email'),L('Reçois un nouveau lien pour activer ton compte.','Get a new link to activate your account.'),L('Envoyer la confirmation','Send the confirmation')],
+  confirm:[L('Vérifie tes emails','Check your email'),L('Ouvre le lien reçu pour activer ton compte. Si tu es déjà inscrit, retourne à la connexion.','Open the link we sent to activate your account. If you already have one, go back to sign in.'),L('Renvoyer le lien','Send it again')],
+  sent:[L('Consulte tes emails','Check your email'),L('Si un compte correspond à cette adresse, tu recevras un lien pour choisir un nouveau mot de passe.','If an account matches this address, you’ll get a link to choose a new password.'),L('Renvoyer le lien','Send it again')],
+  recovery:[L('Nouveau mot de passe','New password'),L('Choisis un nouveau mot de passe pour retrouver ton carnet.','Choose a new password to get back to your notebook.'),L('Enregistrer le mot de passe','Save password')],
+  expired:[L('Ce lien n’est plus valide','This link no longer works'),SIGNUP?L('Il a expiré ou a déjà été utilisé. Demande un nouveau lien pour continuer.','It has expired or was already used. Ask for a new one to continue.'):L('Il a expiré ou a déjà été utilisé.','It has expired or was already used.'),''],
+  'link-error':[L('Impossible de vérifier le lien','Couldn’t check the link'),L('Vérifie ta connexion, puis réessaie pour ouvrir ton lien.','Check your connection, then try your link again.'),L('Réessayer','Try again')],
+  loading:[L('Ouverture de ton carnet…','Opening your notebook…'),L('Encore un instant.','One moment.'),''],
+  unavailable:[L('Ton carnet n’a pas pu s’ouvrir','Your notebook couldn’t open'),L('Vérifie ta connexion, puis réessaie. Tes séances sont conservées.','Check your connection, then try again. Your workouts are safe.'),L('Réessayer','Try again')]
 };
 
 export function authErrorMessage(error){
+  const existing=L('Impossible de créer ce compte. Essaie de te connecter ou de réinitialiser ton mot de passe.','Couldn’t create this account. Try signing in or resetting your password.');
+  const expired=L('Ta connexion a expiré. Reconnecte-toi.','Your session has expired. Sign in again.');
   const messages={
-    google_not_configured:'La connexion Google n’est pas encore activée. Tu peux réessayer plus tard.',
-    google_unavailable:'La connexion Google est momentanément indisponible. Réessaie dans un instant.',
-    google_network:'Connexion à Google impossible. Vérifie ton réseau, puis réessaie.',
-    google_cancelled:'Connexion Google annulée. Tu peux réessayer quand tu veux.',
-    google_failed:'La connexion Google n’a pas abouti. Réessaie ou utilise ton adresse email.',
-    invalid_credentials:'Email ou mot de passe incorrect. Vérifie ta saisie ou utilise « Mot de passe oublié ».',
-    email_not_confirmed:'Confirme ton adresse email avant de te connecter.',
-    email_address_invalid:'Cette adresse email n’est pas valide. Vérifie ta saisie.',
-    validation_failed:'Vérifie ton email et ton mot de passe, puis réessaie.',
-    weak_password:'Ce mot de passe est trop faible. Choisis un mot de passe plus long et difficile à deviner.',
-    same_password:'Choisis un mot de passe différent de l’ancien.',
-    user_already_exists:'Impossible de créer ce compte. Essaie de te connecter ou de réinitialiser ton mot de passe.',
-    email_exists:'Impossible de créer ce compte. Essaie de te connecter ou de réinitialiser ton mot de passe.',
-    signup_disabled:'Les inscriptions sont momentanément fermées. Réessaie plus tard.',
-    email_provider_disabled:'La connexion par email est momentanément indisponible.',
-    email_address_not_authorized:'L’envoi des emails n’est pas disponible pour cette adresse. Contacte le responsable de l’application.',
-    over_email_send_rate_limit:'La limite d’envoi des emails a été atteinte. Réessaie plus tard. Si le problème persiste, contacte le responsable de l’application.',
-    over_request_rate_limit:'Trop de tentatives rapprochées. Patiente quelques instants avant de réessayer.',
-    otp_expired:'Ce lien a expiré ou a déjà été utilisé. Demande un nouveau lien.',
-    session_not_found:'Ta connexion a expiré. Reconnecte-toi.',
-    refresh_token_not_found:'Ta connexion a expiré. Reconnecte-toi.',
-    refresh_token_already_used:'Ta connexion a expiré. Reconnecte-toi.',
-    user_banned:'Ce compte est désactivé. Contacte le responsable de l’application.'
+    google_not_configured:L('La connexion Google n’est pas encore activée. Tu peux réessayer plus tard.','Google sign-in isn’t turned on yet. Try again later.'),
+    google_unavailable:L('La connexion Google est momentanément indisponible. Réessaie dans un instant.','Google sign-in is unavailable right now. Try again in a moment.'),
+    google_network:L('Connexion à Google impossible. Vérifie ton réseau, puis réessaie.','Couldn’t reach Google. Check your connection, then try again.'),
+    google_cancelled:L('Connexion Google annulée. Tu peux réessayer quand tu veux.','Google sign-in cancelled. You can try again any time.'),
+    google_failed:L('La connexion Google n’a pas abouti. Réessaie ou utilise ton adresse email.','Google sign-in didn’t work. Try again or use your email address.'),
+    invalid_credentials:SIGNUP?L('Email ou mot de passe incorrect. Vérifie ta saisie ou utilise « Mot de passe oublié ».','Wrong email or password. Check them, or use “Forgot your password?”.'):L('Email ou mot de passe incorrect. Vérifie ta saisie.','Wrong email or password. Check what you typed.'),
+    email_not_confirmed:SIGNUP?L('Confirme ton adresse email avant de te connecter.','Confirm your email address before you sign in.'):L('Cette adresse email n’a jamais été confirmée, et les confirmations sont fermées pour l’instant. Tu peux utiliser SÉRIE sans compte.','This email address was never confirmed, and confirmations are closed for now. You can use SÉRIE without an account.'),
+    email_address_invalid:L('Cette adresse email n’est pas valide. Vérifie ta saisie.','This email address isn’t valid. Check what you typed.'),
+    validation_failed:L('Vérifie ton email et ton mot de passe, puis réessaie.','Check your email and password, then try again.'),
+    weak_password:L('Ce mot de passe est trop faible. Choisis un mot de passe plus long et difficile à deviner.','This password is too weak. Choose a longer one that’s hard to guess.'),
+    same_password:L('Choisis un mot de passe différent de l’ancien.','Choose a password different from the old one.'),
+    user_already_exists:existing,
+    email_exists:existing,
+    signup_disabled:L('Les inscriptions sont momentanément fermées. Réessaie plus tard.','Sign-ups are closed for now. Try again later.'),
+    email_provider_disabled:L('La connexion par email est momentanément indisponible.','Email sign-in is unavailable right now.'),
+    email_address_not_authorized:L('L’envoi des emails n’est pas disponible pour cette adresse. Contacte le responsable de l’application.','Emails can’t be sent to this address. Contact the person who runs the app.'),
+    over_email_send_rate_limit:L('La limite d’envoi des emails a été atteinte. Réessaie plus tard. Si le problème persiste, contacte le responsable de l’application.','The email limit has been reached. Try again later. If it keeps happening, contact the person who runs the app.'),
+    over_request_rate_limit:L('Trop de tentatives rapprochées. Patiente quelques instants avant de réessayer.','Too many attempts. Wait a moment before you try again.'),
+    otp_expired:L('Ce lien a expiré ou a déjà été utilisé. Demande un nouveau lien.','This link has expired or was already used. Ask for a new one.'),
+    session_not_found:expired,refresh_token_not_found:expired,refresh_token_already_used:expired,
+    user_banned:L('Ce compte est désactivé. Contacte le responsable de l’application.','This account is disabled. Contact the person who runs the app.')
   };
+  const unavailable=L('Le service de connexion est momentanément indisponible. Réessaie dans un instant.','Sign-in is unavailable right now. Try again in a moment.');
   if(messages[error?.code])return messages[error.code];
   if(error?.status===429)return messages.over_request_rate_limit;
-  if(error?.status>=500)return 'Le service de connexion est momentanément indisponible. Réessaie dans un instant.';
+  if(error?.status>=500)return unavailable;
   if(error?.name==='AuthSessionMissingError')return messages.session_not_found;
-  if(!navigator.onLine||['AuthRetryableFetchError','TypeError','AbortError','TimeoutError'].includes(error?.name))return 'Connexion au serveur impossible. Vérifie ton réseau, puis réessaie.';
-  return 'Le service de connexion est momentanément indisponible. Réessaie dans un instant.';
+  if(!navigator.onLine||['AuthRetryableFetchError','TypeError','AbortError','TimeoutError'].includes(error?.name))return L('Connexion au serveur impossible. Vérifie ton réseau, puis réessaie.','Couldn’t reach the server. Check your connection, then try again.');
+  return unavailable;
 }
 
 // Bound stalled requests while retaining any cancellation signal supplied by the SDK.
@@ -81,33 +88,34 @@ export function createAccountGate(client,{storageKey,projectUrl,publishableKey,a
   const overlay=document.createElement('section');
   overlay.id='account-gate';overlay.className='account-gate';
   overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-labelledby','account-title');
-  overlay.innerHTML=`<div class="account-affiche"><span class="account-photo" aria-hidden="true"></span><div><div class="brand account-brand" aria-label="SÉRIE"><span class="brand-icon" aria-hidden="true"></span>SÉRIE<span class="brand-dot">.</span></div><p>Note chaque série. La fois d’après, ta charge t’attend.</p>${fullBarSvg(100)}<button class="button secondary account-visitor" type="button" id="account-visitor">Explorer en visiteur</button><div class="affiche-liens"><a href="https://github.com/yanimohellebi26/gym-static">Code source</a><a href="https://www.yanimohellebi.tech">Portfolio de Yani Mohellebi</a></div></div></div><div class="account-content">
-    <div class="account-tabs" aria-label="Accès au compte"><button type="button" data-mode="signin">Connexion</button><button type="button" data-mode="signup">Inscription</button></div>
+  overlay.innerHTML=`<div class="account-affiche"><span class="account-photo" aria-hidden="true"></span><div><div class="brand account-brand" aria-label="SÉRIE"><span class="brand-icon" aria-hidden="true"></span>SÉRIE<span class="brand-dot">.</span></div>${languageSwitch()}<p>${L('Note chaque série. La fois d’après, ta charge t’attend.','Log every set. Next time, your weight is waiting.')}</p>${fullBarSvg(100)}<div class="account-start"><button class="button primary" type="button" id="account-guest">${L('Commencer sans compte','Start without an account')}</button><button class="button secondary account-visitor" type="button" id="account-visitor">${L('Voir un carnet d’exemple','See an example notebook')}</button></div><p class="account-start-note">${L('Sans compte, tes séances restent sur cet appareil.','Without an account, your workouts stay on this device.')}</p><div class="affiche-liens"><a href="./privacy.html">${L('Tes données','Your data')}</a><a href="https://github.com/yanimohellebi26/gym-static">${L('Code source','Source code')}</a><a href="https://www.yanimohellebi.tech">${L('Portfolio de Yani Mohellebi','Yani Mohellebi’s portfolio')}</a></div></div></div><div class="account-content">
+    ${SIGNUP?`<div class="account-tabs" aria-label="${L('Accès au compte','Account access')}"><button type="button" data-mode="signin">${L('Connexion','Sign in')}</button><button type="button" data-mode="signup">${L('Inscription','Sign up')}</button></div>`:''}
     <header class="account-heading"><h1 id="account-title" tabindex="-1"></h1><p id="account-description"></p></header>
-    <div class="account-social"><button class="button google-button" id="google-signin" type="button"><span class="google-mark" aria-hidden="true"></span><span>Continuer avec Google</span></button><div class="account-divider"><span>ou avec ton email</span></div></div>
+    ${GOOGLE?`<div class="account-social"><button class="button google-button" id="google-signin" type="button"><span class="google-mark" aria-hidden="true"></span><span>${L('Continuer avec Google','Continue with Google')}</span></button><div class="account-divider"><span>${L('ou avec ton email','or with your email')}</span></div></div>`:''}
     <form class="account-form" aria-labelledby="account-title" novalidate>
-      <label id="account-email-label" for="account-email">Adresse email<input id="account-email" name="email" type="email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="toi@exemple.fr" enterkeyhint="next"></label>
-      <div id="account-password-field" class="account-field"><label for="account-password">Mot de passe</label><div class="account-password"><input id="account-password" name="password" type="password" autocomplete="current-password" enterkeyhint="go"><button type="button" id="toggle-password" aria-label="Afficher le mot de passe" aria-pressed="false">Afficher</button></div><small id="account-password-hint" hidden>Au moins 8 caractères.</small></div>
-      <label id="account-confirm-label" for="account-confirm">Confirmer le mot de passe<input id="account-confirm" name="confirm" type="password" autocomplete="new-password" enterkeyhint="go"></label>
-      <button class="text-button account-forgot" type="button" data-mode="forgot">Mot de passe oublié ?</button>
-      <div class="account-email-sent" hidden><span class="account-mail-icon" aria-hidden="true">✉</span><strong id="account-email-sent"></strong><p>Regarde aussi dans tes courriers indésirables.</p></div>
+      <label id="account-email-label" for="account-email">${L('Adresse email','Email address')}<input id="account-email" name="email" type="email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="${L('toi@exemple.fr','you@example.com')}" enterkeyhint="next"></label>
+      <div id="account-password-field" class="account-field"><label for="account-password">${L('Mot de passe','Password')}</label><div class="account-password"><input id="account-password" name="password" type="password" autocomplete="current-password" enterkeyhint="go"><button type="button" id="toggle-password" aria-label="${L('Afficher le mot de passe','Show password')}" aria-pressed="false">${L('Afficher','Show')}</button></div><small id="account-password-hint" hidden>${L('Au moins 8 caractères.','At least 8 characters.')}</small></div>
+      <label id="account-confirm-label" for="account-confirm">${L('Confirmer le mot de passe','Confirm password')}<input id="account-confirm" name="confirm" type="password" autocomplete="new-password" enterkeyhint="go"></label>
+      ${SIGNUP?`<button class="text-button account-forgot" type="button" data-mode="forgot">${L('Mot de passe oublié ?','Forgot your password?')}</button>`:''}
+      <div class="account-email-sent" hidden><span class="account-mail-icon" aria-hidden="true">✉</span><strong id="account-email-sent"></strong><p>${L('Regarde aussi dans tes courriers indésirables.','Check your spam folder too.')}</p></div>
       <p id="account-message" class="account-message" role="status" aria-live="polite" aria-atomic="true" hidden></p>
       <button class="button primary account-submit" type="submit"></button>
     </form>
+    ${SIGNUP?'':`<p class="account-closed">${L('Les inscriptions et la réinitialisation du mot de passe sont fermées pour l’instant. Les comptes existants marchent toujours.','Sign-ups and password resets are closed for now. Existing accounts still work.')}</p>`}
     <div class="account-links">
-      <button class="button primary" type="button" id="confirmed-email">J’ai confirmé mon email</button>
-      <button class="text-button" type="button" id="change-email">Modifier l’adresse email</button>
-      <button class="button secondary" type="button" id="new-recovery" data-mode="forgot">Réinitialiser mon mot de passe</button>
-      <button class="text-button" type="button" id="new-confirmation" data-mode="resend">Renvoyer la confirmation</button>
-      <button class="text-button" type="button" id="back-signin" data-mode="signin">Retour à la connexion</button>
-      <button class="text-button" type="button" id="account-signout">Se déconnecter</button>
+      <button class="button primary" type="button" id="confirmed-email">${L('J’ai confirmé mon email','I’ve confirmed my email')}</button>
+      <button class="text-button" type="button" id="change-email">${L('Modifier l’adresse email','Change email address')}</button>
+      <button class="button secondary" type="button" id="new-recovery" data-mode="forgot">${L('Réinitialiser mon mot de passe','Reset my password')}</button>
+      <button class="text-button" type="button" id="new-confirmation" data-mode="resend">${L('Renvoyer la confirmation','Resend the confirmation')}</button>
+      <button class="text-button" type="button" id="back-signin" data-mode="signin">${L('Retour à la connexion','Back to sign in')}</button>
+      <button class="text-button" type="button" id="account-signout">${L('Se déconnecter','Sign out')}</button>
     </div>
-    <p class="account-footer">Tes séances. Tes progrès. Ton carnet.</p>
   </div>`;
   document.body.append(overlay);
   const $=selector=>overlay.querySelector(selector);
-  // Sans compte : carnet de démonstration (voir demo.js), rien n'est écrit dans Supabase.
-  $('#account-visitor').addEventListener('click',()=>{try{sessionStorage.setItem('serie.visiteur','1');}catch{}location.reload();});
+  // Sans compte : rien n'est écrit dans Supabase (voir notebook-mode.js).
+  $('#account-guest').onclick=()=>startMode('guest');
+  $('#account-visitor').onclick=()=>startMode('example');
   const form=$('form'),email=form.elements.email,password=form.elements.password,confirmation=form.elements.confirm,submit=$('[type=submit]');
   let resolveSession;
   const session=new Promise(resolve=>{resolveSession=resolve;});
@@ -127,7 +135,7 @@ export function createAccountGate(client,{storageKey,projectUrl,publishableKey,a
     form.querySelectorAll('input').forEach(input=>{input.readOnly=busy;});
     form.setAttribute('aria-busy',String(busy));
     submit.disabled=busy||seconds>0;
-    submit.textContent=busy?'Un instant…':seconds?`Renvoyer dans ${seconds} s`:copy[mode][2];
+    submit.textContent=busy?L('Un instant…','One moment…'):seconds?L(`Renvoyer dans ${seconds} s`,`Resend in ${seconds}s`):copy[mode][2];
   }
   function render(next,{focus=true}={}){
     mode=next;message('');
@@ -135,8 +143,8 @@ export function createAccountGate(client,{storageKey,projectUrl,publishableKey,a
     overlay.dataset.mode=mode;
     $('#account-title').textContent=copy[mode][0];$('#account-description').textContent=copy[mode][1];
     document.title=copy[mode][0]+', SÉRIE.';
-    $('.account-tabs').hidden=!['signin','signup'].includes(mode);
-    $('.account-social').hidden=!['signin','signup'].includes(mode);
+    for(const el of overlay.querySelectorAll('.account-tabs,.account-social'))el.hidden=!['signin','signup'].includes(mode);
+    const closed=$('.account-closed');if(closed)closed.hidden=!['signin','expired'].includes(mode);
     overlay.querySelectorAll('.account-tabs button').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.mode===mode)));
     $('#account-email-label').hidden=!hasEmail;email.required=hasEmail;email.disabled=!hasEmail;email.value=emailValue;
     email.enterKeyHint=hasPassword?'next':'go';
@@ -144,17 +152,17 @@ export function createAccountGate(client,{storageKey,projectUrl,publishableKey,a
     password.autocomplete=newPassword?'new-password':'current-password';
     if(newPassword)password.minLength=8;else password.removeAttribute('minlength');
     password.value='';password.type='password';password.enterKeyHint=newPassword?'next':'go';
-    $('#toggle-password').textContent='Afficher';$('#toggle-password').setAttribute('aria-label','Afficher le mot de passe');$('#toggle-password').setAttribute('aria-pressed','false');
+    $('#toggle-password').textContent=L('Afficher','Show');$('#toggle-password').setAttribute('aria-label',L('Afficher le mot de passe','Show password'));$('#toggle-password').setAttribute('aria-pressed','false');
     $('#account-password-hint').hidden=!newPassword;
     if(newPassword)password.setAttribute('aria-describedby','account-password-hint');else password.removeAttribute('aria-describedby');
     $('#account-confirm-label').hidden=!newPassword;confirmation.required=newPassword;confirmation.disabled=!newPassword;confirmation.value='';confirmation.type='password';confirmation.setCustomValidity('');
-    $('.account-forgot').hidden=mode!=='signin';
+    const forgot=$('.account-forgot');if(forgot)forgot.hidden=mode!=='signin';
     $('.account-email-sent').hidden=!sent;$('#account-email-sent').textContent=emailValue;
     submit.hidden=['loading','expired'].includes(mode);
     $('#confirmed-email').hidden=mode!=='confirm';
     $('#change-email').hidden=!sent;
-    $('#new-recovery').hidden=mode!=='expired';
-    $('#new-confirmation').hidden=!['signin','expired'].includes(mode);
+    $('#new-recovery').hidden=!SIGNUP||mode!=='expired';
+    $('#new-confirmation').hidden=!SIGNUP||!['signin','expired'].includes(mode);
     $('#back-signin').hidden=['signin','signup','recovery','loading','unavailable'].includes(mode);
     $('#account-signout').hidden=!['recovery','unavailable'].includes(mode);
     controls();
@@ -181,7 +189,7 @@ export function createAccountGate(client,{storageKey,projectUrl,publishableKey,a
     busy=true;message('');controls();
     try{await fn();}
     catch(error){
-      if(error.code==='email_not_confirmed'){render('confirm');message(authErrorMessage(error),true);}
+      if(SIGNUP&&error.code==='email_not_confirmed'){render('confirm');message(authErrorMessage(error),true);}
       else message(authErrorMessage(error),true);
     }
     finally{busy=false;if(!closed)controls();}
@@ -189,11 +197,11 @@ export function createAccountGate(client,{storageKey,projectUrl,publishableKey,a
   overlay.querySelectorAll('[data-mode]').forEach(button=>button.onclick=()=>{
     if(busy)return;rememberEmail();render(button.dataset.mode);
   });
-  $('#confirmed-email').onclick=()=>{render('signin');message('Connecte-toi avec ton mot de passe après avoir ouvert le lien de confirmation.');};
+  $('#confirmed-email').onclick=()=>{render('signin');message(L('Connecte-toi avec ton mot de passe après avoir ouvert le lien de confirmation.','Open the confirmation link, then sign in with your password.'));};
   $('#change-email').onclick=()=>render(mode==='confirm'?'resend':'forgot');
   $('#toggle-password').onclick=()=>{
     const show=password.type==='password';password.type=confirmation.type=show?'text':'password';
-    $('#toggle-password').textContent=show?'Masquer':'Afficher';$('#toggle-password').setAttribute('aria-label',show?'Masquer le mot de passe':'Afficher le mot de passe');$('#toggle-password').setAttribute('aria-pressed',String(show));
+    $('#toggle-password').textContent=show?L('Masquer','Hide'):L('Afficher','Show');$('#toggle-password').setAttribute('aria-label',show?L('Masquer le mot de passe','Hide password'):L('Afficher le mot de passe','Show password'));$('#toggle-password').setAttribute('aria-pressed',String(show));
   };
   email.addEventListener('input',()=>{emailValue=email.value.trim().toLowerCase();controls();});
   [password,confirmation].forEach(input=>input.addEventListener('input',()=>confirmation.setCustomValidity('')));
@@ -201,15 +209,15 @@ export function createAccountGate(client,{storageKey,projectUrl,publishableKey,a
     const {error}=await client.auth.signOut({scope:'local'});if(error)throw error;
     writeStorage(RECOVERY_KEY,null);location.reload();
   });
-  const google=createGoogleSignIn(client,{projectUrl,publishableKey,authUrl,request:accountFetch,
+  const google=!GOOGLE?{ready:Promise.resolve(),dispose(){}}:createGoogleSignIn(client,{projectUrl,publishableKey,authUrl,request:accountFetch,
     onPending:()=>{if(!closed){busy=true;controls();}},
     onSession:accept,
     onError:error=>{if(!closed){busy=false;render('signin');message(authErrorMessage(error),true);}},
     onCancel:()=>{if(!closed){busy=false;render('signin');message(authErrorMessage({code:'google_cancelled'}));}}
   });
-  $('#google-signin').onclick=()=>action(async()=>{
+  if(GOOGLE)$('#google-signin').onclick=()=>action(async()=>{
     await google.start();
-    if(Capacitor.isNativePlatform()&&!closed)message('Choisis ton compte dans Google pour continuer.');
+    if(Capacitor.isNativePlatform()&&!closed)message(L('Choisis ton compte dans Google pour continuer.','Choose your account in Google to continue.'));
   });
   // A browser Back navigation may restore the page with its previous busy state.
   const restore=event=>{if(event.persisted&&!closed){busy=false;controls();}};
@@ -219,7 +227,7 @@ export function createAccountGate(client,{storageKey,projectUrl,publishableKey,a
     if(mode==='link-error'){history.replaceState(history.state,'',authUrl.href);location.reload();return;}
     if(mode==='unavailable'){render('loading');retryResolve?.();retryResolve=null;return;}
     rememberEmail();
-    if(!confirmation.disabled)confirmation.setCustomValidity(password.value===confirmation.value?'':'Les mots de passe ne correspondent pas.');
+    if(!confirmation.disabled)confirmation.setCustomValidity(password.value===confirmation.value?'':L('Les mots de passe ne correspondent pas.','The passwords don’t match.'));
     if(!form.reportValidity())return;
     if(['forgot','sent','resend','confirm'].includes(mode)&&remaining()>0)return;
     action(async()=>{
@@ -239,7 +247,7 @@ export function createAccountGate(client,{storageKey,projectUrl,publishableKey,a
         markSent();render('sent');
       }else if(['resend','confirm'].includes(mode)){
         const {error}=await client.auth.resend({type:'signup',email:emailValue,options:{emailRedirectTo:redirectTo}});if(error)throw error;
-        markSent();render('confirm');message('Si ton compte attend une confirmation, un nouveau lien va arriver.');
+        markSent();render('confirm');message(L('Si ton compte attend une confirmation, un nouveau lien va arriver.','If your account is waiting for confirmation, a new link is on its way.'));
       }
     });
   });

@@ -1,21 +1,6 @@
-// Mode visiteur : un carnet de démonstration pour voir l'application sans créer de compte.
-// Rien ne part vers Supabase ; les modifications du visiteur restent dans l'onglet ouvert.
+// Carnet d'exemple : trois semaines inventées pour voir l'application remplie.
+// Rien ne part vers Supabase ; les modifications restent dans l'onglet ouvert.
 import {BUILTIN_PROGRAMS,adaptProgramForGym,emptyState,validateState} from './domain.js';
-
-export const VISITOR_KEY='serie.visiteur';
-
-// « ?visiteur » dans l'adresse (lien du portfolio) ou le bouton de l'écran de connexion.
-export function visitorRequested(){
-  try{
-    if(new URLSearchParams(location.search).has('visiteur'))sessionStorage.setItem(VISITOR_KEY,'1');
-    return sessionStorage.getItem(VISITOR_KEY)==='1';
-  }catch{return false;}
-}
-
-export function leaveVisitor(){
-  try{sessionStorage.removeItem(VISITOR_KEY);}catch{}
-  location.href=location.pathname;
-}
 
 // Charges de départ en kg (par haltère pour les exercices aux haltères), +2,5 kg par semaine.
 const START={

@@ -1,6 +1,7 @@
 import {Capacitor} from '@capacitor/core';
 import {App} from '@capacitor/app';
 import {Browser} from '@capacitor/browser';
+import {L} from './i18n.js';
 
 export const GOOGLE_NATIVE_REDIRECT='com.serie.carnet://auth/callback';
 const FLOW_KEY='serie.auth.google.native';
@@ -8,8 +9,8 @@ const FLOW_LIFETIME=10*60_000;
 
 export function googleReturnMessage(params){
   return params.get('error')==='access_denied'&&!params.get('error_code')
-    ?'Connexion Google annulée. Tu peux réessayer quand tu veux.'
-    :'La connexion Google n’a pas abouti. Réessaie ou utilise ton adresse email.';
+    ?L('Connexion Google annulée. Tu peux réessayer quand tu veux.','Google sign-in cancelled. You can try again any time.')
+    :L('La connexion Google n’a pas abouti. Réessaie ou utilise ton adresse email.','Google sign-in didn’t work. Try again or use your email address.');
 }
 
 // Web uses a full-page redirect (including installed PWAs). Native builds use

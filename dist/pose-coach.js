@@ -1,4 +1,5 @@
 import {createPoseTracker,evaluatePoseFrame,resetPoseTracking} from './pose-analysis.js';
+import {L} from './i18n.js';
 
 const PAIRS=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]];
 let assetsPromise=null;
@@ -12,12 +13,12 @@ async function getAssets() {
     assetsPromise=(async()=>{
       const root=new URL('./',document.baseURI);
       const bundle=new URL('vendor/mediapipe/vision_bundle.mjs',root).href;
-      const vision=await deadline(import(bundle),25000,'Le moteur de suivi n’a pas pu être chargé. Réessaie avec une connexion Internet.');
+      const vision=await deadline(import(bundle),25000,L('Le moteur de suivi n’a pas pu être chargé. Réessaie avec une connexion Internet.','The tracker couldn’t load. Try again with an internet connection.'));
       const [fileset,response]=await Promise.all([
-        deadline(vision.FilesetResolver.forVisionTasks(new URL('vendor/mediapipe/wasm',root).href),25000,'Le moteur de suivi ne répond pas.'),
+        deadline(vision.FilesetResolver.forVisionTasks(new URL('vendor/mediapipe/wasm',root).href),25000,L('Le moteur de suivi ne répond pas.','The tracker isn’t responding.')),
         fetch(new URL('models/pose_landmarker_lite.task',root),{signal:AbortSignal.timeout(30000)})
       ]);
-      if (!response.ok) throw new Error('Modèle de suivi indisponible. Réessaie après avoir actualisé l’application.');
+      if (!response.ok) throw new Error(L('Modèle de suivi indisponible. Réessaie après avoir actualisé l’application.','The tracking model isn’t available. Reload the app and try again.'));
       return {vision,fileset,model:new Uint8Array(await response.arrayBuffer())};
     })().catch(error=>{assetsPromise=null;throw error;});
   }
@@ -34,7 +35,7 @@ async function createLandmarker(session,delegate='GPU') {
     let expired=false;
     pending.then(value=>{if(expired || !session.running)value.close();},()=>{});
     let result;
-    try {result=await deadline(pending,30000,'Initialisation trop longue. Réessaie ou utilise un autre navigateur.');}
+    try {result=await deadline(pending,30000,L('Initialisation trop longue. Réessaie ou utilise un autre navigateur.','Starting took too long. Try again or use another browser.'));}
     catch(error){expired=true;throw error;}
     if(!session.running)return null;
     session.delegate=selected;
@@ -43,7 +44,7 @@ async function createLandmarker(session,delegate='GPU') {
   try {return await create(delegate);}
   catch(error){
     if(delegate==='CPU'||!session.running)throw error;
-    session.onStatus?.('loading','Adaptation du suivi à cet appareil…');
+    session.onStatus?.('loading',L('Adaptation du suivi à cet appareil…','Adapting tracking to this device…'));
     return create('CPU');
   }
 }
@@ -54,7 +55,7 @@ function say(text,session) {
   try {
     window.speechSynthesis.cancel();
     const utterance=new SpeechSynthesisUtterance(text);
-    utterance.lang='fr-FR';utterance.rate=1;
+    utterance.lang=L('fr-FR','en-US');utterance.rate=1;
     window.speechSynthesis.speak(utterance);tracker.lastVoiceTimestamp=now;
   } catch {}
 }
@@ -89,15 +90,15 @@ export function drawPoseOverlay(ctx,landmarks,evaluation,mirrored=false) {
 }
 export function poseCoachErrorMessage(error) {
   const messages={
-    NotAllowedError:'Accès à la caméra refusé. Autorise la caméra dans les réglages du navigateur, puis réessaie. Tu peux aussi importer une vidéo.',
-    NotFoundError:'Aucune caméra disponible. Branche une caméra ou importe une vidéo.',
-    NotReadableError:'La caméra est déjà utilisée ou indisponible. Ferme les autres applications qui l’utilisent puis réessaie.',
-    OverconstrainedError:'Cette caméra ne prend pas en charge le mode demandé. Essaie l’autre caméra.',
-    SecurityError:'La caméra nécessite une connexion sécurisée (HTTPS). Ouvre la version sécurisée de l’application.',
-    NotSupportedError:'Cette vidéo ne peut pas être lue. Essaie un fichier MP4 ou WebM compatible avec ton navigateur.',
-    TimeoutError:'Le chargement du modèle a expiré. Vérifie ta connexion puis réessaie.'
+    NotAllowedError:L('Accès à la caméra refusé. Autorise la caméra dans les réglages du navigateur, puis réessaie. Tu peux aussi importer une vidéo.','Camera access was refused. Allow the camera in your browser settings, then try again. You can also choose a video.'),
+    NotFoundError:L('Aucune caméra disponible. Branche une caméra ou importe une vidéo.','No camera found. Plug one in or choose a video.'),
+    NotReadableError:L('La caméra est déjà utilisée ou indisponible. Ferme les autres applications qui l’utilisent puis réessaie.','The camera is busy or unavailable. Close other apps that use it, then try again.'),
+    OverconstrainedError:L('Cette caméra ne prend pas en charge le mode demandé. Essaie l’autre caméra.','This camera doesn’t support that mode. Try the other one.'),
+    SecurityError:L('La caméra nécessite une connexion sécurisée (HTTPS). Ouvre la version sécurisée de l’application.','The camera needs a secure connection (HTTPS). Open the secure version of the app.'),
+    NotSupportedError:L('Cette vidéo ne peut pas être lue. Essaie un fichier MP4 ou WebM compatible avec ton navigateur.','This video can’t be played. Try an MP4 or WebM file.'),
+    TimeoutError:L('Le chargement du modèle a expiré. Vérifie ta connexion puis réessaie.','Loading the model took too long. Check your connection, then try again.')
   };
-  return messages[error?.name] || error?.message || 'Le suivi a été interrompu. Réessaie ou importe une vidéo.';
+  return messages[error?.name] || error?.message || L('Le suivi a été interrompu. Réessaie ou importe une vidéo.','Tracking stopped. Try again or choose a video.');
 }
 function dispose(session) {
   if(!session)return;
@@ -125,29 +126,29 @@ export async function startPoseCoach({exercise,videoEl,canvasEl,facingMode='user
   const listen=(target,event,fn)=>{target.addEventListener(event,fn);session.cleanups.push(()=>target.removeEventListener(event,fn));};
   const emitNeutral=()=>onUpdate?.(evaluatePoseFrame(null,session.tracker));
   try {
-    if(!session.tracker.profile.supported)throw new Error('Utilise le guide visuel pour cet exercice : aucun comptage automatique n’est disponible.');
+    if(!session.tracker.profile.supported)throw new Error(L('Utilise le guide visuel pour cet exercice : aucun comptage automatique n’est disponible.','Use the visual guide for this exercise. Automatic counting isn’t available.'));
     videoEl.muted=true;videoEl.playsInline=true;videoEl.loop=false;videoEl.controls=!!videoFile;
     videoEl.classList.toggle('is-mirrored',session.mirrored);
-    onStatus?.('loading',videoFile?'Ouverture de la vidéo…':'Autorise l’accès à la caméra…');
+    onStatus?.('loading',videoFile?L('Ouverture de la vidéo…','Opening the video…'):L('Autorise l’accès à la caméra…','Allow camera access…'));
     if(videoFile){
-      if(videoFile.size>250*1024*1024)throw new Error('Choisis une vidéo de moins de 250 Mo.');
-      if(videoFile.type && !videoFile.type.startsWith('video/'))throw new Error('Choisis un fichier vidéo MP4, WebM ou MOV.');
+      if(videoFile.size>250*1024*1024)throw new Error(L('Choisis une vidéo de moins de 250 Mo.','Choose a video under 250 MB.'));
+      if(videoFile.type && !videoFile.type.startsWith('video/'))throw new Error(L('Choisis un fichier vidéo MP4, WebM ou MOV.','Choose an MP4, WebM or MOV video.'));
       session.objectUrl=URL.createObjectURL(videoFile);videoEl.src=session.objectUrl;
     } else {
       if(!window.isSecureContext)throw new DOMException('HTTPS requis','SecurityError');
       if(!navigator.mediaDevices?.getUserMedia)throw new DOMException('Caméra indisponible','NotFoundError');
       const pending=navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facingMode},width:{ideal:640},height:{ideal:480}},audio:false});
       pending.then(stream=>{if(!current())stream.getTracks().forEach(track=>track.stop());},()=>{});
-      session.stream=await deadline(pending,45000,'Aucune réponse de la caméra. Vérifie son autorisation puis réessaie.');
+      session.stream=await deadline(pending,45000,L('Aucune réponse de la caméra. Vérifie son autorisation puis réessaie.','The camera isn’t responding. Check its permission, then try again.'));
       if(!current())return null;
       videoEl.srcObject=session.stream;
-      session.stream.getVideoTracks().forEach(track=>listen(track,'ended',()=>fail(new Error('La caméra a été déconnectée. Rebranche-la puis réessaie.'))));
+      session.stream.getVideoTracks().forEach(track=>listen(track,'ended',()=>fail(new Error(L('La caméra a été déconnectée. Rebranche-la puis réessaie.','The camera was disconnected. Plug it back in, then try again.')))));
     }
     listen(videoEl,'error',()=>fail(new DOMException('Vidéo illisible','NotSupportedError')));
-    await deadline(videoEl.play(),15000,'Impossible de démarrer la vidéo. Essaie un fichier MP4 ou une autre caméra.');
+    await deadline(videoEl.play(),15000,L('Impossible de démarrer la vidéo. Essaie un fichier MP4 ou une autre caméra.','The video couldn’t start. Try an MP4 file or another camera.'));
     if(!current())return null;
     if(videoFile)videoEl.pause();
-    onStatus?.('loading','Chargement du suivi sur cet appareil…');
+    onStatus?.('loading',L('Chargement du suivi sur cet appareil…','Loading tracking on this device…'));
     session.landmarker=await createLandmarker(session);
     if(!current())return null;
     if(videoFile){
@@ -157,10 +158,10 @@ export async function startPoseCoach({exercise,videoEl,canvasEl,facingMode='user
       if(videoEl.currentTime!==0){
         await deadline(new Promise(resolve=>{
           videoEl.addEventListener('seeked',resolve,{once:true});videoEl.currentTime=0;
-        }),10000,'Impossible de revenir au début de la vidéo.');
+        }),10000,L('Impossible de revenir au début de la vidéo.','Couldn’t go back to the start of the video.'));
       }
       if(!current())return null;
-      onStatus?.('loading','Préparation de l’analyse avant la lecture…');
+      onStatus?.('loading',L('Préparation de l’analyse avant la lecture…','Preparing before playback…'));
       try{session.landmarker.detectForVideo(videoEl,performance.now());}
       catch(error){
         if(session.delegate!=='GPU')throw error;
@@ -173,14 +174,14 @@ export async function startPoseCoach({exercise,videoEl,canvasEl,facingMode='user
     }
     if(!current())return null;
     const ctx=canvasEl.getContext('2d');
-    if(!ctx)throw new Error('Ce navigateur ne permet pas d’afficher le suivi. Essaie un autre navigateur.');
-    const status=()=>onStatus?.('running',videoFile?'Analyse de la vidéo':'Caméra active');
+    if(!ctx)throw new Error(L('Ce navigateur ne permet pas d’afficher le suivi. Essaie un autre navigateur.','This browser can’t show the tracking. Try another one.'));
+    const status=()=>onStatus?.('running',videoFile?L('Analyse de la vidéo','Analysing the video'):L('Caméra active','Camera on'));
     status();
     listen(videoEl,'seeking',()=>{resetPoseTracking(session.tracker,true);session.lastVideoTime=-1;emitNeutral();ctx.clearRect(0,0,canvasEl.width,canvasEl.height);});
-    listen(videoEl,'pause',()=>{resetPoseTracking(session.tracker);onStatus?.(videoEl.ended?'ended':'paused',videoEl.ended?'Analyse terminée':'Vidéo en pause');});
+    listen(videoEl,'pause',()=>{resetPoseTracking(session.tracker);onStatus?.(videoEl.ended?'ended':'paused',videoEl.ended?L('Analyse terminée','Analysis finished'):L('Vidéo en pause','Video paused'));});
     listen(videoEl,'play',status);
-    listen(videoEl,'ended',()=>onStatus?.('ended','Analyse terminée — relire la vidéo remet le compteur à zéro.'));
-    listen(document,'visibilitychange',()=>{if(document.hidden&&current()){dispose(session);onStatus?.('stopped','Suivi arrêté pendant l’absence. Tu peux le relancer.');}});
+    listen(videoEl,'ended',()=>onStatus?.('ended',L('Analyse terminée — relire la vidéo remet le compteur à zéro.','Analysis finished. Playing the video again resets the counter.')));
+    listen(document,'visibilitychange',()=>{if(document.hidden&&current()){dispose(session);onStatus?.('stopped',L('Suivi arrêté pendant l’absence. Tu peux le relancer.','Tracking stopped while you were away. You can start it again.'));}});
     listen(window,'pagehide',()=>dispose(session));
     const loop=async timestamp=>{
       if(!current())return;
@@ -197,7 +198,7 @@ export async function startPoseCoach({exercise,videoEl,canvasEl,facingMode='user
         } catch(error){
           if(session.delegate==='GPU'){
             session.landmarker.close();session.landmarker=null;
-            onStatus?.('loading','Adaptation du suivi à cet appareil…');
+            onStatus?.('loading',L('Adaptation du suivi à cet appareil…','Adapting tracking to this device…'));
             try{session.landmarker=await createLandmarker(session,'CPU');if(!current())return;resetPoseTracking(session.tracker);status();}
             catch(fallbackError){fail(fallbackError);return;}
           }else{fail(error);return;}

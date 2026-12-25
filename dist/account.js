@@ -1,26 +1,45 @@
 import {createClient} from '@supabase/supabase-js';
 import {emptyState,validateState,STORAGE_KEY} from './domain.js';
 import {createAccountGate,accountFetch} from './auth.js';
-import {visitorRequested,demoState,leaveVisitor} from './demo.js';
+import {demoState} from './demo.js';
+import {requestedMode,startMode,leaveMode,openGuest,saveGuest,unreadableGuest,inAppBrowser,guestNoticePending,dismissGuestNotice} from './notebook-mode.js';
+import {L} from './i18n.js';
 const url=process.env.SUPABASE_URL, key=process.env.SUPABASE_PUBLISHABLE_KEY;
-let client,user,revision=0,queue=Promise.resolve(),failed=false,pending=0,localKey,localRecord,visitor=false;
+let client,user,revision=0,queue=Promise.resolve(),failed=false,pending=0,localKey,localRecord,mode='account';
 function cache(record){localStorage.setItem(localKey,JSON.stringify(record));localRecord=record;}
 const status=text=>{const el=document.querySelector('#save-status');if(el)el.textContent=text;};
-// Mode visiteur : carnet de démonstration, aucun client Supabase créé, aucune écriture.
-function startVisitor(ids){
-  visitor=true;
+function banner(text,buttons){
+  const el=document.createElement('p');el.className='visitor-banner';
+  const span=document.createElement('span');span.textContent=text;el.append(span);
+  for(const [label,action] of buttons){const button=document.createElement('button');button.type='button';button.className='text-button';button.textContent=label;button.onclick=()=>action(el);el.append(button);}
+  document.querySelector('#main')?.before(el);
+}
+function topbarButton(label,action){
+  const button=document.createElement('button');button.type='button';button.className='settings-link';button.textContent=label;button.onclick=action;
+  document.querySelector('.topbar-right').append(button);
+}
+// Aucun client Supabase n'est créé dans ces deux modes.
+function openExample(ids){
   document.body.classList.add('is-visitor');
-  const banner=document.createElement('p');banner.className='visitor-banner';
-  const text=document.createElement('span');text.textContent='Mode visiteur : rien n’est enregistré';banner.append(text);
-  const signup=document.createElement('button');signup.type='button';signup.className='text-button';signup.textContent='Créer un compte';signup.onclick=leaveVisitor;
-  const leave=document.createElement('button');leave.type='button';leave.className='text-button';leave.textContent='Quitter';leave.onclick=leaveVisitor;
-  banner.append(signup,leave);document.querySelector('#main')?.before(banner);
-  status('Mode visiteur · rien n’est enregistré');
+  banner(L('Carnet d’exemple : ses séances sont inventées.','Example notebook: its workouts are made up.'),[[L('Commencer le mien','Start my own'),()=>startMode('guest')],[L('Quitter','Leave'),()=>leaveMode()]]);
+  status(L('Exemple · rien n’est enregistré','Example · nothing is saved'));
   return demoState(ids);
 }
-export const isVisitor=()=>visitor;
+function openWithoutAccount(ids){
+  const data=openGuest(ids);
+  if(guestNoticePending())banner(inAppBrowser()
+    ?L('Tu es dans le navigateur d’Instagram ou de Facebook. Ouvre cette page dans Safari ou Chrome pour retrouver tes séances plus tard.','You’re in the Instagram or Facebook browser. Open this page in Safari or Chrome to find your workouts again later.')
+    :L('Tes séances restent sur cet appareil, sans compte.','Your workouts stay on this device, no account needed.'),[['OK',el=>{dismissGuestNotice();el.remove();}]]);
+  topbarButton(L('Se connecter','Sign in'),leaveMode);
+  status(L('Sur cet appareil','On this device'));
+  return data;
+}
+export const accountMode=()=>mode;
+export const guestRecovery=()=>mode==='guest'?unreadableGuest():null;
 export async function connectAccount(ids){
-  if(visitorRequested())return startVisitor(ids);
+  mode=requestedMode();
+  if(mode==='example')return openExample(ids);
+  if(mode==='guest')return openWithoutAccount(ids);
   if(!url||!key)throw new Error('Configuration Supabase manquante. Voir DEPLOYMENT.md.');
   // Capture callback details before the SDK consumes and removes the URL tokens.
   const authUrl=new URL(location.href);
@@ -48,24 +67,29 @@ export async function connectAccount(ids){
     setInterval(()=>{if(localRecord?.dirty&&!pending&&navigator.onLine)saveAccount(localRecord.data);},15000);
     if(localRecord?.dirty)setTimeout(()=>saveAccount(data),0);
     gate.close();
-    const account=document.createElement('button');account.className='settings-link';account.textContent='Se déconnecter';account.onclick=async()=>{
-      await queue;if(failed&&!window.confirm('Certaines modifications ne sont pas synchronisées. Exporte ton carnet avant de quitter. Te déconnecter quand même ?'))return;
-      const {error}=await client.auth.signOut({scope:'local'});if(error)alert('Déconnexion impossible. Réessaie.');else location.reload();
-    };document.querySelector('.topbar-right').append(account);
+    topbarButton(L('Se déconnecter','Sign out'),async()=>{
+      await queue;if(failed&&!window.confirm(L('Certaines modifications ne sont pas synchronisées. Exporte ton carnet avant de quitter. Te déconnecter quand même ?','Some changes haven’t synced. Export your notebook before you leave. Sign out anyway?')))return;
+      const {error}=await client.auth.signOut({scope:'local'});if(error)alert(L('Déconnexion impossible. Réessaie.','Couldn’t sign out. Try again.'));else location.reload();
+    });
     if(!row&&localStorage.getItem(STORAGE_KEY)){
-      const notice=document.createElement('p');notice.className='storage-alert';notice.textContent='Un ancien carnet existe sur cet appareil. Pour le transférer, exporte-le depuis l’ancienne version puis utilise « Sauvegardes & réglages » → « Restaurer un fichier ». Aucun transfert automatique entre comptes.';document.querySelector('#main').before(notice);
+      const notice=document.createElement('p');notice.className='storage-alert';notice.textContent=L('Cet appareil garde aussi un carnet sans compte. Pour le mettre ici : déconnecte-toi, choisis « Commencer sans compte », exporte une sauvegarde dans les réglages, puis restaure ce fichier dans ton compte.','This device also has a notebook without an account. To move it here: sign out, choose “Start without an account”, export a backup in Settings, then restore that file in your account.');document.querySelector('#main').before(notice);
     }
     window.addEventListener('beforeunload',e=>{if(failed){e.preventDefault();e.returnValue='';}});
-    status(navigator.onLine?'Connecté · '+user.email:'Hors ligne · carnet enregistré sur ce téléphone');
+    status(navigator.onLine?L('Connecté · ','Signed in · ')+user.email:L('Hors ligne · carnet enregistré sur ce téléphone','Offline · saved on this phone'));
     return data;
   }catch(error){gate.close();throw error;}
 }
 export function saveAccount(data){
-  if(visitor){status('Mode visiteur · rien n’est enregistré');return true;}
+  if(mode==='example')return true;
+  if(mode==='guest'){
+    const saved=saveGuest(data);
+    status(saved?L('Enregistré sur cet appareil','Saved on this device'):L('Non enregistré','Not saved'));
+    return saved;
+  }
   const snapshot=structuredClone(data);
   try{cache({data:snapshot,revision,dirty:true});failed=false;}
-  catch{failed=true;status('Stockage local indisponible — garde cette page ouverte');return false;}
-  status('Enregistré sur ce téléphone');
+  catch{failed=true;status(L('Stockage local indisponible — garde cette page ouverte','Local storage unavailable: keep this page open'));return false;}
+  status(L('Enregistré sur ce téléphone','Saved on this phone'));
   if(pending||!navigator.onLine)return true;
   pending++;
   queue=(async()=>{
@@ -78,15 +102,15 @@ export function saveAccount(data){
           revision=remote.data.revision;
           cache({data:localRecord.data,revision,dirty:JSON.stringify(localRecord.data)!==JSON.stringify(sent)});continue;
         }
-        status('Conflit entre appareils — copie locale conservée');
-        const box=document.querySelector('#storage-alert');box.hidden=false;box.textContent='Le carnet a été modifié sur un autre appareil. Exporte cette copie depuis les réglages avant de résoudre le conflit. Aucune donnée distante écrasée.';return;
+        status(L('Conflit entre appareils — copie locale conservée','Conflict between devices: local copy kept'));
+        const box=document.querySelector('#storage-alert');box.hidden=false;box.textContent=L('Le carnet a été modifié sur un autre appareil. Exporte cette copie depuis les réglages avant de résoudre le conflit. Aucune donnée distante écrasée.','This notebook was changed on another device. Export this copy from Settings before you resolve the conflict. Nothing was overwritten in your account.');return;
       }
       const result=revision?await client.from('workout_notebooks').update({data:sent,revision:revision+1}).eq('user_id',user.id).eq('revision',revision).select('revision').maybeSingle():await client.from('workout_notebooks').insert({user_id:user.id,data:sent,revision:1}).select('revision').single();
       if(result.error||!result.data)throw new Error('Écriture à réessayer');
       revision=result.data.revision;
       cache({data:localRecord.data,revision,dirty:JSON.stringify(localRecord.data)!==JSON.stringify(sent)});
     }
-    status(localRecord.dirty?'Enregistré sur ce téléphone':'Synchronisé avec ton compte');
-  })().catch(()=>status('Enregistré sur ce téléphone · synchronisation à réessayer')).finally(()=>pending--);
+    status(localRecord.dirty?L('Enregistré sur ce téléphone','Saved on this phone'):L('Synchronisé avec ton compte','Synced with your account'));
+  })().catch(()=>status(L('Enregistré sur ce téléphone · synchronisation à réessayer','Saved on this phone · sync will retry'))).finally(()=>pending--);
   return true;
 }

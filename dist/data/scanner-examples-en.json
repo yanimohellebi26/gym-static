@@ -1,0 +1,67 @@
+{
+ "note": "English translation, written by hand, of the French answers recorded in scanner-examples.json.",
+ "presse": {
+  "alt": "Angled press",
+  "summary": "This is a 45-degree incline leg press. It trains the whole lower body (quads, glutes, hamstrings) without loading the spine too much.",
+  "setupTip": "Adjust the backrest until you’re comfortable, keep your lower back flat against the seat, and place your feet on the platform before you release the side safety handles.",
+  "exercises": {
+   "presse-cuisses": {"howTo": "Push the platform with your feet shoulder-width apart to release the safeties, then control the way down."},
+   "narrow-stance-leg-press": {"howTo": "Place your feet close together in the middle of the platform to work the outer thighs (quads) more."},
+   "calf-press-on-the-leg-press-machine": {"howTo": "Place only the balls of your feet on the bottom of the platform and extend your ankles."},
+   "presse-cuisses-unilaterale": {"name": "Single-Leg Leg Press", "howTo": "Work one leg at a time to even out strength differences and use your glutes more.", "steps": ["Place one foot on the platform (slightly towards the middle) and keep the other on the floor or on the safety frame.", "Carefully release the weight with both legs before you take one away.", "Lower the weight under control with the working leg, then push firmly back to the start."], "tip": "Keep your hips straight and don’t let them rotate when you work one leg."}
+  }
+ },
+ "barre-guidee": {
+  "alt": "Frame with a bar on rails",
+  "summary": "The Smith machine guides the bar along a fixed vertical path, which makes it a very versatile station for training the whole body.",
+  "setupTip": "Set the lower safety stops at the right height before you load the bar, so you can’t get stuck.",
+  "exercises": {
+   "smith-machine-squat": {"howTo": "Place the bar on your traps, move your feet slightly forward and bend your knees to go down, keeping your torso upright."},
+   "smith-single-leg-split-squat": {"howTo": "Put one foot on a bench behind you and the other in front, then lower yourself straight down along the guided path."},
+   "smith-machine-bench-press": {"howTo": "Lie on a flat bench under the bar and push it straight up, in line with the middle of your chest."},
+   "smith-machine-overhead-shoulder-press": {"howTo": "Sit on an upright bench under the bar and press it overhead along the guided path."}
+  }
+ },
+ "banc": {
+  "alt": "Flat bench and barbell",
+  "summary": "The classic bench press station builds strength and muscle in the chest, shoulders and triceps with an Olympic bar.",
+  "setupTip": "Set the hooks so your arms are almost straight when you unrack the bar, and make sure your feet are flat on the floor.",
+  "exercises": {
+   "developpe-couche-barre": {"howTo": "Lie on the bench, take a medium grip and lower the bar under control to your chest before you push it back up."},
+   "wide-grip-barbell-bench-press": {"howTo": "Take a very wide grip to put the emphasis on the outer chest."},
+   "close-grip-barbell-bench-press": {"howTo": "Hold the bar with your hands shoulder-width apart to work mainly the triceps."},
+   "barbell-guillotine-bench-press": {"howTo": "Lower the bar under control towards your upper chest or the base of your neck, with your elbows out."}
+  }
+ },
+ "abducteurs": {
+  "alt": "Seat with side pads",
+  "summary": "This two-in-one machine works the inner thighs (adductors) or the outer hips and glutes (abductors), thanks to pads that rotate.",
+  "setupTip": "Set the start angle with the yellow pin at the base of the seat, for a full but comfortable range, and turn the pads for the exercise you want to do.",
+  "exercises": {
+   "thigh-adductor": {"howTo": "Sit down, place the inside of your knees against the pads and bring your legs together."},
+   "thigh-abductor": {"howTo": "Sit down, place the outside of your knees against the pads and push outwards."},
+   "machine-abducteur-buste-penche": {"name": "Leaning Forward Seated Hip Abduction", "howTo": "Do the usual abduction movement while leaning forward, to work the upper glutes more.", "steps": ["Sit in the abduction position, with the pads together at the start.", "Lean forward about 45 degrees, keeping your back flat.", "Push your knees outwards fast but under control, then resist on the way back."], "tip": "You can hold the frame lightly in front of you to keep your torso steady."}
+  }
+ },
+ "lombaires": {
+  "alt": "Bench with thigh pads",
+  "summary": "The 45-degree hyperextension bench strengthens the back of the body: mainly the lower back, glutes and hamstrings.",
+  "setupTip": "Set the top pad just below the crease of your hips, so you can bend fully without blocking your pelvis.",
+  "exercises": {
+   "hyperextensions-back-extensions": {"howTo": "Do controlled back extensions on the angled bench to strengthen your lower back."},
+   "hyperextension-focus-fessiers": {"name": "Glute-Focused Hyperextension", "howTo": "Round your upper back slightly and turn your feet out to isolate the glutes.", "steps": ["Set the pad a little lower than usual and turn your feet out 45 degrees.", "Round your upper back slightly and lower your torso to stretch your glutes.", "Come back up by pushing your hips into the pad and squeezing your glutes."], "tip": "Keep your upper back slightly rounded all the way, so your glutes work more than your lower back."},
+   "hyperextension-laterale-obliques": {"name": "Side Bend on Hyperextension Bench", "howTo": "Stand sideways on the bench and bend to the side to work your waist.", "steps": ["Stand sideways on the bench, one hip against the pad, feet stacked or one in front of the other.", "Lower your torso sideways towards the floor under control.", "Come back up by contracting your upper oblique until you’re just past straight."], "tip": "Move only sideways, without turning your torso forwards or backwards."}
+  }
+ },
+ "poulies": {
+  "alt": "Double cable station",
+  "summary": "This station combines a Smith machine (guided bar) with a dual adjustable pulley and a pull-up bar on top. You can train the whole body on it.",
+  "setupTip": "For the guided bar, set the safety hooks at chest or hip height depending on the exercise. For the cables, use the side pins to set both carriages at the same height.",
+  "exercises": {
+   "smith-machine-squat": {"howTo": "Stand under the guided bar with it on your traps, turn your wrists slightly to unlock it, then squat down."},
+   "smith-machine-bench-press": {"howTo": "Lie on a flat bench under the guided bar, line it up with your chest, then push to unrack it."},
+   "cable-crossover": {"howTo": "Set the pulleys high, take the handles and step forward to keep constant tension on your chest."},
+   "triceps-corde": {"howTo": "Attach a rope to the high pulley, hold it with both hands and keep your elbows locked at your sides."}
+  }
+ }
+}

@@ -1,3 +1,4 @@
+import {L} from './i18n.js';
 export const STORAGE_KEY = 'serie.workouts.v1';
 export const uid = () => globalThis.crypto.randomUUID();
 export const today = () => {
@@ -119,17 +120,17 @@ export function matchRecognizedExercises(aiResult, catalog) {
         essential: false,
         isCustom: true,
         isPrimary: !!item.isPrimary,
-        machineHowTo: String(item.machineHowTo || item.tip || 'Règle la machine à ta morphologie avant de commencer.').slice(0, 300),
+        machineHowTo: String(item.machineHowTo || item.tip || L('Règle la machine à ta morphologie avant de commencer.','Adjust the machine to your size before you start.')).slice(0, 300),
         images: ['./assets/favicon.svg', './assets/favicon.svg'],
         imageLabels: ['Position de départ', 'Mouvement'],
         steps: Array.isArray(item.steps) && item.steps.length >= 3
           ? item.steps.slice(0, 4).map(s => String(s).slice(0, 300))
           : [
-              'Règle le siège et les appuis de la machine selon ta morphologie.',
-              'Exécute le mouvement avec contrôle sur toute l’amplitude.',
-              'Reviens lentement à la position initiale sans reposer brusquement la charge.'
+              L('Règle le siège et les appuis de la machine selon ta morphologie.','Adjust the seat and pads to your size.'),
+              L('Exécute le mouvement avec contrôle sur toute l’amplitude.','Do the movement under control, through the full range.'),
+              L('Reviens lentement à la position initiale sans reposer brusquement la charge.','Go back slowly to the start without dropping the weight.')
             ],
-        tip: String(item.tip || 'Conserve un mouvement fluide et note le réglage de la machine dans ta séance.').slice(0, 300),
+        tip: String(item.tip || L('Conserve un mouvement fluide et note le réglage de la machine dans ta séance.','Keep the movement smooth and note the machine setting in your workout.')).slice(0, 300),
         videoUrl: 'https://www.muscleandstrength.com/exercises',
         sourceUrl: 'https://github.com/yuhonas/free-exercise-db',
         sourceName: 'Exercice personnalisé (IA)'
