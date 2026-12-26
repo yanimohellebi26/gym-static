@@ -121,6 +121,31 @@ Au développé couché, le nouveau compteur fait moins bien : la répétition co
 
 Le protocole est dans le commit `b2a15f8`, le compteur figé dans `82f7b98`, la mesure sur les parties `test` après. Le réglage a porté sur 469 vidéos RepCount et 310 séries MM-Fit (erreur moyenne 3,52 et 0,62 ; 0,39 répétition fantôme). La partie `valid` de RepCount (80 vidéos) a servi une fois de contrôle avant de figer.
 
+## Deuxième version : protocole, fixé le 26 décembre 2026 avant toute mesure sur des données neuves
+
+La partie `test` ci-dessus a servi à décider de la première version. Elle ne peut plus trancher pour la suivante.
+
+**Ce qui change dans le compteur**, réglé sur les parties `train` seulement :
+
+- la posture est vérifiée à chaque répétition : buste penché au rowing haltère ou barre, coude au-dessus de l'épaule au triceps, poignet au-dessus de l'épaule au développé, poignet qui part du bas au curl ;
+- pompes, squats, fentes, tractions, développé couché et élévations frontales sont suivis par l'angle et par la hauteur du corps ou des mains dans l'image ; le compte retenu est la médiane de ces signaux ;
+- un grand déplacement avant la série, comme se mettre au sol, ne bloque plus le compte.
+
+**Choix du modèle.** `pose_landmarker_lite` (5,8 Mo, celui de l'application) et `pose_landmarker_full` (9,4 Mo) sont comparés sur `train`. Le compteur et le modèle sont figés dans un commit avant la mesure.
+
+**Données jamais utilisées :**
+
+- **UCFRep**, développé couché et squat au poids du corps (vidéos UCF101, bornes de répétitions annotées par les auteurs d'UCFRep). Aucune licence claire : mesure locale, rien n'est redistribué. Le compte attendu est le nombre de bornes moins une. Le tirage du bootstrap se fait par groupe UCF101, car un groupe montre la même scène ;
+- **de nouveaux extraits de repos** de 30 s, pris dans les huit séances MM-Fit de test, hors des extraits déjà mesurés.
+
+**L'application peut changer de compteur** si les trois conditions sont remplies :
+
+1. sur UCFRep, l'intervalle à 95 % de la différence d'erreur avec l'algorithme actuel est entièrement sous zéro ;
+2. sur UCFRep, la part à ±1 ne recule pour aucun des deux exercices ;
+3. sur les nouveaux repos, au plus 0,5 répétition fantôme par extrait de 30 s.
+
+Les parties `test` et `valid` sont remesurées et publiées comme contrôle, sans compter dans la décision. Limite connue d'avance : UCFRep ne contient ni pompes, ni tractions, ni rowing. Pour ces exercices, aucune série neuve ne confirme le réglage.
+
 ## Refaire la mesure
 
 L'extraction a tourné sur un serveur, sur processeur seulement. Les vidéos restent hors du dépôt.

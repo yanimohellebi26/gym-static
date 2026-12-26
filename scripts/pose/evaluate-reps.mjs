@@ -1,6 +1,7 @@
 // Compare le comptage de l'application (dist/pose-analysis.js) au comptage par pics et creux.
 //   node scripts/pose/evaluate-reps.mjs reglage <dossier RepCount> <dossier MM-Fit>   (partie « train » seulement)
 //   node scripts/pose/evaluate-reps.mjs test <dossier RepCount> <dossier MM-Fit> [sortie.json]
+//   node scripts/pose/evaluate-reps.mjs neuf <dossier des repères> [sortie.json]   (UCFRep et nouveaux repos)
 //   node scripts/pose/evaluate-reps.mjs clips        (six clips de docs/POSE-VIDEO-VALIDATION.md)
 // Les dossiers viennent de extract_landmarks.py. Un seul jeu de paramètres pour tous les exercices : DEFAULTS.
 import fs from 'node:fs/promises';
@@ -49,7 +50,7 @@ async function load(dir,split){
   const next=new Map(videos.filter(v=>!v.rest).map(v=>[v.name,v.exerciseId]));
   return {sets:videos.filter(v=>!v.rest).map(perSide),rest:videos.filter(v=>v.rest&&next.has(v.name)).map(v=>({...v,exerciseId:next.get(v.name)}))};
 }
-const peaks=(v,params)=>countReps(v.frames,getPoseProfile({id:v.exerciseId}),{...v,...params});
+const peaks=(v,params)=>countReps(v.frames,getPoseProfile({id:v.exerciseId}),{width:v.width,height:v.height,exerciseId:v.exerciseId,...params});
 const compare=(v,params)=>({name:v.name,group:v.dataset==='MM-Fit'?v.name.slice(0,3):undefined,exerciseId:v.exerciseId,count:v.count??0,
   ...currentCount(v.frames,v.exerciseId,v),peaks:peaks(v,params)});
 const restRate=(rows,key)=>rows.length?+mean(rows.map(r=>r[key])).toFixed(2):null;
@@ -84,6 +85,18 @@ async function test(dirs,out='docs/rep-counting-evaluation.json'){
   await fs.writeFile(out,JSON.stringify(report,null,1)+'\n');
   console.log(JSON.stringify(report,(k,v)=>k==='failures'?v.length:v,1));
 }
+// Données jamais utilisées pour régler ni pour décider avant : UCFRep et les nouveaux repos des séances MM-Fit de test.
+async function fresh(dir,out='docs/rep-counting-evaluation-2.json'){
+  const read=async test=>Promise.all((await fs.readdir(dir)).filter(f=>test.test(f)).sort().map(async f=>JSON.parse(await fs.readFile(path.join(dir,f),'utf8'))));
+  // Bornes de répétitions : n bornes pour n - 1 répétitions. Un groupe UCF101 (g01…) montre la même scène.
+  const rows=(await read(/^ucf-/)).map(v=>({...compare({...v,count:v.marks.length-1}),group:v.exerciseId+v.name.match(/_g\d+/)[0]}));
+  const next=new Map((await read(/^mm-test-w\d+-\d+\.json$/)).map(v=>[v.name,v.exerciseId]));
+  const rest=(await read(/^mm-test-.*-neuf\d+\.json$/)).filter(v=>next.has(v.name)).map(v=>compare({...v,exerciseId:next.get(v.name)}));
+  const falseReps={};for(const r of rest){const f=falseReps[r.exerciseId]??={n:0,current:0,peaks:0};f.n++;f.current+=r.current;f.peaks+=r.peaks;}
+  const report={date:new Date().toISOString().slice(0,10),params:DEFAULTS,...summarize(rows,rest),falseReps,rows};
+  await fs.writeFile(out,JSON.stringify(report,null,1)+'\n');
+  console.log(JSON.stringify(report,(k,v)=>k==='rows'?v.length:v,1));
+}
 
 async function clips(){
   // Comptes visuels du 6 novembre 2026. « ≥ 1 » : un cycle complet au milieu, bords du clip non notés.
@@ -92,7 +105,7 @@ async function clips(){
   for(const [clip,seen] of Object.entries(truth)){
     const d=JSON.parse(await fs.readFile(`artifacts/pose-real/fixed-chrome-${clip}.json`,'utf8')),size={width:d.frames[0].width,height:d.frames[0].height};
     const frames=d.frames.map(f=>({t:f.time*1000,landmarks:f.landmarks})).filter((f,i,a)=>!i||f.t>a[i-1].t);
-    const next=countReps(frames,getPoseProfile({id:d.exerciseId}),size);
+    const next=countReps(frames,getPoseProfile({id:d.exerciseId}),{...size,exerciseId:d.exerciseId});
     console.log([clip,d.exerciseId,seen,currentCount(frames,d.exerciseId,size).current,next].join(' | '));
   }
 }
@@ -102,6 +115,7 @@ if(import.meta.url===pathToFileURL(process.argv[1]||'').href){
   await loadOld();
   if(command==='reglage'&&args[1])await tune(args.slice(0,2));
   else if(command==='test'&&args[1])await test(args.slice(0,2),args[2]);
+  else if(command==='neuf'&&args[0])await fresh(args[0],args[1]);
   else if(command==='clips')await clips();
-  else throw new Error('Usage : evaluate-reps.mjs reglage|test <RepCount> <MM-Fit> [sortie.json] | clips');
+  else throw new Error('Usage : evaluate-reps.mjs reglage|test <RepCount> <MM-Fit> [sortie.json] | neuf <dossier> [sortie.json] | clips');
 }
