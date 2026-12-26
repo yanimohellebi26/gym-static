@@ -5,14 +5,23 @@
 // Les dossiers viennent de extract_landmarks.py. Un seul jeu de paramètres pour tous les exercices : DEFAULTS.
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import {pathToFileURL} from 'node:url';
-import {createPoseTracker,evaluatePoseFrame,getPoseProfile} from '../../dist/pose-analysis.js';
+import {fileURLToPath,pathToFileURL} from 'node:url';
+import {execFileSync} from 'node:child_process';
+import {getPoseProfile} from '../../dist/pose-analysis.js';
 import {countReps,DEFAULTS} from './rep-counter.mjs';
 
-export function currentCount(frames,exerciseId,{width,height}){
-  const tracker=createPoseTracker({id:exerciseId});
+// Ancien algorithme, à seuils fixes : tel qu'il était en production le 26 décembre 2026.
+const OLD='084fd34';
+let old;
+async function loadOld(){
+  const source=execFileSync('git',['show',`${OLD}:dist/pose-analysis.js`],{encoding:'utf8',cwd:path.dirname(fileURLToPath(import.meta.url))})
+    .replace("import {L} from './i18n.js';",'const L=text=>text;');
+  old=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+}
+function currentCount(frames,exerciseId,{width,height}){
+  const tracker=old.createPoseTracker({id:exerciseId});
   // L'application n'accepte que des temps strictement croissants.
-  for(const {t,landmarks} of frames)evaluatePoseFrame(landmarks,tracker,{timestamp:t,width,height});
+  for(const {t,landmarks} of frames)old.evaluatePoseFrame(landmarks,tracker,{timestamp:t,width,height});
   return tracker.reps;
 }
 const mean=l=>l.reduce((a,b)=>a+b,0)/l.length;
@@ -30,14 +39,16 @@ export function pairedInterval(rows,draws=2000){
   const means=Array.from({length:draws},()=>mean(list.flatMap(()=>list[Math.floor(random()*list.length)]))).sort((a,b)=>a-b);
   return [means[Math.floor(draws*.025)],means[Math.floor(draws*.975)]].map(v=>+v.toFixed(2));
 }
+// MM-Fit compte les curls alternés des deux bras ensemble ; l'application compte ceux d'un bras.
+const perSide=v=>v.dataset==='MM-Fit'&&v.exerciseId==='curl-alterne'?{...v,count:v.count/2}:v;
 async function load(dir,split){
   const files=(await fs.readdir(dir)).filter(f=>f.startsWith(split)&&f.endsWith('.json')).sort();
   const videos=await Promise.all(files.map(async f=>JSON.parse(await fs.readFile(path.join(dir,f),'utf8'))));
   // Un extrait de repos est analysé avec l'exercice de la série qui le suit.
   const next=new Map(videos.filter(v=>!v.rest).map(v=>[v.name,v.exerciseId]));
-  return {sets:videos.filter(v=>!v.rest),rest:videos.filter(v=>v.rest&&next.has(v.name)).map(v=>({...v,exerciseId:next.get(v.name)}))};
+  return {sets:videos.filter(v=>!v.rest).map(perSide),rest:videos.filter(v=>v.rest&&next.has(v.name)).map(v=>({...v,exerciseId:next.get(v.name)}))};
 }
-const peaks=(v,params)=>countReps(v.frames,getPoseProfile({id:v.exerciseId}),{...v,...params}).reps;
+const peaks=(v,params)=>countReps(v.frames,getPoseProfile({id:v.exerciseId}),{...v,...params});
 const compare=(v,params)=>({name:v.name,group:v.dataset==='MM-Fit'?v.name.slice(0,3):undefined,exerciseId:v.exerciseId,count:v.count??0,
   current:currentCount(v.frames,v.exerciseId,v),peaks:peaks(v,params)});
 const restRate=(rows,key)=>rows.length?+mean(rows.map(r=>r[key])).toFixed(2):null;
@@ -49,20 +60,20 @@ export function summarize(sets,rest=[]){
     // Règle fixée avant la mesure, voir docs/REP-COUNTING.md.
     clearGain:difference[1]<0&&Object.values(by).every(l=>score(l,'peaks').withinOne>=score(l,'current').withinOne)&&(falseReps.peaks??0)<=.5};
 }
+// Résultats sur la partie de réglage, puis l'effet de chaque paramètre changé seul.
 async function tune(dirs){
   const data=await Promise.all(dirs.map(d=>load(d,'train')));
-  const {maxRepMs,maxGapMs,...base}=DEFAULTS;
-  // Erreur moyenne des deux jeux à poids égal, plus les répétitions fantômes au repos.
-  const cost=params=>mean(data.map(({sets})=>mean(sets.map(v=>Math.abs(peaks(v,params)-v.count)))))+mean(data.flatMap(d=>d.rest).map(v=>peaks(v,params)));
-  const results=[base,...grid()].map(params=>({cost:+cost(params).toFixed(3),params})).sort((a,b)=>a.cost-b.cost);
-  console.log('DEFAULTS',cost(base).toFixed(3));for(const r of results.slice(0,8))console.log(r.cost,JSON.stringify(r.params));
-  for(const {sets,rest} of data)console.log(JSON.stringify(summarize(sets.map(v=>compare(v,results[0].params)),rest.map(v=>compare(v,results[0].params))),null,1));
+  for(const {sets,rest} of data)console.log(JSON.stringify(summarize(sets.map(v=>compare(v)),rest.map(v=>compare(v))),null,1));
+  const variants={minRange:[.4,.6],adapt:[.4,.6],returnRatio:[.5,.7],tauMs:[50,150],minVisibility:[.2,.5],minRepMs:[300,600],similar:[.65,.85],pauseMs:[4000,8000]};
+  console.log('paramètre | erreur moyenne par jeu | répétitions fantômes par 30 s de repos');
+  for(const params of [{},...Object.entries(variants).flatMap(([k,l])=>l.map(v=>({[k]:v})))])
+    console.log([JSON.stringify(params),data.map(({sets})=>mean(sets.map(v=>Math.abs(peaks(v,params)-v.count))).toFixed(2)).join(' / '),mean(data.flatMap(d=>d.rest).map(v=>peaks(v,params))).toFixed(2)].join(' | '));
 }
 async function test(dirs,out='docs/rep-counting-evaluation.json'){
   const report={date:new Date().toISOString().slice(0,10),params:DEFAULTS,datasets:{}};
   for(const dir of dirs){
-    const {sets,rest}=await load(dir,'test'),rows=sets.map(v=>compare(v,DEFAULTS));
-    report.datasets[sets[0].dataset]={...summarize(rows,rest.map(v=>compare(v,DEFAULTS))),
+    const {sets,rest}=await load(dir,'test'),rows=sets.map(v=>compare(v));
+    report.datasets[sets[0].dataset]={...summarize(rows,rest.map(v=>compare(v))),
       failures:rows.filter(r=>Math.abs(r.peaks-r.count)>1).sort((a,b)=>Math.abs(b.peaks-b.count)-Math.abs(a.peaks-a.count))};
   }
   report.clearGain=Object.values(report.datasets).every(d=>d.clearGain);
@@ -73,17 +84,18 @@ async function test(dirs,out='docs/rep-counting-evaluation.json'){
 async function clips(){
   // Comptes visuels du 6 novembre 2026. « ≥ 1 » : un cycle complet au milieu, bords du clip non notés.
   const truth={squat:'2','squat-side':'2',pushups:'3','bench-side':'≥ 1',shoulder:'≥ 1',curl:'non noté'};
-  console.log('clip | exercice | vérité visuelle | actuel | pics et creux | images mesurées');
+  console.log('clip | exercice | vérité visuelle | actuel | pics et creux');
   for(const [clip,seen] of Object.entries(truth)){
     const d=JSON.parse(await fs.readFile(`artifacts/pose-real/fixed-chrome-${clip}.json`,'utf8')),size={width:d.frames[0].width,height:d.frames[0].height};
     const frames=d.frames.map(f=>({t:f.time*1000,landmarks:f.landmarks})).filter((f,i,a)=>!i||f.t>a[i-1].t);
-    const next=countReps(frames,getPoseProfile({id:d.exerciseId}),{...size,...DEFAULTS});
-    console.log([clip,d.exerciseId,seen,currentCount(frames,d.exerciseId,size),next.reps,Math.round(next.measured*100)+' %'].join(' | '));
+    const next=countReps(frames,getPoseProfile({id:d.exerciseId}),size);
+    console.log([clip,d.exerciseId,seen,currentCount(frames,d.exerciseId,size),next].join(' | '));
   }
 }
 
 if(import.meta.url===pathToFileURL(process.argv[1]||'').href){
   const [command,...args]=process.argv.slice(2);
+  await loadOld();
   if(command==='reglage'&&args[1])await tune(args.slice(0,2));
   else if(command==='test'&&args[1])await test(args.slice(0,2),args[2]);
   else if(command==='clips')await clips();
