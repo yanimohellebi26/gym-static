@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {calculateAngle,createPoseTracker,evaluatePoseFrame,getPoseProfile,resetPoseTracking} from '../dist/pose-analysis.js';
+import {calculateAngle,canCountReps,createPoseTracker,evaluatePoseFrame,getPoseProfile,resetPoseTracking} from '../dist/pose-analysis.js';
 
 // Project a known joint angle into camera coordinates. Distinct tests exercise
 // temporal behavior, confidence, framing and view, not just a formula mirror.
@@ -34,24 +34,27 @@ test('angles use pixel proportions, reject degenerate joints, and remain finite'
   const portrait=feed(createPoseTracker({id:'squat-barre'}),110,12,{width:720,height:1280});
   assert.equal(wide.angle,110);assert.equal(portrait.angle,110);
 });
-test('a rep requires a stable start, full excursion and return; holding or starting at the bottom never counts',()=>{
-  const t=createPoseTracker({id:'squat-barre'});
+test('a rep requires a full excursion and return; holding or starting at the bottom never counts',()=>{
+  // Leg press: only the knee moves, like the fixture. The first two reps are counted together.
+  const t=createPoseTracker({id:'presse-cuisses'});
   assert.equal(feed(t,90).reps,0);
   assert.equal(feed(t,175).reps,0);
   assert.equal(feed(t,130).reps,0);
   assert.equal(feed(t,175).reps,0);
   assert.equal(feed(t,90).phase,'target');
   assert.equal(feed(t,90,20).reps,0);
-  assert.equal(feed(t,175).reps,1);
-  assert.equal(feed(t,175,20).reps,1);
+  assert.equal(feed(t,175).reps,0);
+  assert.equal(feed(t,175,20).reps,0);
   feed(t,90);assert.equal(feed(t,175).reps,2);
+  feed(t,90);assert.equal(feed(t,175).reps,3);
 });
 test('a clip that starts moving during calibration retains its initial standing position',()=>{
-  const t=createPoseTracker({id:'squat-barre'});
+  const t=createPoseTracker({id:'presse-cuisses'});
   const first=feed(t,175,4);
   assert.equal(first.phase,'calibrating');
   feed(t,90,12);
-  assert.equal(feed(t,175,10).reps,1);
+  feed(t,175,10);feed(t,90,12);
+  assert.equal(feed(t,175,10).reps,2);
 });
 test('low visibility, missing joints, lost tracking and camera cuts never validate a rep',()=>{
   const t=createPoseTracker({id:'squat-barre'});
@@ -67,17 +70,18 @@ test('low visibility, missing joints, lost tracking and camera cuts never valida
   assert.equal(feed(t,175).reps,0);
 });
 test('jitter, a single bad frame, and a partial cycle cannot increment the counter',()=>{
-  const t=createPoseTracker({id:'curl-barre'});
+  const t=createPoseTracker({id:'machine-bicep-curl'});
   feed(t,175);
   for(let i=0;i<20;i++){feed(t,60,1);feed(t,175,1);}
   assert.equal(t.reps,0);
-  feed(t,175);feed(t,60);feed(t,175);
-  assert.equal(t.reps,1);
+  t.testTime+=8000;
+  for(let i=0;i<2;i++){feed(t,175);feed(t,40);}feed(t,175);
+  assert.equal(t.reps,2);
 });
 test('leg extension counts flexed → extended → flexed; leg curl uses the opposite cycle',()=>{
   const ext=createPoseTracker({id:'leg-extension'}),curl=createPoseTracker({id:'leg-curl-couche'});
-  feed(ext,90);feed(ext,175);assert.equal(feed(ext,90).reps,1);
-  feed(curl,175);feed(curl,70);assert.equal(feed(curl,175).reps,1);
+  for(let i=0;i<2;i++){feed(ext,90);feed(ext,175);}assert.equal(feed(ext,90).reps,2);
+  for(let i=0;i<2;i++){feed(curl,175);feed(curl,70);}assert.equal(feed(curl,175).reps,2);
 });
 test('a side cannot silently change during a cycle; reset clears calibration and counters',()=>{
   const t=createPoseTracker({id:'curl-barre'});feed(t,175);feed(t,60);
@@ -114,4 +118,25 @@ test('a persistent upper-arm drift gets a correction, but a single noisy frame d
   for(let i=0;i<8;i++)ev=evaluatePoseFrame(moved,t,{width:640,height:480,timestamp:t.testTime+=100});
   assert.equal(ev.status,'warn');assert.match(ev.feedback,/haut du bras/);
   assert.ok(ev.segments.some(s=>!s.ok));assert.equal(ev.formScore,null);
+});
+test('reps still count when the view is refused for form, and each new count is spoken once',()=>{
+  const t=createPoseTracker({id:'presse-cuisses'}),spoken=[];let last;
+  for(const angle of [175,90,175,90,175])for(let i=0;i<10;i++){
+    const pts=pose(angle);pts[11].x=.2;pts[12].x=.6;
+    last=evaluatePoseFrame(pts,t,{width:640,height:480,timestamp:t.testTime=(t.testTime??-100)+100});
+    if(last.voiceAlert)spoken.push(last.voiceAlert);
+  }
+  assert.equal(last.detected,false);assert.equal(last.reps,2);assert.deepEqual(spoken,['2']);
+  resetPoseTracking(t,true);
+  assert.equal(evaluatePoseFrame(null,t,{timestamp:t.testTime+100}).reps,0);
+});
+test('no count on the bench, where the model loses the person lying down',()=>{
+  for(const id of ['developpe-couche-barre','machine-bench-press','triceps-couche']){
+    assert.equal(canCountReps({id}),false);
+    const t=createPoseTracker({id});
+    for(let i=0;i<3;i++){feed(t,175);feed(t,60);}
+    assert.equal(feed(t,175).reps,0);
+  }
+  for(const id of ['pompes','squat-barre','tractions'])assert.equal(canCountReps({id}),true);
+  assert.equal(canCountReps({id:'crunch'}),false);
 });

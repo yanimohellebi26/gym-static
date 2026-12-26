@@ -204,4 +204,7 @@ node scripts/pose/evaluate-reps.mjs neuf artifacts/v2_lite
 - Analyse à 10 images par seconde. Sur la partie de réglage, l'erreur du nouveau compteur reste proche à 5 images par seconde (3,60 et 0,55), mais les répétitions fantômes montent à 0,58.
 - Aucun essai sur un vrai téléphone, ni dans une salle. Les vidéos ne suivent pas les consignes de cadrage de l'application, ce qui pénalise l'algorithme actuel (tableau ci-dessus).
 - Sur les huit séances MM-Fit de test, cinq montrent des personnes absentes du réglage et trois des personnes déjà vues, selon la répartition des auteurs.
+- Le lissage retarde le contrôle de posture d'environ deux images. Sur les vidéos mesurées, cela ne coûte rien de visible ; un mouvement très brusque pourrait être refusé.
+- Deuxième version, sur la partie de réglage et hors développé couché : le compte reste stable de 10 à 3 images par seconde (RepCount 67 % puis 66 % à ±1, MM-Fit 98 % puis 97 %). Il se dégrade à 2 images par seconde et ne vaut plus rien en dessous.
+- Trois clips réels rejoués dans l'application avec le vrai modèle donnent le compte visuel : 2 et 2 au squat, 3 aux pompes. Au développé épaules, une répétition isolée n'est toujours pas comptée. Aucun essai sur Safari ni sur un vrai téléphone.
 - Onze exercices sont mesurés. Les autres mouvements suivis par le coach ne le sont pas.

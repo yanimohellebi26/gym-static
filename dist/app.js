@@ -9,7 +9,7 @@ import {weekActivity,nextRoutine,sessionCompletion} from './dashboard.js';
 import {STORAGE_KEY,uid,today,emptyState,newSet,newSession,completedSets,numberValue,validSet,lastPerformance,progression,carryWeight,duplicateSession,startTimer,remainingSeconds,pauseTimer,resumeTimer,parseBackup,makeBackup,loadState,normalizeText,buildMachineCatalogIndex,matchRecognizedExercises,validateCustomExercise,BUILTIN_PROGRAMS,sessionFromRoutine,validateProgram,GYM_PROFILES,getGymProfile,getGymMachineLabel,adaptProgramForGym,encodeShareCode,decodeShareCode} from './domain.js';
 import {startPoseCoach,stopPoseCoach,setPoseCoachVoice,resetPoseCoachCounter,poseCoachErrorMessage} from './pose-coach.js';
 
-import {getPoseProfile} from './pose-analysis.js';
+import {canCountReps,getPoseProfile} from './pose-analysis.js';
 
 const GEMINI_KEY_STORAGE = 'serie.gemini_api_key.v1';
 
@@ -1065,7 +1065,7 @@ function poseCoachModalMarkup(ex){
     </div>
     <div id="pose-feedback-bar" class="pose-feedback-bar neutral" role="status">${L('Le suivi attend le démarrage.','Tracking hasn’t started.')} ${esc(profile.cue)}</div>
     <div class="pose-metrics-grid">
-      <div class="pose-metric-box"><small>${L('Répétitions détectées','Reps detected')}</small><strong id="pose-reps">0</strong><span>${L('Cycle complet, aller + retour','Full rep, out and back')}</span></div>
+      <div class="pose-metric-box"><small>${L('Répétitions détectées','Reps detected')}</small><strong id="pose-reps">${canCountReps(ex)?'0':'—'}</strong><span>${canCountReps(ex)?L('Le compte s’affiche à partir de 2','The count shows from rep 2'):L('Au banc, compte toi-même','On the bench, count yourself')}</span></div>
       <div class="pose-metric-box"><small>${L('Angle observé','Measured angle')}</small><strong id="pose-angle">—</strong><span id="pose-phase">${L('En attente','Waiting')}</span></div>
     </div>
     <div class="pose-range"><div><span>${L('Progression du mouvement','Range of motion')}</span><strong id="pose-rom-text">—</strong></div><div class="pose-rom-bar"><span id="pose-rom-fill" style="width:0%"></span></div></div>
@@ -1077,7 +1077,7 @@ function poseCoachModalMarkup(ex){
 function updatePoseCoachHud(ev){
   if(modalKind!=='pose-coach')return;
   poseCoachState.reps=ev.reps;
-  const repsEl=$('#pose-reps');if(repsEl)repsEl.textContent=String(ev.reps);
+  const repsEl=$('#pose-reps');if(repsEl)repsEl.textContent=canCountReps(byId.get(poseCoachState.exerciseId))?String(ev.reps):'—';
   const angleEl=$('#pose-angle');if(angleEl)angleEl.textContent=ev.detected?`${ev.angle}°`:'—';
   const romFill=$('#pose-rom-fill');if(romFill)romFill.style.width=`${ev.romPercent??0}%`;
   const romText=$('#pose-rom-text');if(romText)romText.textContent=ev.romPercent===null?'—':`${ev.romPercent}%`;
@@ -1132,7 +1132,7 @@ function openPoseCoachModal(exerciseId,entryId=null,videoFile=null){
   const supported=getPoseProfile(ex).supported;
   openModal(
     L(`Coach mouvement : ${esc(ex.name)}`,`Form coach: ${esc(ex.name)}`),poseCoachModalMarkup(ex),
-    `<button class="button ghost" data-action="exercise" data-id="${esc(ex.id)}">${L('Retour à l’exercice','Back to the exercise')}</button>${entryId&&supported?`<button class="button primary" id="pose-save-reps-btn" data-action="pose-save-set" disabled>${L('Reporter 0 rép. dans ma série','Add 0 reps to my set')}</button>`:!entryId?`<button class="button primary" data-action="quick-add" data-id="${esc(ex.id)}">${icon('plus')}${L('Ajouter à ma séance','Add to my workout')}</button>`:''}`,
+    `<button class="button ghost" data-action="exercise" data-id="${esc(ex.id)}">${L('Retour à l’exercice','Back to the exercise')}</button>${entryId&&supported&&canCountReps(ex)?`<button class="button primary" id="pose-save-reps-btn" data-action="pose-save-set" disabled>${L('Reporter 0 rép. dans ma série','Add 0 reps to my set')}</button>`:!entryId?`<button class="button primary" data-action="quick-add" data-id="${esc(ex.id)}">${icon('plus')}${L('Ajouter à ma séance','Add to my workout')}</button>`:''}`,
     'TON MOUVEMENT EN DIRECT','pose-coach'
   );
   if(videoFile&&supported)launchPoseCoachStream();

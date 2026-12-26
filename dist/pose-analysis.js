@@ -1,4 +1,5 @@
 import {L} from './i18n.js';
+import {createRepCounter} from './rep-counter.js';
 // Exercise-specific, visible-joint measurements. These are movement heuristics,
 // not a learned assessment of lifting technique or a medical safety score.
 const profile = (label, joint, start, target, view, setup, cue) => ({
@@ -63,8 +64,14 @@ export function calculateAngle(a, b, c) {
   return Math.acos(Math.max(-1,Math.min(1,u.reduce((s,n,i)=>s+n*v[i],0)/lengths)))*180/Math.PI;
 }
 
+// Au banc, le modèle perd la personne allongée ou suit quelqu'un debout à côté : aucun compte fiable (docs/REP-COUNTING.md).
+const NO_COUNT = new Set(['bench_press','lying_triceps']);
+export const canCountReps = ex => { const p=getPoseProfile(ex); return p.supported && !NO_COUNT.has(p.pattern); };
+
 export function createPoseTracker(ex) {
-  return {profile:getPoseProfile(ex), pattern:classifyExerciseMovement(ex), reps:0,
+  const profile=getPoseProfile(ex);
+  const newCounter=()=>canCountReps(ex) ? createRepCounter(profile,{exerciseId:ex.id}) : null;
+  return {profile, pattern:profile.pattern, reps:0, newCounter, counter:newCounter(),
     phase:'waiting', side:null, smoothedAngle:null, lastTimestamp:null,
     stableSince:null, candidate:null, candidateSince:0, cycleStarted:0,
     baseline:null, fault:null, faultSince:0, lastVoiceMessage:'', lastVoiceTimestamp:0};
@@ -73,7 +80,7 @@ export function createPoseTracker(ex) {
 export function resetPoseTracking(tracker, resetCount = false) {
   Object.assign(tracker,{phase:'waiting',side:null,smoothedAngle:null,lastTimestamp:null,
     stableSince:null,candidate:null,candidateSince:0,cycleStarted:0,baseline:null,fault:null,faultSince:0});
-  if (resetCount) Object.assign(tracker,{reps:0,lastVoiceMessage:'',lastVoiceTimestamp:0});
+  if (resetCount) Object.assign(tracker,{reps:0,counter:tracker.newCounter(),lastVoiceMessage:'',lastVoiceTimestamp:0});
 }
 
 const JOINTS = {elbow:[11,13,15],knee:[23,25,27],hip:[11,23,25],shoulder:[23,11,13]};
@@ -88,7 +95,19 @@ function neutral(tracker, feedback, phase='waiting') {
     formScore:null,status:'neutral',feedback,voiceAlert:null,segments:[],arrows:[],angleBadge:null,checks:[],confidence:null};
 }
 
+// Le compteur lit chaque image, même quand le cadrage ne permet pas de mesurer l'angle ni de juger la forme.
 export function evaluatePoseFrame(landmarks, tracker, options = {}) {
+  const before=tracker?.reps || 0, now=options.timestamp;
+  if (tracker?.counter && Number.isFinite(now)) tracker.reps=tracker.counter.push(landmarks,now,(options.width||1)/(options.height||1));
+  const evaluation=evaluateForm(landmarks,tracker,options);
+  if (tracker?.reps>before && !evaluation.voiceAlert) {
+    evaluation.voiceAlert=String(tracker.reps);
+    if (evaluation.detected) evaluation.feedback=L(`Répétition ${tracker.reps} détectée.`,`Rep ${tracker.reps} counted.`);
+  }
+  return evaluation;
+}
+
+function evaluateForm(landmarks, tracker, options) {
   const p = tracker?.profile;
   if (!p?.supported) return neutral(tracker,L('Guide visuel uniquement pour cet exercice.','Visual guide only for this exercise.'),'unsupported');
   const now = options.timestamp ?? (tracker.lastTimestamp === null ? 0 : tracker.lastTimestamp+100);
@@ -149,9 +168,6 @@ export function evaluatePoseFrame(landmarks, tracker, options = {}) {
   } else if (tracker.phase==='moving' && zone==='start' && held) {
     tracker.phase='ready';
   } else if (tracker.phase==='target' && zone==='start' && held) {
-    if (now-tracker.cycleStarted>=800 && now-tracker.cycleStarted<=30000) {
-      tracker.reps++;voiceAlert=String(tracker.reps);
-    }
     tracker.phase='ready';
   }
   if (tracker.cycleStarted && now-tracker.cycleStarted>30000) {tracker.phase='waiting';tracker.cycleStarted=0;}
@@ -190,8 +206,8 @@ export function evaluatePoseFrame(landmarks, tracker, options = {}) {
   if (tracker.fault!==fault?.key) {tracker.fault=fault?.key || null;tracker.faultSince=now;}
   const sustained=fault && now-tracker.faultSince>=450;
   if (sustained) {segments.push({a:fault.a,b:fault.b,ok:false});voiceAlert=fault.text;}
-  const feedback=sustained ? fault.text : voiceAlert ? L(`Répétition ${tracker.reps} détectée.`,`Rep ${tracker.reps} counted.`) :
-    tracker.phase==='waiting' ? L(`Prends la position de départ (${p.start}° environ) pour lancer le comptage.`,`Get into the start position (about ${p.start}°) to begin counting.`) :
+  const feedback=sustained ? fault.text :
+    tracker.phase==='waiting' ? L(`Prends la position de départ (${p.start}° environ).`,`Get into the start position (about ${p.start}°).`) :
     tracker.phase==='target' ? L('Amplitude repérée. Reviens à la position de départ.','Far enough. Go back to the start position.') : p.cue;
   return {detected:true,reps:tracker.reps,phase:tracker.phase,angle:Math.round(angle),
     romPercent:Math.round(Math.max(0,Math.min(1,(angle-p.start)/(p.target-p.start)))*100),
