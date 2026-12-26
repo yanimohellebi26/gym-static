@@ -10,7 +10,7 @@ Le modèle MediaPipe et son moteur sont livrés avec le build. Le premier charge
 
 ## Ce qui est mesuré
 
-Les angles utilisent les proportions réelles de la vidéo et un filtrage temporel. Le comptage nécessite un cadrage stable, une position initiale, une excursion jusqu’au repère du mouvement et un retour. Une articulation masquée, un changement de côté ou une coupure de suivi annule le cycle en cours. Le total déjà détecté reste conservé. Le haut du bras des curls/extensions, l’alignement global des pompes et la symétrie des mouvements de face ont des repères spécifiques, avec un délai avant d’afficher une correction.
+Les angles utilisent les proportions réelles de la vidéo et un filtrage temporel. La mesure d’angle demande un cadrage stable ; une articulation masquée ou un changement de côté la relance. Le comptage (`dist/rep-counter.js`) est séparé : il lit chaque image, même quand l’angle n’est pas mesurable, cherche les pics et les creux du mouvement et vérifie la posture. Le compte s’affiche à partir de la deuxième répétition. Il est désactivé au banc. Mesures : [REP-COUNTING.md](REP-COUNTING.md).
 
 Il n’y a plus de pourcentage de « qualité posture ». Une caméra seule ne certifie ni la technique, ni la position de la colonne, ni la sécurité d’une charge. Les seuils d’angle sont des repères généraux non validés pour chaque morphologie.
 

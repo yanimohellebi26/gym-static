@@ -1,6 +1,6 @@
 # Comptage des répétitions par pics et creux — mesures du 26 décembre 2026
 
-**La deuxième version remplit les trois conditions fixées avant la mesure. Elle ne sait pourtant pas compter au développé couché.** Sur des vidéos jamais utilisées, le squat est juste à une répétition près dans 92 % des cas, contre 32 % pour l'algorithme de l'application. Au repos, les deux comptent autant de répétitions fantômes (0,11 par extrait de 30 s). L'application n'a pas encore changé.
+**La deuxième version remplit les trois conditions fixées avant la mesure. Elle ne sait pourtant pas compter au développé couché.** Sur des vidéos jamais utilisées, le squat est juste à une répétition près dans 92 % des cas, contre 32 % pour l'algorithme de l'application. Au repos, les deux comptent autant de répétitions fantômes (0,11 par extrait de 30 s). Elle est dans l'application depuis le 26 décembre 2026.
 
 La première version avait été refusée : elle ajoutait 0,52 répétition fantôme par extrait de repos, pour un plafond de 0,5. Ses résultats sont gardés plus bas. [Aller à la deuxième version](#deuxième-version--résultats).
 

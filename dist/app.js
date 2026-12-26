@@ -1070,7 +1070,7 @@ function poseCoachModalMarkup(ex){
     </div>
     <div class="pose-range"><div><span>${L('Progression du mouvement','Range of motion')}</span><strong id="pose-rom-text">—</strong></div><div class="pose-rom-bar"><span id="pose-rom-fill" style="width:0%"></span></div></div>
     <ul id="pose-checks" class="pose-checks"></ul>
-    <p class="pose-limit">${L('Le suivi mesure les articulations visibles. Il ne certifie pas la bonne exécution, la position du dos ou la sécurité de la charge.','Experimental and not reliable yet. It measures the joints it can see. It can’t tell you that your form, your back position or the weight is safe.')}</p>
+    <p class="pose-limit">${L('Suivi expérimental : vérifie le compte avant de l’enregistrer. Il mesure les articulations visibles et ne certifie ni la bonne exécution, ni la position du dos, ni la sécurité de la charge.','Experimental: check the count before you save it. It measures the joints it can see. It can’t tell you that your form, your back position or the weight is safe.')}</p>
     ${guide}
   </div>`;
 }
