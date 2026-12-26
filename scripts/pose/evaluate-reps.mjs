@@ -1,7 +1,8 @@
 // Compare le comptage de l'application (dist/pose-analysis.js) au comptage par pics et creux.
-//   node scripts/pose/evaluate-reps.mjs repcount <dossier de extract-landmarks.py> [sortie.json]
+//   node scripts/pose/evaluate-reps.mjs reglage <dossier RepCount> <dossier MM-Fit>   (partie « train » seulement)
+//   node scripts/pose/evaluate-reps.mjs test <dossier RepCount> <dossier MM-Fit> [sortie.json]
 //   node scripts/pose/evaluate-reps.mjs clips        (six clips de docs/POSE-VIDEO-VALIDATION.md)
-// Réglage sur « train » seulement, un seul jeu de paramètres pour tous les exercices ; chiffres sur « test ».
+// Les dossiers viennent de extract_landmarks.py. Un seul jeu de paramètres pour tous les exercices : DEFAULTS.
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -19,40 +20,54 @@ export function score(rows,key){
   const errors=rows.map(r=>Math.abs(r[key]-r.count));
   return {n:rows.length,mae:+mean(errors).toFixed(2),withinOne:Math.round(100*mean(errors.map(e=>e<=1?1:0))),exact:Math.round(100*mean(errors.map(e=>e===0?1:0)))};
 }
-// Bootstrap apparié : intervalle à 95 % de la différence d'erreur (nouveau - actuel).
+// Bootstrap apparié : intervalle à 95 % de la différence d'erreur (nouveau - actuel). Tirage par groupe (row.group)
+// quand plusieurs séries viennent de la même séance, sinon par vidéo.
 export function pairedInterval(rows,draws=2000){
   let seed=20261222;const random=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/2**32;};
-  const d=rows.map(r=>Math.abs(r.peaks-r.count)-Math.abs(r.current-r.count));
-  const means=Array.from({length:draws},()=>mean(d.map(()=>d[Math.floor(random()*d.length)]))).sort((a,b)=>a-b);
+  const groups=new Map();
+  rows.forEach((r,i)=>{const k=r.group??i;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(Math.abs(r.peaks-r.count)-Math.abs(r.current-r.count));});
+  const list=[...groups.values()];
+  const means=Array.from({length:draws},()=>mean(list.flatMap(()=>list[Math.floor(random()*list.length)]))).sort((a,b)=>a-b);
   return [means[Math.floor(draws*.025)],means[Math.floor(draws*.975)]].map(v=>+v.toFixed(2));
 }
-export function*grid(){
-  for(const minAmplitude of [20,30,40,50])for(const adapt of [0,.4,.6])for(const returnRatio of [.5,.7])for(const tauMs of [0,100,200])for(const minVisibility of [.3,.5,.65])yield {minAmplitude,adapt,returnRatio,tauMs,minVisibility};
-}
-
-async function repcount(dir,out='docs/rep-counting-evaluation.json'){
-  const files=(await fs.readdir(dir)).filter(f=>f.endsWith('.json'));
+async function load(dir,split){
+  const files=(await fs.readdir(dir)).filter(f=>f.startsWith(split)&&f.endsWith('.json')).sort();
   const videos=await Promise.all(files.map(async f=>JSON.parse(await fs.readFile(path.join(dir,f),'utf8'))));
-  const train=videos.filter(v=>v.split==='train'),test=videos.filter(v=>v.split==='test');
-  if(!train.length||!test.length)throw new Error(`Il faut des vidéos train et test (reçu ${train.length} et ${test.length}).`);
-  // À erreur égale, les réglages par défaut sont gardés.
-  const {minAmplitude,adapt,returnRatio,tauMs,minVisibility}=DEFAULTS;
-  let best=null;
-  for(const params of [{minAmplitude,adapt,returnRatio,tauMs,minVisibility},...grid()]){
-    const mae=mean(train.map(v=>Math.abs(countReps(v.frames,getPoseProfile({id:v.exerciseId}),{...v,...params}).reps-v.count)));
-    if(!best||mae<best.mae)best={mae,params};
-  }
-  const rows=test.map(v=>({name:v.name,exerciseId:v.exerciseId,count:v.count,current:currentCount(v.frames,v.exerciseId,v),
-    peaks:countReps(v.frames,getPoseProfile({id:v.exerciseId}),{...v,...best.params}).reps}));
-  const by={};for(const r of rows)(by[r.exerciseId]??=[]).push(r);
-  const report={date:new Date().toISOString().slice(0,10),train:train.length,test:test.length,params:best.params,trainMae:+best.mae.toFixed(2),
-    current:score(rows,'current'),peaks:score(rows,'peaks'),maeDifference95:pairedInterval(rows),
+  // Un extrait de repos est analysé avec l'exercice de la série qui le suit.
+  const next=new Map(videos.filter(v=>!v.rest).map(v=>[v.name,v.exerciseId]));
+  return {sets:videos.filter(v=>!v.rest),rest:videos.filter(v=>v.rest&&next.has(v.name)).map(v=>({...v,exerciseId:next.get(v.name)}))};
+}
+const peaks=(v,params)=>countReps(v.frames,getPoseProfile({id:v.exerciseId}),{...v,...params}).reps;
+const compare=(v,params)=>({name:v.name,group:v.dataset==='MM-Fit'?v.name.slice(0,3):undefined,exerciseId:v.exerciseId,count:v.count??0,
+  current:currentCount(v.frames,v.exerciseId,v),peaks:peaks(v,params)});
+const restRate=(rows,key)=>rows.length?+mean(rows.map(r=>r[key])).toFixed(2):null;
+export function summarize(sets,rest=[]){
+  const by={};for(const r of sets)(by[r.exerciseId]??=[]).push(r);
+  const difference=pairedInterval(sets),falseReps={n:rest.length,current:restRate(rest,'current'),peaks:restRate(rest,'peaks')};
+  return {current:score(sets,'current'),peaks:score(sets,'peaks'),maeDifference95:difference,falseRepsPer30sRest:falseReps,
     byExercise:Object.fromEntries(Object.entries(by).map(([k,l])=>[k,{current:score(l,'current'),peaks:score(l,'peaks')}])),
-    // Gain net : erreur plus faible avec un intervalle qui exclut zéro, et aucun exercice où la part à ±1 recule.
-    clearGain:pairedInterval(rows)[1]<0&&Object.values(by).every(l=>score(l,'peaks').withinOne>=score(l,'current').withinOne),
-    worst:[...rows].sort((a,b)=>Math.abs(b.peaks-b.count)-Math.abs(a.peaks-a.count)).slice(0,10),rows};
+    // Règle fixée avant la mesure, voir docs/REP-COUNTING.md.
+    clearGain:difference[1]<0&&Object.values(by).every(l=>score(l,'peaks').withinOne>=score(l,'current').withinOne)&&(falseReps.peaks??0)<=.5};
+}
+async function tune(dirs){
+  const data=await Promise.all(dirs.map(d=>load(d,'train')));
+  const {maxRepMs,maxGapMs,...base}=DEFAULTS;
+  // Erreur moyenne des deux jeux à poids égal, plus les répétitions fantômes au repos.
+  const cost=params=>mean(data.map(({sets})=>mean(sets.map(v=>Math.abs(peaks(v,params)-v.count)))))+mean(data.flatMap(d=>d.rest).map(v=>peaks(v,params)));
+  const results=[base,...grid()].map(params=>({cost:+cost(params).toFixed(3),params})).sort((a,b)=>a.cost-b.cost);
+  console.log('DEFAULTS',cost(base).toFixed(3));for(const r of results.slice(0,8))console.log(r.cost,JSON.stringify(r.params));
+  for(const {sets,rest} of data)console.log(JSON.stringify(summarize(sets.map(v=>compare(v,results[0].params)),rest.map(v=>compare(v,results[0].params))),null,1));
+}
+async function test(dirs,out='docs/rep-counting-evaluation.json'){
+  const report={date:new Date().toISOString().slice(0,10),params:DEFAULTS,datasets:{}};
+  for(const dir of dirs){
+    const {sets,rest}=await load(dir,'test'),rows=sets.map(v=>compare(v,DEFAULTS));
+    report.datasets[sets[0].dataset]={...summarize(rows,rest.map(v=>compare(v,DEFAULTS))),
+      failures:rows.filter(r=>Math.abs(r.peaks-r.count)>1).sort((a,b)=>Math.abs(b.peaks-b.count)-Math.abs(a.peaks-a.count))};
+  }
+  report.clearGain=Object.values(report.datasets).every(d=>d.clearGain);
   await fs.writeFile(out,JSON.stringify(report,null,1)+'\n');
-  const {rows:_,worst,...summary}=report;console.log(JSON.stringify(summary,null,1));
+  console.log(JSON.stringify(report,(k,v)=>k==='failures'?v.length:v,1));
 }
 
 async function clips(){
@@ -69,7 +84,8 @@ async function clips(){
 
 if(import.meta.url===pathToFileURL(process.argv[1]||'').href){
   const [command,...args]=process.argv.slice(2);
-  if(command==='repcount'&&args[0])await repcount(...args);
+  if(command==='reglage'&&args[1])await tune(args.slice(0,2));
+  else if(command==='test'&&args[1])await test(args.slice(0,2),args[2]);
   else if(command==='clips')await clips();
-  else throw new Error('Usage : evaluate-reps.mjs repcount <dossier> [sortie.json] | clips');
+  else throw new Error('Usage : evaluate-reps.mjs reglage|test <RepCount> <MM-Fit> [sortie.json] | clips');
 }
