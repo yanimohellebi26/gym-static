@@ -33,6 +33,8 @@ A browser regression simulates a slow first inference and verifies that the clip
 
 ## Remaining work
 
+*Update, 26 December 2026: repetition detection has been separated from form targets and measured on held-out videos. It is not in production; see [REP-COUNTING.md](REP-COUNTING.md).*
+
 - Separate repetition detection from nominal form/range targets, and validate the resulting logic across held-out people, viewpoints and tempos.
 - Make smoothing/dwell robust to inference speed and short endpoint pauses. Observed inference time after warm-up was roughly 100–175 ms per frame on this host.
 - Validate each exercise profile on real clips before representing it as an accurate form check. The current 26 essential profiles are configured heuristics, not 26 validated classifiers.

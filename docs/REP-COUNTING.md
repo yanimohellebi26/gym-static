@@ -1,27 +1,110 @@
-# Comptage des répétitions par pics et creux — état au 22 décembre 2026
+# Comptage des répétitions par pics et creux — mesure du 26 décembre 2026
 
-**L'application n'utilise pas ce compteur.** Il remplacera l'actuel seulement si l'évaluation sur RepCount, qui reste à lancer, montre un gain net. D'ici là, le comptage du coach reste « non fiable ».
+**L'application garde son algorithme actuel, et le comptage du coach reste « non fiable ».** Le nouveau compteur se trompe beaucoup moins pendant les séries, mais il ajoute trop de répétitions quand la personne ne s'entraîne pas : 0,52 par extrait de 30 s de repos, pour un plafond de 0,5 fixé avant la mesure. Le seuil n'a pas été déplacé après coup.
 
-## Pourquoi
+## Pourquoi un autre compteur
 
 Le coach actuel (`dist/pose-analysis.js`) compte une répétition quand l'angle franchit deux seuils fixes, par exemple 160° puis 105° au squat, et y reste 160 ms. Ces seuils servent aussi de repères de forme. Un squat un peu moins profond, ou filmé de trois quarts, n'est donc jamais compté.
 
-Le nouveau compteur (`scripts/pose/rep-counter.mjs`) ne regarde que le mouvement : un creux, une montée d'au moins 35°, puis un retour d'au moins 60 % de l'amplitude. L'amplitude exigée s'adapte à celle des répétitions précédentes. Le lissage dépend du temps et non du nombre d'images, et une perte de suivi de moins d'une seconde ne remet pas la série à zéro. Les repères de forme ne sont pas concernés.
+Le nouveau compteur (`scripts/pose/rep-counter.mjs`) ne regarde que le mouvement :
+
+- un creux, une montée d'au moins la moitié de l'amplitude nominale de l'exercice, puis un retour d'au moins 60 % ; l'amplitude exigée suit ensuite celle de la série ;
+- deux répétitions d'amplitude proche ouvrent une série, un geste isolé ne compte pas ;
+- les deux côtés du corps sont suivis, et le compte est celui du côté qui en a fait le plus ;
+- aucune pompe ni développé couché n'est compté quand la personne est debout ;
+- le lissage dépend du temps et non du nombre d'images, et une perte de suivi de moins d'une seconde n'efface rien.
+
+Les repères de forme ne sont pas concernés.
+
+## Résultats sur les vidéos tenues à l'écart
+
+Les deux algorithmes lisent les mêmes repères. Erreur moyenne : écart absolu en répétitions. À ±1 : part des vidéos dont le compte est juste à une répétition près.
+
+### RepCount, partie `test` (YouTube, cadrages très variés)
+
+| Exercice | Vidéos | Erreur moyenne, actuel | Erreur moyenne, nouveau | À ±1, actuel | À ±1, nouveau |
+| --- | --- | --- | --- | --- | --- |
+| Développé couché | 19 | 10,79 | 7,37 | 21 % | 32 % |
+| Élévations frontales | 18 | 7 | 1,83 | 0 % | 61 % |
+| Tractions | 19 | 9,95 | 1,63 | 0 % | 68 % |
+| Pompes | 16 | 17,25 | 8,13 | 19 % | 44 % |
+| Squat | 18 | 7,89 | 1,56 | 28 % | 72 % |
+| **Total** | **90** | **10,42** | **4,02** | **13 %** | **56 %** |
+
+Différence d'erreur, intervalle à 95 % : −8,16 à −4,78. Compte exact : 7 % pour l'actuel, 34 % pour le nouveau.
+
+### MM-Fit, huit séances de test (caméra fixe)
+
+| Exercice | Vidéos | Erreur moyenne, actuel | Erreur moyenne, nouveau | À ±1, actuel | À ±1, nouveau |
+| --- | --- | --- | --- | --- | --- |
+| Squat | 24 | 7,79 | 0,21 | 13 % | 96 % |
+| Pompes | 24 | 9,75 | 1,29 | 0 % | 83 % |
+| Développé épaules | 21 | 5,14 | 0,43 | 43 % | 95 % |
+| Fentes alternées | 24 | 3,13 | 0,63 | 50 % | 88 % |
+| Rowing haltères | 24 | 10 | 0,38 | 0 % | 88 % |
+| Triceps au-dessus de la tête | 24 | 7,04 | 0,96 | 25 % | 75 % |
+| Curls alternés | 22 | 2,34 | 0,02 | 55 % | 100 % |
+| Élévations latérales | 21 | 9,52 | 0,14 | 5 % | 100 % |
+| **Total** | **184** | **6,87** | **0,52** | **23 %** | **90 %** |
+
+Différence d'erreur, intervalle à 95 % : −7,42 à −5,28. Compte exact : 17 % pour l'actuel, 68 % pour le nouveau.
+
+### Répétitions fantômes au repos, mêmes séances
+
+| Exercice | Extraits de 30 s | Fantômes, actuel | Fantômes, nouveau |
+| --- | --- | --- | --- |
+| Squat | 14 | 0 | 4 |
+| Pompes | 9 | 1 | 2 |
+| Développé épaules | 13 | 0 | 4 |
+| Fentes alternées | 13 | 0 | 3 |
+| Rowing haltères | 17 | 1 | 20 |
+| Triceps au-dessus de la tête | 12 | 0 | 12 |
+| Élévations latérales | 13 | 0 | 5 |
+| Curls alternés | 9 | 0 | 2 |
+
+Au total : 0,02 par extrait pour l'actuel, 0,52 pour le nouveau. L'extrait est analysé avec l'exercice de la série suivante.
+
+### Quand l'algorithme actuel accepte le cadrage
+
+L'application demande une vue de profil pour la plupart des exercices, et l'algorithme actuel refuse de mesurer les autres vues. Or MM-Fit est filmé de face. Ce calcul, ajouté après la mesure et sans effet sur la décision, ne garde que les vidéos dont il accepte le cadrage sur au moins 80 % des images.
+
+| Jeu | Vidéos | Erreur moyenne, actuel | Erreur moyenne, nouveau | À ±1, actuel | À ±1, nouveau |
+| --- | --- | --- | --- | --- | --- |
+| RepCount | 38 | 11,32 | 2,37 | 18 % | 71 % |
+| MM-Fit | 117 | 5,57 | 0,32 | 35 % | 95 % |
+
+### Décision
+
+| Critère fixé avant la mesure | RepCount | MM-Fit |
+| --- | --- | --- |
+| Différence d'erreur entièrement sous zéro | oui | oui |
+| Part à ±1 qui ne recule pour aucun exercice | oui | oui |
+| Au plus 0,5 répétition fantôme par 30 s de repos | non mesurable | **non (0,52)** |
+
+## Échecs du nouveau compteur
+
+- **RepCount : 40 vidéos sur 90 à plus d'une répétition d'écart**, dont 29 sous-comptées. Les dix pires ont été regardées sur six images chacune : gros plans et corps coupés (`stu9_52`, 8 comptées sur 57), personnes autour du banc (`stu3_5`, 8 sur 33), montages à plusieurs angles (`stu5_47`, 19 sur 30), scène qui n'est pas un exercice de salle (`stu4_5`, 0 sur 51). `stu7_13` est annotée « développé couché » mais montre un squat ; elle est gardée dans la mesure.
+- **Des échecs que le cadrage n'explique pas** : pompes de profil (`stu4_46`, 7 comptées sur 45), tractions de face (`stu9_45`, 26 pour 12).
+- **MM-Fit : 18 séries sur 184**, dont 8 sous-comptées. Trois séries de pompes de la séance `w00` tombent à 2, 2 et 5 sur 10 ou 11. Au triceps, les répétitions en trop sont hors de la série : 242 comptées pendant les séries pour 242 attendues, et 23 dans les 5 s d'avant et d'après, quand la personne prend ou repose l'haltère.
+- **Au repos**, 32 des 52 fantômes viennent du rowing et du triceps. Sur les neuf extraits les plus touchés, on voit des gestes ordinaires : parler avec les mains, déplacer une chaise, se toucher le visage.
+- **Une répétition unique n'est jamais comptée**, et les deux premières s'affichent ensemble.
+
+La liste complète est dans [rep-counting-evaluation.json](rep-counting-evaluation.json).
 
 ## Six clips d'origine rejoués
 
-Mêmes repères MediaPipe que la validation du 6 novembre ([POSE-VIDEO-VALIDATION.md](POSE-VIDEO-VALIDATION.md)), réglages par défaut, sans ajustement sur ces clips.
+Mêmes repères MediaPipe que la validation du 6 novembre ([POSE-VIDEO-VALIDATION.md](POSE-VIDEO-VALIDATION.md)), relevés dans l'application. Seuls les trois premiers ont un compte total vérifiable, et l'algorithme a été écrit en connaissant leurs défauts : c'est un contrôle, pas une mesure.
 
-| Clip | Compte visuel | Actuel | Pics et creux |
+| Clip | Compte visuel | Actuel | Nouveau |
 | --- | --- | --- | --- |
 | Squat au poids du corps | 2 | 0 | 2 |
 | Squat barre, de trois quarts arrière | 2 | 0 | 2 |
 | Pompes, de trois quarts face | 3 | 0 | 3 |
-| Développé couché | au moins 1 (bords du clip non notés) | 1 | 3 |
-| Développé épaules | au moins 1 (bords du clip non notés) | 0 | 2 |
-| Curls alternés | non noté | 0 | 7 |
+| Développé couché | au moins 1 (bords du clip non notés) | 1 | **0** |
+| Développé épaules | au moins 1 (bords du clip non notés) | 0 | 0 |
+| Curls alternés | non noté | 0 | 5 |
 
-Seuls les trois premiers clips ont un compte total vérifiable, et l'algorithme a été écrit en connaissant leurs défauts. **Ce tableau est un essai, pas une mesure de fiabilité.** Au développé couché, les 3 répétitions comptées incluent peut-être des mouvements coupés au bord du clip.
+Au développé couché, le nouveau compteur fait moins bien : la répétition complète est isolée, donc écartée. La compter tout de suite dès qu'elle atteint l'amplitude nominale a été essayé sur la partie de réglage : les répétitions fantômes passaient de 0,39 à 0,97 par extrait de repos.
 
 ## Protocole, fixé le 26 décembre 2026 avant toute mesure sur les parties de test
 
@@ -35,3 +118,28 @@ Seuls les trois premiers clips ont un compte total vérifiable, et l'algorithme 
   3. le nouveau compteur ajoute au plus 0,5 répétition fantôme par extrait de 30 s de repos.
 
   Sinon, l'application garde son algorithme et les chiffres sont publiés quand même.
+
+Le protocole est dans le commit `b2a15f8`, le compteur figé dans `82f7b98`, la mesure sur les parties `test` après. Le réglage a porté sur 469 vidéos RepCount et 310 séries MM-Fit (erreur moyenne 3,52 et 0,62 ; 0,39 répétition fantôme). La partie `valid` de RepCount (80 vidéos) a servi une fois de contrôle avant de figer.
+
+## Refaire la mesure
+
+L'extraction a tourné sur un serveur, sur processeur seulement. Les vidéos restent hors du dépôt.
+
+```sh
+python extract_landmarks.py repcount LLSP pose_landmarker_lite.task artifacts/lm_repcount 24
+python extract_landmarks.py mmfit mm-fit videos pose_landmarker_lite.task artifacts/lm_mmfit 12
+node scripts/pose/evaluate-reps.mjs reglage artifacts/lm_repcount artifacts/lm_mmfit
+node scripts/pose/evaluate-reps.mjs test artifacts/lm_repcount artifacts/lm_mmfit
+```
+
+## Limites
+
+- Repères extraits avec MediaPipe 0.10.15 en Python, et non 0.10.14 dans le navigateur. Sur trois clips, l'angle diffère de 0,5 à 2,7° en médiane, et le nouveau compteur donne les mêmes comptes ; l'actuel compte une répétition de plus au squat.
+- Analyse à 10 images par seconde. Sur la partie de réglage, l'erreur du nouveau compteur reste proche à 5 images par seconde (3,60 et 0,55), mais les répétitions fantômes montent à 0,58.
+- Aucun essai sur un vrai téléphone, ni dans une salle. Les vidéos ne suivent pas les consignes de cadrage de l'application, ce qui pénalise l'algorithme actuel (tableau ci-dessus).
+- Sur les huit séances MM-Fit de test, cinq montrent des personnes absentes du réglage et trois des personnes déjà vues, selon la répartition des auteurs.
+- Onze exercices sont mesurés. Les autres mouvements suivis par le coach ne le sont pas.
+
+## Suite possible
+
+Baisser les répétitions fantômes au rowing et au triceps, puis mesurer sur des vidéos nouvelles : la partie `test` a déjà servi une fois et ne peut plus trancher seule.

@@ -21,8 +21,9 @@ async function loadOld(){
 function currentCount(frames,exerciseId,{width,height}){
   const tracker=old.createPoseTracker({id:exerciseId});
   // L'application n'accepte que des temps strictement croissants.
-  for(const {t,landmarks} of frames)old.evaluatePoseFrame(landmarks,tracker,{timestamp:t,width,height});
-  return tracker.reps;
+  let accepted=0;
+  for(const {t,landmarks} of frames){const e=old.evaluatePoseFrame(landmarks,tracker,{timestamp:t,width,height});if(e.detected||e.phase==='calibrating')accepted++;}
+  return {current:tracker.reps,accepted:+(accepted/frames.length).toFixed(2)};
 }
 const mean=l=>l.reduce((a,b)=>a+b,0)/l.length;
 export function score(rows,key){
@@ -50,7 +51,7 @@ async function load(dir,split){
 }
 const peaks=(v,params)=>countReps(v.frames,getPoseProfile({id:v.exerciseId}),{...v,...params});
 const compare=(v,params)=>({name:v.name,group:v.dataset==='MM-Fit'?v.name.slice(0,3):undefined,exerciseId:v.exerciseId,count:v.count??0,
-  current:currentCount(v.frames,v.exerciseId,v),peaks:peaks(v,params)});
+  ...currentCount(v.frames,v.exerciseId,v),peaks:peaks(v,params)});
 const restRate=(rows,key)=>rows.length?+mean(rows.map(r=>r[key])).toFixed(2):null;
 export function summarize(sets,rest=[]){
   const by={};for(const r of sets)(by[r.exerciseId]??=[]).push(r);
@@ -72,8 +73,11 @@ async function tune(dirs){
 async function test(dirs,out='docs/rep-counting-evaluation.json'){
   const report={date:new Date().toISOString().slice(0,10),params:DEFAULTS,datasets:{}};
   for(const dir of dirs){
-    const {sets,rest}=await load(dir,'test'),rows=sets.map(v=>compare(v));
-    report.datasets[sets[0].dataset]={...summarize(rows,rest.map(v=>compare(v))),
+    const {sets,rest}=await load(dir,'test'),rows=sets.map(v=>compare(v)),idle=rest.map(v=>compare(v));
+    const falseReps={};for(const r of idle){const f=falseReps[r.exerciseId]??={n:0,current:0,peaks:0};f.n++;f.current+=r.current;f.peaks+=r.peaks;}
+    report.datasets[sets[0].dataset]={...summarize(rows,idle),falseReps,
+      // Ajouté après la mesure : vidéos dont l'ancien algorithme accepte le cadrage sur au moins 80 % des images.
+      framingAccepted:{current:score(rows.filter(r=>r.accepted>=.8),'current'),peaks:score(rows.filter(r=>r.accepted>=.8),'peaks')},
       failures:rows.filter(r=>Math.abs(r.peaks-r.count)>1).sort((a,b)=>Math.abs(b.peaks-b.count)-Math.abs(a.peaks-a.count))};
   }
   report.clearGain=Object.values(report.datasets).every(d=>d.clearGain);
@@ -89,7 +93,7 @@ async function clips(){
     const d=JSON.parse(await fs.readFile(`artifacts/pose-real/fixed-chrome-${clip}.json`,'utf8')),size={width:d.frames[0].width,height:d.frames[0].height};
     const frames=d.frames.map(f=>({t:f.time*1000,landmarks:f.landmarks})).filter((f,i,a)=>!i||f.t>a[i-1].t);
     const next=countReps(frames,getPoseProfile({id:d.exerciseId}),size);
-    console.log([clip,d.exerciseId,seen,currentCount(frames,d.exerciseId,size),next].join(' | '));
+    console.log([clip,d.exerciseId,seen,currentCount(frames,d.exerciseId,size).current,next].join(' | '));
   }
 }
 
