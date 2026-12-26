@@ -133,6 +133,8 @@ La partie `test` ci-dessus a servi à décider de la première version. Elle ne 
 
 **Choix du modèle.** `pose_landmarker_lite` (5,8 Mo, celui de l'application) et `pose_landmarker_full` (9,4 Mo) sont comparés sur `train`. Le compteur et le modèle sont figés dans un commit avant la mesure.
 
+Résultat sur `train` : `full` n'apporte pas de gain net. Sur 469 vidéos RepCount, l'erreur moyenne est de 3,07 contre 2,87 pour `lite` ; sur 183 séries MM-Fit, 0,16 contre 0,18 ; au repos, 0,17 fantôme par extrait contre 0,10. **`lite` est gardé**, et le compteur reste celui du commit `929092a`.
+
 **Données jamais utilisées :**
 
 - **UCFRep**, développé couché et squat au poids du corps (vidéos UCF101, bornes de répétitions annotées par les auteurs d'UCFRep). Aucune licence claire : mesure locale, rien n'est redistribué. Le compte attendu est le nombre de bornes moins une. Le tirage du bootstrap se fait par groupe UCF101, car un groupe montre la même scène ;
