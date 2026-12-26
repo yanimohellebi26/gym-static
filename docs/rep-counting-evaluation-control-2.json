@@ -1,0 +1,635 @@
+{
+ "date": "2026-12-26",
+ "params": {
+  "minRange": 0.5,
+  "adapt": 0.5,
+  "returnRatio": 0.6,
+  "tauMs": 100,
+  "spikeMs": 250,
+  "minVisibility": 0.3,
+  "minRepMs": 400,
+  "maxRepMs": 30000,
+  "maxGapMs": 1000,
+  "similar": 0.75,
+  "pauseMs": 6000
+ },
+ "datasets": {
+  "RepCount": {
+   "current": {
+    "n": 90,
+    "mae": 10.42,
+    "withinOne": 13,
+    "exact": 7
+   },
+   "peaks": {
+    "n": 90,
+    "mae": 2.92,
+    "withinOne": 61,
+    "exact": 40
+   },
+   "maeDifference95": [
+    -9.49,
+    -5.68
+   ],
+   "falseRepsPer30sRest": {
+    "n": 0,
+    "current": null,
+    "peaks": null
+   },
+   "byExercise": {
+    "developpe-couche-barre": {
+     "current": {
+      "n": 19,
+      "mae": 10.79,
+      "withinOne": 21,
+      "exact": 16
+     },
+     "peaks": {
+      "n": 19,
+      "mae": 7.53,
+      "withinOne": 26,
+      "exact": 21
+     }
+    },
+    "elevations-frontales": {
+     "current": {
+      "n": 18,
+      "mae": 7,
+      "withinOne": 0,
+      "exact": 0
+     },
+     "peaks": {
+      "n": 18,
+      "mae": 1.17,
+      "withinOne": 72,
+      "exact": 50
+     }
+    },
+    "tractions": {
+     "current": {
+      "n": 19,
+      "mae": 9.95,
+      "withinOne": 0,
+      "exact": 0
+     },
+     "peaks": {
+      "n": 19,
+      "mae": 0.53,
+      "withinOne": 84,
+      "exact": 63
+     }
+    },
+    "pompes": {
+     "current": {
+      "n": 16,
+      "mae": 17.25,
+      "withinOne": 19,
+      "exact": 13
+     },
+     "peaks": {
+      "n": 16,
+      "mae": 4.06,
+      "withinOne": 50,
+      "exact": 25
+     }
+    },
+    "bodyweight-squat": {
+     "current": {
+      "n": 18,
+      "mae": 7.89,
+      "withinOne": 28,
+      "exact": 6
+     },
+     "peaks": {
+      "n": 18,
+      "mae": 1.33,
+      "withinOne": 72,
+      "exact": 39
+     }
+    }
+   },
+   "clearGain": true,
+   "falseReps": {},
+   "framingAccepted": {
+    "current": {
+     "n": 38,
+     "mae": 11.32,
+     "withinOne": 18,
+     "exact": 11
+    },
+    "peaks": {
+     "n": 38,
+     "mae": 1.39,
+     "withinOne": 74,
+     "exact": 53
+    }
+   },
+   "failures": [
+    {
+     "name": "stu4_5.mp4",
+     "exerciseId": "developpe-couche-barre",
+     "count": 51,
+     "current": 0,
+     "accepted": 0.09,
+     "peaks": 0
+    },
+    {
+     "name": "stu3_5.mp4",
+     "exerciseId": "developpe-couche-barre",
+     "count": 33,
+     "current": 0,
+     "accepted": 0.19,
+     "peaks": 6
+    },
+    {
+     "name": "stu9_52.mp4",
+     "exerciseId": "pompes",
+     "count": 57,
+     "current": 0,
+     "accepted": 0,
+     "peaks": 40
+    },
+    {
+     "name": "stu5_47.mp4",
+     "exerciseId": "pompes",
+     "count": 30,
+     "current": 0,
+     "accepted": 0.47,
+     "peaks": 18
+    },
+    {
+     "name": "stu4_46.mp4",
+     "exerciseId": "pompes",
+     "count": 45,
+     "current": 0,
+     "accepted": 0.96,
+     "peaks": 56
+    },
+    {
+     "name": "stu6_3.mp4",
+     "exerciseId": "developpe-couche-barre",
+     "count": 13,
+     "current": 0,
+     "accepted": 0.91,
+     "peaks": 2
+    },
+    {
+     "name": "stu7_13.mp4",
+     "exerciseId": "developpe-couche-barre",
+     "count": 11,
+     "current": 0,
+     "accepted": 0.56,
+     "peaks": 0
+    },
+    {
+     "name": "stu5_68.mp4",
+     "exerciseId": "bodyweight-squat",
+     "count": 20,
+     "current": 7,
+     "accepted": 0.71,
+     "peaks": 12
+    },
+    {
+     "name": "stu6_39.mp4",
+     "exerciseId": "pompes",
+     "count": 29,
+     "current": 0,
+     "accepted": 0,
+     "peaks": 21
+    },
+    {
+     "name": "stu7_10.mp4",
+     "exerciseId": "developpe-couche-barre",
+     "count": 8,
+     "current": 0,
+     "accepted": 0.28,
+     "peaks": 0
+    },
+    {
+     "name": "stu7_4.mp4",
+     "exerciseId": "developpe-couche-barre",
+     "count": 8,
+     "current": 0,
+     "accepted": 0.21,
+     "peaks": 0
+    },
+    {
+     "name": "stu10_6.mp4",
+     "exerciseId": "developpe-couche-barre",
+     "count": 4,
+     "current": 0,
+     "accepted": 0.09,
+     "peaks": 10
+    },
+    {
+     "name": "stu2_14.mp4",
+     "exerciseId": "elevations-frontales",
+     "count": 7,
+     "current": 1,
+     "accepted": 0.72,
+     "peaks": 13
+    },
+    {
+     "name": "stu4_47.mp4",
+     "exerciseId": "pompes",
+     "count": 37,
+     "current": 0,
+     "accepted": 0.83,
+     "peaks": 32
+    },
+    {
+     "name": "stu10_5.mp4",
+     "exerciseId": "developpe-couche-barre",
+     "count": 16,
+     "current": 1,
+     "accepted": 0.91,
+     "peaks": 20
+    },
+    {
+     "name": "stu3_18.mp4",
+     "exerciseId": "elevations-frontales",
+     "count": 16,
+     "current": 0,
+     "accepted": 0.16,
+     "peaks": 12
+    },
+    {
+     "name": "stu8_12.mp4",
+     "exerciseId": "developpe-couche-barre",
+     "count": 3,
+     "current": 3,
+     "accepted": 0.79,
+     "peaks": 7
+    },
+    {
+     "name": "stu9_48.mp4",
+     "exerciseId": "pompes",
+     "count": 27,
+     "current": 1,
+     "accepted": 0.97,
+     "peaks": 31
+    },
+    {
+     "name": "test2320.mp4",
+     "exerciseId": "bodyweight-squat",
+     "count": 4,
+     "current": 0,
+     "accepted": 0,
+     "peaks": 0
+    },
+    {
+     "name": "stu2_5.mp4",
+     "exerciseId": "developpe-couche-barre",
+     "count": 3,
+     "current": 0,
+     "accepted": 0.05,
+     "peaks": 0
+    },
+    {
+     "name": "test534.mp4",
+     "exerciseId": "elevations-frontales",
+     "count": 3,
+     "current": 0,
+     "accepted": 0,
+     "peaks": 0
+    },
+    {
+     "name": "train151.mp4",
+     "exerciseId": "developpe-couche-barre",
+     "count": 3,
+     "current": 0,
+     "accepted": 0,
+     "peaks": 0
+    },
+    {
+     "name": "stu10_24.mp4",
+     "exerciseId": "elevations-frontales",
+     "count": 14,
+     "current": 0,
+     "accepted": 0.56,
+     "peaks": 12
+    },
+    {
+     "name": "stu1_30.mp4",
+     "exerciseId": "tractions",
+     "count": 2,
+     "current": 0,
+     "accepted": 0.96,
+     "peaks": 0
+    },
+    {
+     "name": "stu2_6.mp4",
+     "exerciseId": "developpe-couche-barre",
+     "count": 4,
+     "current": 0,
+     "accepted": 0.66,
+     "peaks": 2
+    },
+    {
+     "name": "stu3_39.mp4",
+     "exerciseId": "tractions",
+     "count": 14,
+     "current": 0,
+     "accepted": 0.72,
+     "peaks": 12
+    },
+    {
+     "name": "stu4_68.mp4",
+     "exerciseId": "bodyweight-squat",
+     "count": 5,
+     "current": 0,
+     "accepted": 0.95,
+     "peaks": 7
+    },
+    {
+     "name": "stu6_13.mp4",
+     "exerciseId": "elevations-frontales",
+     "count": 9,
+     "current": 0,
+     "accepted": 0.86,
+     "peaks": 7
+    },
+    {
+     "name": "stu8_10.mp4",
+     "exerciseId": "developpe-couche-barre",
+     "count": 11,
+     "current": 0,
+     "accepted": 0.71,
+     "peaks": 9
+    },
+    {
+     "name": "stu8_45.mp4",
+     "exerciseId": "pompes",
+     "count": 11,
+     "current": 0,
+     "accepted": 0.18,
+     "peaks": 9
+    },
+    {
+     "name": "stu8_70.mp4",
+     "exerciseId": "bodyweight-squat",
+     "count": 4,
+     "current": 0,
+     "accepted": 0.75,
+     "peaks": 2
+    },
+    {
+     "name": "stu8_9.mp4",
+     "exerciseId": "developpe-couche-barre",
+     "count": 28,
+     "current": 0,
+     "accepted": 0.91,
+     "peaks": 30
+    },
+    {
+     "name": "train2534.mp4",
+     "exerciseId": "tractions",
+     "count": 2,
+     "current": 0,
+     "accepted": 0.93,
+     "peaks": 0
+    },
+    {
+     "name": "train2659.mp4",
+     "exerciseId": "pompes",
+     "count": 4,
+     "current": 0,
+     "accepted": 0,
+     "peaks": 2
+    },
+    {
+     "name": "train3899.mp4",
+     "exerciseId": "bodyweight-squat",
+     "count": 2,
+     "current": 0,
+     "accepted": 0.06,
+     "peaks": 0
+    }
+   ]
+  },
+  "MM-Fit": {
+   "current": {
+    "n": 184,
+    "mae": 6.87,
+    "withinOne": 23,
+    "exact": 17
+   },
+   "peaks": {
+    "n": 184,
+    "mae": 0.25,
+    "withinOne": 98,
+    "exact": 77
+   },
+   "maeDifference95": [
+    -7.76,
+    -5.47
+   ],
+   "falseRepsPer30sRest": {
+    "n": 100,
+    "current": 0.02,
+    "peaks": 0.05
+   },
+   "byExercise": {
+    "bodyweight-squat": {
+     "current": {
+      "n": 24,
+      "mae": 7.79,
+      "withinOne": 13,
+      "exact": 13
+     },
+     "peaks": {
+      "n": 24,
+      "mae": 0,
+      "withinOne": 100,
+      "exact": 100
+     }
+    },
+    "pompes": {
+     "current": {
+      "n": 24,
+      "mae": 9.75,
+      "withinOne": 0,
+      "exact": 0
+     },
+     "peaks": {
+      "n": 24,
+      "mae": 0.17,
+      "withinOne": 100,
+      "exact": 83
+     }
+    },
+    "developpe-epaules-halteres": {
+     "current": {
+      "n": 21,
+      "mae": 5.14,
+      "withinOne": 43,
+      "exact": 33
+     },
+     "peaks": {
+      "n": 21,
+      "mae": 0.19,
+      "withinOne": 100,
+      "exact": 81
+     }
+    },
+    "fentes-halteres": {
+     "current": {
+      "n": 24,
+      "mae": 3.13,
+      "withinOne": 50,
+      "exact": 33
+     },
+     "peaks": {
+      "n": 24,
+      "mae": 0.67,
+      "withinOne": 96,
+      "exact": 38
+     }
+    },
+    "rowing-haltere": {
+     "current": {
+      "n": 24,
+      "mae": 10,
+      "withinOne": 0,
+      "exact": 0
+     },
+     "peaks": {
+      "n": 24,
+      "mae": 0.25,
+      "withinOne": 96,
+      "exact": 79
+     }
+    },
+    "standing-dumbbell-triceps-extension": {
+     "current": {
+      "n": 24,
+      "mae": 7.04,
+      "withinOne": 25,
+      "exact": 17
+     },
+     "peaks": {
+      "n": 24,
+      "mae": 0.54,
+      "withinOne": 100,
+      "exact": 46
+     }
+    },
+    "curl-alterne": {
+     "current": {
+      "n": 22,
+      "mae": 2.34,
+      "withinOne": 55,
+      "exact": 41
+     },
+     "peaks": {
+      "n": 22,
+      "mae": 0.11,
+      "withinOne": 95,
+      "exact": 91
+     }
+    },
+    "elevations-laterales": {
+     "current": {
+      "n": 21,
+      "mae": 9.52,
+      "withinOne": 5,
+      "exact": 0
+     },
+     "peaks": {
+      "n": 21,
+      "mae": 0,
+      "withinOne": 100,
+      "exact": 100
+     }
+    }
+   },
+   "clearGain": true,
+   "falseReps": {
+    "bodyweight-squat": {
+     "n": 14,
+     "current": 0,
+     "peaks": 3
+    },
+    "pompes": {
+     "n": 9,
+     "current": 1,
+     "peaks": 2
+    },
+    "developpe-epaules-halteres": {
+     "n": 13,
+     "current": 0,
+     "peaks": 0
+    },
+    "fentes-halteres": {
+     "n": 13,
+     "current": 0,
+     "peaks": 0
+    },
+    "rowing-haltere": {
+     "n": 17,
+     "current": 1,
+     "peaks": 0
+    },
+    "standing-dumbbell-triceps-extension": {
+     "n": 12,
+     "current": 0,
+     "peaks": 0
+    },
+    "elevations-laterales": {
+     "n": 13,
+     "current": 0,
+     "peaks": 0
+    },
+    "curl-alterne": {
+     "n": 9,
+     "current": 0,
+     "peaks": 0
+    }
+   },
+   "framingAccepted": {
+    "current": {
+     "n": 117,
+     "mae": 5.57,
+     "withinOne": 35,
+     "exact": 26
+    },
+    "peaks": {
+     "n": 117,
+     "mae": 0.2,
+     "withinOne": 99,
+     "exact": 81
+    }
+   },
+   "failures": [
+    {
+     "name": "w05-11",
+     "group": "w05",
+     "exerciseId": "fentes-halteres",
+     "count": 11,
+     "current": 7,
+     "accepted": 0.86,
+     "peaks": 13
+    },
+    {
+     "name": "w13-12",
+     "group": "w13",
+     "exerciseId": "rowing-haltere",
+     "count": 10,
+     "current": 0,
+     "accepted": 0.03,
+     "peaks": 8
+    },
+    {
+     "name": "w13-22",
+     "group": "w13",
+     "exerciseId": "curl-alterne",
+     "count": 5,
+     "current": 0,
+     "accepted": 0.45,
+     "peaks": 3
+    }
+   ]
+  }
+ },
+ "clearGain": true
+}

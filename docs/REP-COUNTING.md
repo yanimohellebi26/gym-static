@@ -1,6 +1,8 @@
-# Comptage des répétitions par pics et creux — mesure du 26 décembre 2026
+# Comptage des répétitions par pics et creux — mesures du 26 décembre 2026
 
-**L'application garde son algorithme actuel, et le comptage du coach reste « non fiable ».** Le nouveau compteur se trompe beaucoup moins pendant les séries, mais il ajoute trop de répétitions quand la personne ne s'entraîne pas : 0,52 par extrait de 30 s de repos, pour un plafond de 0,5 fixé avant la mesure. Le seuil n'a pas été déplacé après coup.
+**La deuxième version remplit les trois conditions fixées avant la mesure. Elle ne sait pourtant pas compter au développé couché.** Sur des vidéos jamais utilisées, le squat est juste à une répétition près dans 92 % des cas, contre 32 % pour l'algorithme de l'application. Au repos, les deux comptent autant de répétitions fantômes (0,11 par extrait de 30 s). L'application n'a pas encore changé.
+
+La première version avait été refusée : elle ajoutait 0,52 répétition fantôme par extrait de repos, pour un plafond de 0,5. Ses résultats sont gardés plus bas. [Aller à la deuxième version](#deuxième-version--résultats).
 
 ## Pourquoi un autre compteur
 
@@ -16,7 +18,7 @@ Le nouveau compteur (`scripts/pose/rep-counter.mjs`) ne regarde que le mouvement
 
 Les repères de forme ne sont pas concernés.
 
-## Résultats sur les vidéos tenues à l'écart
+## Première version : résultats sur les vidéos tenues à l'écart
 
 Les deux algorithmes lisent les mêmes repères. Erreur moyenne : écart absolu en répétitions. À ±1 : part des vidéos dont le compte est juste à une répétition près.
 
@@ -148,6 +150,41 @@ Résultat sur `train` : `full` n'apporte pas de gain net. Sur 469 vidéos RepCou
 
 Les parties `test` et `valid` sont remesurées et publiées comme contrôle, sans compter dans la décision. Limite connue d'avance : UCFRep ne contient ni pompes, ni tractions, ni rowing. Pour ces exercices, aucune série neuve ne confirme le réglage.
 
+## Deuxième version : résultats
+
+### Données jamais utilisées
+
+| UCFRep | Vidéos | Erreur moyenne, actuel | Erreur moyenne, nouveau | À ±1, actuel | À ±1, nouveau |
+| --- | --- | --- | --- | --- | --- |
+| Squat | 25 | 2,12 | 0,40 | 32 % | 92 % |
+| Développé couché | 25 | 2,84 | 2,68 | 0 % | 8 % |
+| **Total** | **50** | **2,48** | **1,54** | **16 %** | **50 %** |
+
+Différence d'erreur, intervalle à 95 % : −1,32 à −0,60. Sur 84 nouveaux extraits de repos, les deux algorithmes comptent 9 répétitions fantômes, soit 0,11 par extrait. Pour le nouveau : 5 au squat, 2 au rowing, 2 aux élévations latérales.
+
+| Condition fixée avant la mesure | Résultat |
+| --- | --- |
+| Différence d'erreur entièrement sous zéro | oui |
+| Part à ±1 qui ne recule pour aucun exercice | oui |
+| Au plus 0,5 répétition fantôme par 30 s de repos | oui (0,11) |
+
+**Développé couché : 23 vidéos sur 25 à zéro.** Le compteur n'y est pour rien. Le modèle de pose ne trouve personne sur près de la moitié des images, et il prend souvent quelqu'un debout à côté du banc. Les conditions sont remplies parce que l'algorithme actuel ne compte rien non plus. Sur cet exercice, l'application doit demander de compter soi-même.
+
+Les vidéos UCFRep sont courtes (2 à 5 répétitions, image de 320 × 240). Les bornes ont été regardées sur quatre d'entre elles ; dans `BodyWeightSquats_g13`, l'une tombe au bas du squat et le compte attendu est sans doute trop grand de un. La vidéo est gardée.
+
+### Contrôle sur les parties déjà utilisées
+
+Ces chiffres ne décident de rien : les parties `test` et `valid` avaient déjà servi.
+
+| Jeu | Séries | Erreur moyenne, 1re version | Erreur moyenne, 2e version | À ±1, 1re version | À ±1, 2e version |
+| --- | --- | --- | --- | --- | --- |
+| RepCount `test` | 90 | 4,02 | 2,92 | 56 % | 61 % |
+| MM-Fit `test` | 184 | 0,52 | 0,25 | 90 % | 98 % |
+
+Répétitions fantômes sur les 100 extraits de repos de MM-Fit `test` : 0,05 contre 0,52. Sur RepCount `valid`, 63 % des 80 vidéos sont justes à ±1. Dans RepCount `test`, les pompes restent à 50 % et le développé couché à 26 %.
+
+Les détails sont dans [rep-counting-evaluation-2.json](rep-counting-evaluation-2.json) et [rep-counting-evaluation-control-2.json](rep-counting-evaluation-control-2.json).
+
 ## Refaire la mesure
 
 L'extraction a tourné sur un serveur, sur processeur seulement. Les vidéos restent hors du dépôt.
@@ -155,8 +192,10 @@ L'extraction a tourné sur un serveur, sur processeur seulement. Les vidéos res
 ```sh
 python extract_landmarks.py repcount LLSP pose_landmarker_lite.task artifacts/lm_repcount 24
 python extract_landmarks.py mmfit mm-fit videos pose_landmarker_lite.task artifacts/lm_mmfit 12
+python extract_landmarks_2.py ucf 4            # et mmfit 1 <i> <i+1> par séance ; dossier ~/serie-pose, modèles lite et full
 node scripts/pose/evaluate-reps.mjs reglage artifacts/lm_repcount artifacts/lm_mmfit
 node scripts/pose/evaluate-reps.mjs test artifacts/lm_repcount artifacts/lm_mmfit
+node scripts/pose/evaluate-reps.mjs neuf artifacts/v2_lite
 ```
 
 ## Limites
@@ -166,7 +205,3 @@ node scripts/pose/evaluate-reps.mjs test artifacts/lm_repcount artifacts/lm_mmfi
 - Aucun essai sur un vrai téléphone, ni dans une salle. Les vidéos ne suivent pas les consignes de cadrage de l'application, ce qui pénalise l'algorithme actuel (tableau ci-dessus).
 - Sur les huit séances MM-Fit de test, cinq montrent des personnes absentes du réglage et trois des personnes déjà vues, selon la répartition des auteurs.
 - Onze exercices sont mesurés. Les autres mouvements suivis par le coach ne le sont pas.
-
-## Suite possible
-
-Baisser les répétitions fantômes au rowing et au triceps, puis mesurer sur des vidéos nouvelles : la partie `test` a déjà servi une fois et ne peut plus trancher seule.
